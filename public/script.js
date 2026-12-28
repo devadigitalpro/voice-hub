@@ -11,23 +11,76 @@ const io = new Server(server, {
 
 app.use(express.static(path.join(__dirname, "public")));
 
-// 10 Permanent Default Rooms (EXACT same IDs as public/script.js)
+// 6 Permanent Locked Dummy Showcase Groups + 2 Live Open Groups for Testing
 let rooms = [
-  { id: 1, isPermanent: true, owner: "VoiceHub Admin", language: "Tamil", level: "Any Level", topic: "Chill Tamil Chat & Movies", maxUsers: 8, members: [] },
-  { id: 2, isPermanent: true, owner: "VoiceHub Admin", language: "English", level: "Any Level", topic: "Daily English Speaking Practice", maxUsers: 8, members: [] },
-  { id: 3, isPermanent: true, owner: "VoiceHub Admin", language: "English", level: "Beginner", topic: "Beginners Friendly English", maxUsers: 6, members: [] },
-  { id: 4, isPermanent: true, owner: "VoiceHub Admin", language: "Hindi", level: "Any Level", topic: "Hindi Casual Conversations", maxUsers: 6, members: [] },
-  { id: 5, isPermanent: true, owner: "VoiceHub Admin", language: "Malayalam", level: "Any Level", topic: "Malayalam Hangout Room", maxUsers: 6, members: [] },
-  { id: 6, isPermanent: true, owner: "VoiceHub Admin", language: "Telugu", level: "Any Level", topic: "Telugu Coffee & Talk", maxUsers: 6, members: [] },
-  { id: 7, isPermanent: true, owner: "VoiceHub Admin", language: "Kannada", level: "Any Level", topic: "Kannada Tech & Casual Talk", maxUsers: 6, members: [] },
-  { id: 8, isPermanent: true, owner: "VoiceHub Admin", language: "Japanese", level: "Beginner", topic: "Anime & Japanese Practice", maxUsers: 6, members: [] },
-  { id: 9, isPermanent: true, owner: "VoiceHub Admin", language: "Korean", level: "Any Level", topic: "K-Drama & Korean Speaking", maxUsers: 6, members: [] },
-  { id: 10, isPermanent: true, owner: "VoiceHub Admin", language: "French", level: "Intermediate", topic: "French Conversation Club", maxUsers: 6, members: [] }
+  {
+    id: 101, isPermanent: true, isDummy: true, owner: "VoiceHub Admin",
+    language: "English", level: "Upper Advanced", topic: "Global Fluency Club", maxUsers: 4,
+    members: [
+      { socketId: "d1", name: "Alex", initials: "AL", likes: 142, img: "https://i.pravatar.cc/120?img=12" },
+      { socketId: "d2", name: "Sara", initials: "SA", likes: 98,  img: "https://i.pravatar.cc/120?img=5" },
+      { socketId: "d3", name: "Liam", initials: "LI", likes: 64,  img: "https://i.pravatar.cc/120?img=8" },
+      { socketId: "d4", name: "Maya", initials: "MA", likes: 112, img: "https://i.pravatar.cc/120?img=20" }
+    ]
+  },
+  {
+    id: 102, isPermanent: true, isDummy: true, owner: "VoiceHub Admin",
+    language: "Tamil", level: "Any Level", topic: "Chennai Weekend Hangout", maxUsers: 3,
+    members: [
+      { socketId: "d5", name: "Karthik", initials: "KA", likes: 89, img: "https://i.pravatar.cc/120?img=11" },
+      { socketId: "d6", name: "Priya",   initials: "PR", likes: 74, img: "https://i.pravatar.cc/120?img=32" },
+      { socketId: "d7", name: "Vijay",   initials: "VI", likes: 51, img: "https://i.pravatar.cc/120?img=15" }
+    ]
+  },
+  {
+    id: 103, isPermanent: true, isDummy: true, owner: "VoiceHub Admin",
+    language: "Hindi", level: "Intermediate", topic: "Late Night Chai & Talk", maxUsers: 3,
+    members: [
+      { socketId: "d8",  name: "Rahul", initials: "RA", likes: 63, img: "https://i.pravatar.cc/120?img=33" },
+      { socketId: "d9",  name: "Ananya", initials: "AN", likes: 91, img: "https://i.pravatar.cc/120?img=47" },
+      { socketId: "d10", name: "Rohan", initials: "RO", likes: 44, img: "https://i.pravatar.cc/120?img=52" }
+    ]
+  },
+  {
+    id: 104, isPermanent: true, isDummy: true, owner: "VoiceHub Admin",
+    language: "Japanese", level: "Beginner", topic: "Tokyo Anime & Culture", maxUsers: 3,
+    members: [
+      { socketId: "d11", name: "Kenji", initials: "KE", likes: 120, img: "https://i.pravatar.cc/120?img=56" },
+      { socketId: "d12", name: "Yuki",  initials: "YU", likes: 88,  img: "https://i.pravatar.cc/120?img=44" },
+      { socketId: "d13", name: "Hana",  initials: "HA", likes: 77,  img: "https://i.pravatar.cc/120?img=25" }
+    ]
+  },
+  {
+    id: 105, isPermanent: true, isDummy: true, owner: "VoiceHub Admin",
+    language: "Korean", level: "Any Level", topic: "Seoul K-Drama Speaking", maxUsers: 2,
+    members: [
+      { socketId: "d14", name: "Min", initials: "MI", likes: 134, img: "https://i.pravatar.cc/120?img=16" },
+      { socketId: "d15", name: "Jisoo", initials: "JI", likes: 105, img: "https://i.pravatar.cc/120?img=29" }
+    ]
+  },
+  {
+    id: 106, isPermanent: true, isDummy: true, owner: "VoiceHub Admin",
+    language: "French", level: "Advanced", topic: "Paris Cafe Conversations", maxUsers: 2,
+    members: [
+      { socketId: "d16", name: "Lucas", initials: "LU", likes: 59, img: "https://i.pravatar.cc/120?img=13" },
+      { socketId: "d17", name: "Chloe", initials: "CH", likes: 82, img: "https://i.pravatar.cc/120?img=36" }
+    ]
+  },
+  // Live Open Rooms for Real Audio & Chat Testing
+  {
+    id: 1, isPermanent: true, isDummy: false, owner: "VoiceHub Admin",
+    language: "Tamil", level: "Any Level", topic: "Live Tamil Voice Practice", maxUsers: 8, members: []
+  },
+  {
+    id: 2, isPermanent: true, isDummy: false, owner: "VoiceHub Admin",
+    language: "English", level: "Any Level", topic: "Live English Voice Practice", maxUsers: 8, members: []
+  }
 ];
 
 function removeMemberFromAllRooms(socketId) {
   let changed = false;
   rooms.forEach(room => {
+    if (room.isDummy) return;
     const before = room.members.length;
     room.members = room.members.filter(m => m.socketId !== socketId);
     if (room.members.length !== before) {
@@ -35,72 +88,56 @@ function removeMemberFromAllRooms(socketId) {
       io.to(String(room.id)).emit("user-left", socketId);
     }
   });
-  // Delete empty non-permanent custom rooms
   rooms = rooms.filter(r => r.isPermanent || r.members.length > 0);
-  if (changed) {
-    io.emit("rooms-updated", rooms);
-  }
+  if (changed) io.emit("rooms-updated", rooms);
 }
 
 io.on("connection", (socket) => {
-  // Send current rooms immediately when a user opens the website
   socket.emit("rooms-updated", rooms);
 
-  // Create a new custom room
   socket.on("create-room", (newRoom) => {
     if (!newRoom || !newRoom.topic) return;
-    const roomObj = {
+    rooms.unshift({
       ...newRoom,
       id: newRoom.id || Date.now(),
       isPermanent: false,
+      isDummy: false,
       members: []
-    };
-    rooms.unshift(roomObj);
+    });
     io.emit("rooms-updated", rooms);
   });
 
-  // Join a room
   socket.on("join-room", ({ roomId, user }) => {
     const idStr = String(roomId);
     const room = rooms.find(r => String(r.id) === idStr);
-    if (!room) return;
+    if (!room || room.isDummy) return;
 
-    // Leave any previous room first
     removeMemberFromAllRooms(socket.id);
 
-    const member = {
+    room.members.push({
       socketId: socket.id,
       uid: user?.uid || null,
       name: user?.name || "Guest",
       initials: user?.initials || "GU",
       img: user?.img || "https://i.pravatar.cc/120?img=11",
       likes: 0
-    };
+    });
 
-    room.members.push(member);
     socket.join(idStr);
-
-    // Notify everyone in the room so WebRTC connects both ways
     socket.to(idStr).emit("user-joined", socket.id);
-
-    // Broadcast updated rooms to ALL users (lobby + inside rooms)
     io.emit("rooms-updated", rooms);
   });
 
-  // Leave a room
   socket.on("leave-room", (roomId) => {
-    const idStr = String(roomId);
-    socket.leave(idStr);
+    socket.leave(String(roomId));
     removeMemberFromAllRooms(socket.id);
   });
 
-  // Real-time Room Text Chat
   socket.on("chat-message", ({ roomId, user, text }) => {
     if (!roomId || !text) return;
     io.to(String(roomId)).emit("chat-message", { user, text });
   });
 
-  // WebRTC Signaling (Offer / Answer / ICE Candidate)
   socket.on("webrtc-offer", ({ targetId, offer }) => {
     io.to(targetId).emit("webrtc-offer", { senderId: socket.id, offer });
   });
@@ -113,13 +150,10 @@ io.on("connection", (socket) => {
     io.to(targetId).emit("webrtc-ice-candidate", { senderId: socket.id, candidate });
   });
 
-  // Handle Disconnect / Tab Close
   socket.on("disconnect", () => {
     removeMemberFromAllRooms(socket.id);
   });
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-  console.log(`VoiceHub server running on port ${PORT}`);
-});
+server.listen(PORT, () => console.log(`VoiceHub server running on port ${PORT}`));
