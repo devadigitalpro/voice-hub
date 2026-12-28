@@ -11,14 +11,18 @@ const ALL_LANGUAGES = [
 
 const avatarColors = ["#e11d48", "#0d9488", "#9333ea", "#d97706", "#2563eb", "#059669"];
 
-// 6 Permanent Default Active Rooms (always shown immediately on load)
+// 10 Permanent Default Active Rooms
 let rooms = [
   { id: 1, isPermanent: true, language: "Tamil", level: "Any Level", topic: "Chill Tamil Chat & Movies", maxUsers: 8, members: [] },
   { id: 2, isPermanent: true, language: "English", level: "Any Level", topic: "Daily English Speaking Practice", maxUsers: 8, members: [] },
   { id: 3, isPermanent: true, language: "English", level: "Beginner", topic: "Beginners Friendly English", maxUsers: 6, members: [] },
   { id: 4, isPermanent: true, language: "Hindi", level: "Any Level", topic: "Hindi Casual Conversations", maxUsers: 6, members: [] },
   { id: 5, isPermanent: true, language: "Malayalam", level: "Any Level", topic: "Malayalam Hangout Room", maxUsers: 6, members: [] },
-  { id: 6, isPermanent: true, language: "Telugu", level: "Any Level", topic: "Telugu Coffee & Talk", maxUsers: 6, members: [] }
+  { id: 6, isPermanent: true, language: "Telugu", level: "Any Level", topic: "Telugu Coffee & Talk", maxUsers: 6, members: [] },
+  { id: 7, isPermanent: true, language: "Kannada", level: "Any Level", topic: "Kannada Tech & Casual Talk", maxUsers: 6, members: [] },
+  { id: 8, isPermanent: true, language: "Japanese", level: "Beginner", topic: "Anime & Japanese Practice", maxUsers: 6, members: [] },
+  { id: 9, isPermanent: true, language: "Korean", level: "Any Level", topic: "K-Drama & Korean Speaking", maxUsers: 6, members: [] },
+  { id: 10, isPermanent: true, language: "French", level: "Intermediate", topic: "French Conversation Club", maxUsers: 6, members: [] }
 ];
 
 let selectedLang = "All";
@@ -57,7 +61,7 @@ const scrollFabBtn = document.getElementById("scrollFabBtn");
 const scrollTooltip = document.getElementById("scrollTooltip");
 const logoutModal = document.getElementById("logoutModal");
 
-// ===== Scroll To Top / Bottom FAB (Big, Bold, Perfectly Centered SVG) =====
+// ===== Scroll To Top / Bottom FAB =====
 function setScrollArrow(isUp) {
   if (!scrollFabBtn) return;
   scrollFabBtn.innerHTML = isUp
@@ -655,6 +659,6 @@ document.getElementById("createRoomForm").addEventListener("submit", (e) => {
   createModal.classList.remove("show");
 });
 
-// Immediately render Languages & 6 Default Rooms on page load
+// Immediately render Languages & 10 Default Rooms on page load
 buildLanguageUI();
 renderRooms();
