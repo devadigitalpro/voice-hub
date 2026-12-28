@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoiceHub - Language Practice Community</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Animated Apple iPhone Liquid Mesh Background -->
+  <div class="liquid-bg">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+    <div class="blob blob-4"></div>
+  </div>
+  <div class="noise-overlay"></div>
+
+  <!-- Navbar -->
+  <header class="navbar glass-surface" id="mainNavbar">
+    <div class="brand" onclick="backToLobby()" style="cursor:pointer;">
+      <div class="brand-icon"></div>
+      <span class="brand-name">VoiceHub</span>
+    </div>
+    <div class="user-pill glass-pill">
+      <img
+        src="https://i.pravatar.cc/100?img=11"
+        alt="DEVAN"
+        class="user-avatar-img"
+        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+      />
+      <div class="user-avatar-fallback" style="display:none;">D</div>
+      <span>DEVAN ▾</span>
+    </div>
+  </header>
+
+  <!-- ===== LOBBY VIEW ===== -->
+  <main class="container" id="lobbyView">
+    <h1 class="main-title">Language Practice Community</h1>
+
+    <div class="top-actions">
+      <button id="openModalBtn" class="btn-primary">+ Create a new group</button>
+      <button id="premiumBtn" class="btn-premium">★ Support Us / Premium</button>
+      <button class="btn-app-outline">⊞ VoiceHub App</button>
+      <button class="btn-glass">Privacy Policy</button>
+      <button class="btn-glass">Contact Us</button>
+      <button class="btn-glass">About Us</button>
+      <button class="btn-glass">Community</button>
+    </div>
+
+    <div class="search-row">
+      <button id="settingsBtn" class="btn-settings glass-surface" title="Filter & Audio Settings">⚙</button>
+      <div class="search-box glass-surface">
+        <input type="text" id="searchInput" placeholder="Search by Topic, Language, Level & User..." />
+        <button id="searchBtn" class="btn-search">Search</button>
+      </div>
+      <div class="grid-toggle glass-surface" id="gridToggle">
+        <button class="grid-btn active" data-cols="3">3x</button>
+        <button class="grid-btn" data-cols="2">2x</button>
+        <button class="grid-btn" data-cols="1">1x</button>
+      </div>
+    </div>
+
+    <div class="lang-bar-wrapper">
+      <button id="expandLangsBtn" class="tab tab-expand">▾ Expand</button>
+      <div class="filter-tabs collapsed" id="filterTabs"></div>
+    </div>
+
+    <section class="rooms-grid cols-3" id="roomsContainer"></section>
+  </main>
+
+  <!-- ===== FREE4TALK-STYLE ROOM VIEW ===== -->
+  <section class="room-fullscreen" id="roomView" style="display:none;">
+    <!-- Left Main Stage Area -->
+    <div class="room-main-area">
+      <!-- Top Floating Control Bar -->
+      <div class="floating-controls glass-surface">
+        <button class="ctrl-icon-btn active" id="micBtn" title="Toggle Mic" onclick="toggleCtrl('micBtn', '🎤', '🔇')">🎤</button>
+        <button class="ctrl-icon-btn" id="camBtn" title="Toggle Camera" onclick="toggleCtrl('camBtn', '📷', '🚫')">📷</button>
+        <button class="ctrl-icon-btn" id="shareBtn" title="Share Screen" onclick="toggleCtrl('shareBtn', '🖥', '🖥')">🖥</button>
+        <button class="ctrl-icon-btn leave" title="Leave Room" onclick="backToLobby()">📞</button>
+      </div>
+
+      <!-- Center Spotlight Area (Click any profile below to enlarge here) -->
+      <div class="spotlight-area" id="spotlightArea">
+        <p class="spotlight-hint">Click any profile below to spotlight them here</p>
+      </div>
+
+      <!-- Bottom Participants Strip -->
+      <div class="bottom-strip-wrapper">
+        <div class="bottom-strip" id="stageMembers"></div>
+      </div>
+    </div>
+
+    <!-- Right Sidebar Chat Panel -->
+    <aside class="room-sidebar glass-surface">
+      <div class="sidebar-room-info">
+        <h3 id="activeRoomTitle">Room Topic</h3>
+        <span id="activeRoomMeta">Language • Level</span>
+      </div>
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-msg system">Welcome to the room! Click any profile to spotlight.</div>
+      </div>
+      <form class="chat-form" id="chatForm">
+        <input type="text" id="chatInput" placeholder="Type a message..." required />
+        <button type="submit" class="btn-send">➤</button>
+      </form>
+    </aside>
+  </section>
+
+  <!-- ===== CREATE GROUP MODAL ===== -->
+  <div class="modal-overlay" id="createModal">
+    <div class="modal glass-panel">
+      <h2>Create a New Group</h2>
+      <form id="createRoomForm">
+        <label>Topic</label>
+        <input type="text" id="roomTopic" placeholder="e.g., Daily English Speaking" required />
+        <label>Language</label>
+        <select id="roomLang"></select>
+        <label>Level</label>
+        <select id="roomLevel">
+          <option value="Any Level">Any Level</option>
+          <option value="Beginner">Beginner</option>
+          <option value="Intermediate">Intermediate</option>
+          <option value="Upper Intermediate">Upper Intermediate</option>
+          <option value="Advanced">Advanced</option>
+          <option value="Upper Advanced">Upper Advanced</option>
+        </select>
+        <label>Max Users</label>
+        <select id="roomMax">
+          <option value="2">2</option>
+          <option value="4">4</option>
+          <option value="5" selected>5</option>
+          <option value="6">6</option>
+          <option value="8">8</option>
+          <option value="12">12</option>
+        </select>
+        <div class="modal-actions">
+          <button type="button" id="closeModalBtn" class="btn-glass">Cancel</button>
+          <button type="submit" class="btn-primary">Create Room</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== SETTINGS MODAL ===== -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal glass-panel">
+      <h2>Settings</h2>
+      <label>Show Full Rooms</label>
+      <select id="showFullToggle">
+        <option value="yes" selected>Yes, show all rooms</option>
+        <option value="no">No, hide full rooms</option>
+      </select>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" onclick="closeSettings()">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
