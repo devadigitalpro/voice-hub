@@ -31,7 +31,7 @@ let friendsChatMsgs = [];
 let unsubscribeFriendsChat = null;
 
 let currentRoomId = null;
-let activeSpotlightKey = null; // Toggle On/Off tracking
+let activeSpotlightKey = null;
 let myYtVideo = null;
 let localStream = null;
 let localVideoStream = null;
@@ -273,7 +273,6 @@ function showVideoInSpotlight(stream, label, muted = true) {
 
 function spotlightMember(member, color, tileEl) {
   const key = member.socketId || member.uid || member.name;
-  // Toggle Off if clicking the already-open profile tile!
   if (activeSpotlightKey === key) {
     resetSpotlightHint();
     return;
@@ -284,7 +283,6 @@ function spotlightMember(member, color, tileEl) {
 
   const isMe = (socket && member.socketId === socket.id) || (currentUser.uid && member.uid === currentUser.uid);
 
-  // If this user is streaming YouTube, show their YouTube player!
   if (isMe && myYtVideo) return showYoutubeInSpotlight(myYtVideo, currentUser.name);
   if (!isMe && member.ytVideo) return showYoutubeInSpotlight(member.ytVideo, member.name || member.initials);
 
@@ -502,7 +500,6 @@ function initApp() {
     });
   }
 
-  // Anonymous YouTube Search Form
   if ($("ytSearchForm")) {
     $("ytSearchForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -621,7 +618,14 @@ function initApp() {
         if ($("pdEmail")) $("pdEmail").textContent = "Email: " + currentUser.email;
         if (db) {
           try {
-            await db.collection("users").doc(user.uid).set({ uid: user.uid, name: currentUser.name, initials: currentUser.initials, img: currentUser.img, lastSeen: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+            await db.collection("users").doc(user.uid).set({
+              uid: user.uid,
+              name: currentUser.name,
+              email: currentUser.email,
+              initials: currentUser.initials,
+              img: currentUser.img,
+              lastSeen: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
             const doc = await db.collection("users").doc(user.uid).get();
             const data = doc.exists ? doc.data() : {};
             myFollowing = Array.isArray(data.following) ? data.following : (Array.isArray(data.friends) ? data.friends : []);
