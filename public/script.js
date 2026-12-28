@@ -15,6 +15,49 @@ let selectedLang = "All";
 let searchQuery = "";
 let showFullRooms = true;
 
+// ===== Firebase Google Auth =====
+const auth = firebase.auth();
+const provider = new firebase.auth.GoogleAuthProvider();
+let currentUser = {
+  name: "Guest",
+  initials: "GU",
+  img: "https://i.pravatar.cc/120?img=11"
+};
+
+const loginBtn = document.getElementById("loginBtn");
+const userPill = document.getElementById("userPill");
+const userAvatarImg = document.getElementById("userAvatarImg");
+const userNameText = document.getElementById("userNameText");
+
+loginBtn.addEventListener("click", () => {
+  auth.signInWithPopup(provider).catch(err => alert("Login error: " + err.message));
+});
+
+userPill.addEventListener("click", () => {
+  if (confirm("Do you want to sign out?")) {
+    auth.signOut();
+  }
+});
+
+auth.onAuthStateChanged((user) => {
+  if (user) {
+    currentUser = {
+      name: user.displayName || "User",
+      initials: (user.displayName || "U").slice(0, 2).toUpperCase(),
+      img: user.photoURL || "https://i.pravatar.cc/120?img=11"
+    };
+    loginBtn.style.display = "none";
+    userPill.style.display = "flex";
+    userAvatarImg.src = currentUser.img;
+    userNameText.textContent = currentUser.name + " ▾";
+  } else {
+    currentUser = { name: "Guest", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
+    loginBtn.style.display = "inline-block";
+    userPill.style.display = "none";
+  }
+});
+
+// ===== Socket.io & WebRTC =====
 const socket = io();
 let currentRoomId = null;
 let localStream = null;
@@ -109,7 +152,6 @@ function renderRooms() {
   });
 }
 
-// Spotlight a clicked profile in the center
 function spotlightMember(member, color, tileEl) {
   document.querySelectorAll(".strip-tile").forEach(t => t.classList.remove("selected"));
   if (tileEl) tileEl.classList.add("selected");
@@ -123,7 +165,6 @@ function spotlightMember(member, color, tileEl) {
     </div>`;
 }
 
-// Live Volume Meter (Web Audio API)
 function startVolumeMeter(stream) {
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   analyser = audioCtx.createAnalyser();
@@ -145,7 +186,6 @@ function startVolumeMeter(stream) {
   updateMeter();
 }
 
-// WebRTC Signaling
 function createPeerConnection(targetId) {
   const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
   if (localStream) localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
@@ -248,7 +288,7 @@ document.getElementById("chatForm").addEventListener("submit", (e) => {
   const input = document.getElementById("chatInput");
   const text = input.value.trim();
   if (!text || !currentRoomId) return;
-  socket.emit("chat-message", { roomId: currentRoomId, user: "DEVAN", text });
+  socket.emit("chat-message", { roomId: currentRoomId, user: currentUser.name, text });
   input.value = "";
 });
 
@@ -282,7 +322,7 @@ document.getElementById("createRoomForm").addEventListener("submit", (e) => {
   const newRoom = {
     id: Date.now(), language: roomLangSelect.value, level: document.getElementById("roomLevel").value,
     topic: document.getElementById("roomTopic").value.trim(), maxUsers: Number(document.getElementById("roomMax").value),
-    members: [{ initials: "DV", likes: 0, img: "https://i.pravatar.cc/120?img=11" }]
+    members: [{ initials: currentUser.initials, likes: 0, img: currentUser.img }]
   };
   socket.emit("create-room", newRoom);
   document.getElementById("createRoomForm").reset();
