@@ -11,11 +11,23 @@ const io = new Server(server, {
 
 app.use(express.static(path.join(__dirname, "public")));
 
-// 3 Clean Permanent Live Rooms (no dummy conflicts)
+// 3 Clean Permanent Live Rooms
 let rooms = [
-  { id: 1, isPermanent: true, owner: "VoiceHub Admin", language: "Tamil", level: "Any Level", topic: "Live Tamil Voice Practice", maxUsers: 8, members: [] },
-  { id: 2, isPermanent: true, owner: "VoiceHub Admin", language: "English", level: "Any Level", topic: "Live English Voice Practice", maxUsers: 8, members: [] },
-  { id: 3, isPermanent: true, owner: "VoiceHub Admin", language: "Hindi", level: "Any Level", topic: "Live Hindi Voice Practice", maxUsers: 8, members: [] }
+  {
+    id: 1, isPermanent: true, owner: "VoiceHub Admin", ownerUid: "admin",
+    ownerImg: "https://i.pravatar.cc/120?img=12", createdAt: Date.now(),
+    language: "Tamil", level: "Any Level", topic: "Live Tamil Voice Practice", maxUsers: 0, members: []
+  },
+  {
+    id: 2, isPermanent: true, owner: "VoiceHub Admin", ownerUid: "admin",
+    ownerImg: "https://i.pravatar.cc/120?img=11", createdAt: Date.now(),
+    language: "English", level: "Any Level", topic: "Live English Voice Practice", maxUsers: 0, members: []
+  },
+  {
+    id: 3, isPermanent: true, owner: "VoiceHub Admin", ownerUid: "admin",
+    ownerImg: "https://i.pravatar.cc/120?img=33", createdAt: Date.now(),
+    language: "Hindi", level: "Any Level", topic: "Live Hindi Voice Practice", maxUsers: 0, members: []
+  }
 ];
 
 function removeMemberFromAllRooms(socketId) {
@@ -28,7 +40,7 @@ function removeMemberFromAllRooms(socketId) {
       io.to(String(room.id)).emit("user-left", socketId);
     }
   });
-  rooms = rooms.filter(r => r.isPermanent || r.members.length > 0);
+  // Do NOT delete newly created empty rooms so creator can join later!
   if (changed) io.emit("rooms-updated", rooms);
 }
 
@@ -37,12 +49,20 @@ io.on("connection", (socket) => {
 
   socket.on("create-room", (newRoom) => {
     if (!newRoom || !newRoom.topic) return;
-    rooms.unshift({
-      ...newRoom,
+    const roomObj = {
       id: newRoom.id || Date.now(),
       isPermanent: false,
+      owner: newRoom.owner || "Guest",
+      ownerUid: newRoom.ownerUid || null,
+      ownerImg: newRoom.ownerImg || "https://i.pravatar.cc/120?img=11",
+      createdAt: newRoom.createdAt || Date.now(),
+      language: newRoom.language || "English",
+      level: newRoom.level || "Any Level",
+      topic: newRoom.topic,
+      maxUsers: Number(newRoom.maxUsers) || 0, // 0 = Unlimited
       members: []
-    });
+    };
+    rooms.unshift(roomObj);
     io.emit("rooms-updated", rooms);
   });
 
