@@ -14,6 +14,7 @@ let rooms = [];
 let selectedLang = "All";
 let searchQuery = "";
 let showFullRooms = true;
+let notifEnabled = true;
 
 // ===== Safe Firebase Auth & Firestore Init =====
 const auth = (typeof firebase !== "undefined" && firebase.auth) ? firebase.auth() : null;
@@ -21,8 +22,8 @@ const db = (typeof firebase !== "undefined" && firebase.firestore) ? firebase.fi
 const provider = (typeof firebase !== "undefined" && firebase.auth) ? new firebase.auth.GoogleAuthProvider() : null;
 
 let currentUser = { uid: null, name: "Guest", email: "", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
-let myFollowing = []; // [{ uid, name, img }]
-let myFollowers = []; // [uid, ...]
+let myFollowing = [];
+let myFollowers = [];
 let socialFilter = "all";
 let socialSearch = "";
 let friendsChatMsgs = [];
@@ -33,6 +34,7 @@ const userAvatarImg = document.getElementById("userAvatarImg");
 const userNameText = document.getElementById("userNameText");
 const profileDropdown = document.getElementById("profileDropdown");
 
+const lobbyFabs = document.getElementById("lobbyFabs");
 const socialFabBtn = document.getElementById("socialFabBtn");
 const socialPanel = document.getElementById("socialPanel");
 const closeSocialBtn = document.getElementById("closeSocialBtn");
@@ -42,18 +44,18 @@ const socialChatContent = document.getElementById("socialChatContent");
 const socialChatForm = document.getElementById("socialChatForm");
 
 const scrollFabBtn = document.getElementById("scrollFabBtn");
+const scrollFabIcon = document.getElementById("scrollFabIcon");
 const scrollTooltip = document.getElementById("scrollTooltip");
-
 const logoutModal = document.getElementById("logoutModal");
 
 // ===== Scroll To Top / Bottom FAB =====
 function updateScrollFab() {
   const nearBottom = (window.innerHeight + window.scrollY) >= (document.body.offsetHeight - 120);
   if (nearBottom) {
-    scrollFabBtn.textContent = "⌃";
+    scrollFabIcon.innerHTML = `<polyline points="18 15 12 9 6 15"/>`;
     scrollTooltip.textContent = "Scroll To Top";
   } else {
-    scrollFabBtn.textContent = "⌄";
+    scrollFabIcon.innerHTML = `<polyline points="6 9 12 15 18 9"/>`;
     scrollTooltip.textContent = "Scroll To Bottom";
   }
 }
@@ -122,22 +124,11 @@ document.querySelectorAll(".social-tab").forEach(tab => {
 });
 
 document.querySelectorAll('input[name="socialFilter"]').forEach(radio => {
-  radio.addEventListener("change", (e) => {
-    socialFilter = e.target.value;
-    renderSocialList();
-  });
+  radio.addEventListener("change", (e) => { socialFilter = e.target.value; renderSocialList(); });
 });
+socialSearchInput.addEventListener("input", (e) => { socialSearch = e.target.value.toLowerCase(); renderSocialList(); });
 
-socialSearchInput.addEventListener("input", (e) => {
-  socialSearch = e.target.value.toLowerCase();
-  renderSocialList();
-});
-
-// ===== Firebase State & Mutual Friends Logic =====
-function getMutualFriends() {
-  return myFollowing.filter(f => myFollowers.includes(f.uid));
-}
-
+function getMutualFriends() { return myFollowing.filter(f => myFollowers.includes(f.uid)); }
 function updateProfileStats() {
   const mutual = getMutualFriends();
   document.getElementById("pdFollowers").textContent = myFollowers.length;
@@ -158,7 +149,7 @@ if (auth) {
       loginBtn.style.display = "none";
       userPill.style.display = "flex";
       userAvatarImg.src = currentUser.img;
-      userNameText.textContent = currentUser.name + " ▾";
+      userNameText.textContent = currentUser.name;
 
       document.getElementById("pdAvatar").src = currentUser.img;
       document.getElementById("pdUserId").textContent = currentUser.uid.slice(0, 12).toUpperCase();
@@ -168,27 +159,19 @@ if (auth) {
       if (db) {
         try {
           await db.collection("users").doc(user.uid).set({
-            uid: user.uid,
-            name: currentUser.name,
-            initials: currentUser.initials,
-            img: currentUser.img,
+            uid: user.uid, name: currentUser.name, initials: currentUser.initials, img: currentUser.img,
             lastSeen: firebase.firestore.FieldValue.serverTimestamp()
           }, { merge: true });
           await loadSocialData();
-        } catch (err) {
-          console.error("Firestore error:", err);
-        }
+        } catch (err) { console.error("Firestore error:", err); }
       }
     } else {
       currentUser = { uid: null, name: "Guest", email: "", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
-      myFollowing = [];
-      myFollowers = [];
+      myFollowing = []; myFollowers = [];
       loginBtn.style.display = "inline-block";
       userPill.style.display = "none";
       profileDropdown.classList.remove("open");
-      updateProfileStats();
-      renderSocialList();
-      renderSocialChat();
+      updateProfileStats(); renderSocialList(); renderSocialChat();
     }
   });
 }
@@ -200,63 +183,40 @@ async function loadSocialData() {
     const data = doc.exists ? doc.data() : {};
     myFollowing = Array.isArray(data.following) ? data.following : (Array.isArray(data.friends) ? data.friends : []);
     myFollowers = Array.isArray(data.followers) ? data.followers : [];
-    updateProfileStats();
-    renderSocialList();
-    renderSocialChat();
-  } catch (err) {
-    console.error("Load social error:", err);
-  }
+    updateProfileStats(); renderSocialList(); renderSocialChat();
+  } catch (err) { console.error("Load social error:", err); }
 }
 
 function renderSocialList() {
   if (!currentUser.uid) {
-    socialListContainer.innerHTML = `<div class="empty-hint-box">Please Sign in with Google to view your Following & Friends list.</div>`;
+    socialListContainer.innerHTML = `<div class="empty-hint-box">Please Sign in with Google to view your Following &amp; Friends list.</div>`;
     return;
   }
-
   const mutual = getMutualFriends();
   let list = [];
   if (socialFilter === "all") list = myFollowing;
   else if (socialFilter === "friends") list = mutual;
   else if (socialFilter === "following") list = myFollowing.filter(f => !myFollowers.includes(f.uid));
-
-  if (socialSearch) {
-    list = list.filter(u => (u.name || "").toLowerCase().includes(socialSearch));
-  }
+  if (socialSearch) list = list.filter(u => (u.name || "").toLowerCase().includes(socialSearch));
 
   if (list.length === 0) {
-    if (socialFilter === "friends") {
-      socialListContainer.innerHTML = `
-        <div class="empty-hint-box">
-          You have no one in your friend list.
-          <strong>To be friend with someone, both of you must be following each other.</strong>
-        </div>`;
-    } else {
-      socialListContainer.innerHTML = `<div class="empty-hint-box">No users found here yet. Join a room and click "+ Follow" on a profile!</div>`;
-    }
+    socialListContainer.innerHTML = socialFilter === "friends"
+      ? `<div class="empty-hint-box">You have no one in your friend list.<strong>To be friend with someone, both of you must be following each other.</strong></div>`
+      : `<div class="empty-hint-box">No users found here yet. Join a room and click "+ Follow" on a profile!</div>`;
     return;
   }
-
   socialListContainer.innerHTML = list.map(f => `
     <div class="social-item">
-      <div class="social-item-left">
-        <img src="${f.img}" onerror="this.src='https://i.pravatar.cc/100?img=11'" />
-        <span>${f.name}</span>
-      </div>
-      <button class="btn-unfollow" onclick="unfollowUser('${f.uid}')" title="Unfollow ${f.name}">Unfollow</button>
-    </div>
-  `).join("");
+      <div class="social-item-left"><img src="${f.img}" onerror="this.src='https://i.pravatar.cc/100?img=11'" /><span>${f.name}</span></div>
+      <button class="btn-unfollow" onclick="unfollowUser('${f.uid}')">Unfollow</button>
+    </div>`).join("");
 }
 
 function renderSocialChat() {
   const mutual = getMutualFriends();
   if (!currentUser.uid || mutual.length === 0) {
     socialChatForm.style.display = "none";
-    socialChatContent.innerHTML = `
-      <div class="empty-hint-box">
-        You have no one in your friend list.
-        <strong>To be friend with someone, both of you must be following each other.</strong>
-      </div>`;
+    socialChatContent.innerHTML = `<div class="empty-hint-box">You have no one in your friend list.<strong>To be friend with someone, both of you must be following each other.</strong></div>`;
     return;
   }
   socialChatForm.style.display = "flex";
@@ -267,41 +227,20 @@ function renderSocialChat() {
 
 async function followUser(member) {
   if (!currentUser.uid) { alert("Please Sign in with Google to follow users!"); return; }
-  if (!db || member.uid === currentUser.uid) return;
-  if (myFollowing.some(f => f.uid === member.uid)) return;
-
+  if (!db || member.uid === currentUser.uid || myFollowing.some(f => f.uid === member.uid)) return;
   myFollowing.push({ uid: member.uid, name: member.name || member.initials, img: member.img });
   await db.collection("users").doc(currentUser.uid).set({ following: myFollowing }, { merge: true });
-  await db.collection("users").doc(member.uid).set({
-    followers: firebase.firestore.FieldValue.arrayUnion(currentUser.uid)
-  }, { merge: true });
-
-  updateProfileStats();
-  renderSocialList();
-  renderSocialChat();
+  await db.collection("users").doc(member.uid).set({ followers: firebase.firestore.FieldValue.arrayUnion(currentUser.uid) }, { merge: true });
+  updateProfileStats(); renderSocialList(); renderSocialChat();
 }
 
 async function unfollowUser(uid) {
   if (!db || !currentUser.uid) return;
   myFollowing = myFollowing.filter(f => f.uid !== uid);
   await db.collection("users").doc(currentUser.uid).set({ following: myFollowing }, { merge: true });
-  await db.collection("users").doc(uid).set({
-    followers: firebase.firestore.FieldValue.arrayRemove(currentUser.uid)
-  }, { merge: true });
-
-  updateProfileStats();
-  renderSocialList();
-  renderSocialChat();
+  await db.collection("users").doc(uid).set({ followers: firebase.firestore.FieldValue.arrayRemove(currentUser.uid) }, { merge: true });
+  updateProfileStats(); renderSocialList(); renderSocialChat();
 }
-
-// ===== Socket.io & WebRTC =====
-const socket = io();
-let currentRoomId = null;
-let localStream = null;
-let audioCtx = null;
-let analyser = null;
-let meterAnim = null;
-const peerConnections = {};
 
 socialChatForm.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -312,6 +251,15 @@ socialChatForm.addEventListener("submit", (e) => {
   renderSocialChat();
   input.value = "";
 });
+
+// ===== Socket.io & WebRTC =====
+const socket = io();
+let currentRoomId = null;
+let localStream = null;
+let audioCtx = null;
+let analyser = null;
+let meterAnim = null;
+const peerConnections = {};
 
 const lobbyView = document.getElementById("lobbyView");
 const roomView = document.getElementById("roomView");
@@ -340,7 +288,6 @@ function buildLanguageUI() {
     tab.textContent = count > 0 ? `${lang} (${count})` : lang;
     tab.onclick = () => selectLanguage(lang);
     filterTabs.appendChild(tab);
-
     const opt = document.createElement("option");
     opt.value = lang; opt.textContent = lang;
     roomLangSelect.appendChild(opt);
@@ -393,7 +340,7 @@ function renderRooms() {
         <div class="avatars-row">${avatarsHTML}</div>
       </div>
       <button class="btn-join-dashed" ${isFull ? "disabled" : `onclick="joinRoom(${room.id})"`}>
-        ${isFull ? "⊘ This group is full." : "✆ Join and talk now!"}
+        ${isFull ? "This group is full." : "Join and talk now"}
       </button>`;
     roomsContainer.appendChild(card);
   });
@@ -403,14 +350,13 @@ function spotlightMember(member, color, tileEl) {
   document.querySelectorAll(".strip-tile").forEach(t => t.classList.remove("selected"));
   if (tileEl) tileEl.classList.add("selected");
 
-  const isMe = currentUser.uid && member.uid === currentUser.uid;
+  const isMe = (member.socketId && member.socketId === socket.id) || (currentUser.uid && member.uid === currentUser.uid);
   const isFollowing = myFollowing.some(f => f.uid === member.uid);
   const friendBtnHTML = (!isMe && member.uid)
-    ? `<button class="btn-add-friend ${isFollowing ? 'added' : ''}" id="spotFriendBtn">${isFollowing ? '✓ Following' : '+ Follow'}</button>`
+    ? `<button class="btn-add-friend ${isFollowing ? 'added' : ''}" id="spotFriendBtn">${isFollowing ? 'Following' : '+ Follow'}</button>`
     : "";
 
-  const area = document.getElementById("spotlightArea");
-  area.innerHTML = `
+  document.getElementById("spotlightArea").innerHTML = `
     <div class="spotlight-card">
       <img src="${member.img}" class="spotlight-avatar" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
       <div class="spotlight-fallback" style="display:none; background:${color};">${member.initials}</div>
@@ -420,48 +366,55 @@ function spotlightMember(member, color, tileEl) {
 
   const btn = document.getElementById("spotFriendBtn");
   if (btn && !isFollowing) {
-    btn.onclick = async () => {
-      await followUser(member);
-      btn.textContent = "✓ Following";
-      btn.classList.add("added");
-    };
+    btn.onclick = async () => { await followUser(member); btn.textContent = "Following"; btn.classList.add("added"); };
   }
 }
 
-function renderRoomStage(room) {
+function renderRoomStage(membersList) {
   const strip = document.getElementById("stageMembers");
   strip.innerHTML = "";
-  room.members.forEach((m, idx) => {
+  const list = (membersList && membersList.length > 0) ? membersList : [
+    { socketId: socket.id, uid: currentUser.uid, name: currentUser.name, initials: currentUser.initials, img: currentUser.img }
+  ];
+
+  list.forEach((m, idx) => {
     const color = avatarColors[idx % avatarColors.length];
-    const isMe = m.socketId === socket.id;
+    const isMe = (m.socketId && m.socketId === socket.id) || (currentUser.uid && m.uid === currentUser.uid);
     const tile = document.createElement("div");
     tile.className = "strip-tile";
     tile.innerHTML = `
       <img src="${m.img}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
       <div class="strip-fallback" style="display:none; background:${color};">${m.initials}</div>
-      <span class="strip-name">${m.initials}</span>
-      <div class="vol-bar-bg"><div class="vol-bar-fill" ${isMe ? 'id="my-vol-bar"' : ""}></div></div>`;
+      <span class="strip-name">${m.name || m.initials}</span>
+      <div class="eq-bars" ${isMe ? 'id="my-eq-bars"' : ""}>
+        <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
+      </div>`;
     tile.onclick = () => spotlightMember(m, color, tile);
     strip.appendChild(tile);
     if (idx === 0) spotlightMember(m, color, tile);
   });
 }
 
+// Upgraded Multi-Bar Animated Equalizer
 function startVolumeMeter(stream) {
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   analyser = audioCtx.createAnalyser();
   const source = audioCtx.createMediaStreamSource(stream);
   source.connect(analyser);
-  analyser.fftSize = 256;
+  analyser.fftSize = 64;
   const dataArray = new Uint8Array(analyser.frequencyBinCount);
 
   function updateMeter() {
     analyser.getByteFrequencyData(dataArray);
-    let sum = 0;
-    for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
-    const pct = Math.min(100, Math.round((sum / dataArray.length) * 2.2));
-    const bar = document.getElementById("my-vol-bar");
-    if (bar) bar.style.width = pct + "%";
+    const eq = document.getElementById("my-eq-bars");
+    if (eq) {
+      const bars = eq.querySelectorAll(".eq-bar");
+      bars.forEach((bar, i) => {
+        const val = dataArray[i * 3 + 1] || 0;
+        const h = Math.max(4, Math.min(16, Math.round(val / 14)));
+        bar.style.height = h + "px";
+      });
+    }
     meterAnim = requestAnimationFrame(updateMeter);
   }
   updateMeter();
@@ -513,18 +466,23 @@ async function joinRoom(id) {
   currentRoomId = id;
   lobbyView.style.display = "none";
   roomView.style.display = "flex";
+  // Hide Scroll & Social Floating Buttons while inside a room
+  if (lobbyFabs) lobbyFabs.style.display = "none";
+  if (socialPanel) socialPanel.classList.remove("open");
+
   document.getElementById("activeRoomTitle").textContent = room.topic;
   document.getElementById("activeRoomMeta").textContent = `${room.language} • ${room.level}`;
-  document.getElementById("chatMessages").innerHTML = `<div class="chat-msg system">Welcome to ${room.topic}! Click any profile to spotlight or follow.</div>`;
+  document.getElementById("chatMessages").innerHTML = `<div class="chat-msg system">Welcome to ${room.topic}! Click any profile below to spotlight or follow.</div>`;
+
+  // Immediately render your own profile so bottom strip is NEVER blank
+  renderRoomStage(room.members);
 
   try {
     localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     document.getElementById("micBtn").classList.add("active");
-    document.getElementById("micBtn").textContent = "🎤";
     startVolumeMeter(localStream);
   } catch (err) {
     document.getElementById("micBtn").classList.remove("active");
-    document.getElementById("micBtn").textContent = "🔇";
   }
 
   socket.emit("join-room", { roomId: id, user: currentUser });
@@ -534,6 +492,8 @@ function backToLobby() {
   if (currentRoomId) socket.emit("leave-room", currentRoomId);
   roomView.style.display = "none";
   lobbyView.style.display = "block";
+  // Show Scroll & Social Floating Buttons again in lobby
+  if (lobbyFabs) lobbyFabs.style.display = "flex";
   currentRoomId = null;
   if (meterAnim) cancelAnimationFrame(meterAnim);
   if (audioCtx) { audioCtx.close(); audioCtx = null; }
@@ -542,12 +502,56 @@ function backToLobby() {
   document.querySelectorAll("audio").forEach(el => el.remove());
 }
 
-function toggleCtrl(id, onText, offText) {
-  const btn = document.getElementById(id);
+function toggleMic() {
+  const btn = document.getElementById("micBtn");
   const isActive = btn.classList.toggle("active");
-  btn.textContent = isActive ? onText : offText;
-  if (id === "micBtn" && localStream) localStream.getAudioTracks().forEach(t => t.enabled = isActive);
+  if (localStream) localStream.getAudioTracks().forEach(t => t.enabled = isActive);
+  document.getElementById("micIcon").style.opacity = isActive ? "1" : "0.4";
 }
+
+function toggleBtnActive(id) { document.getElementById(id).classList.toggle("active"); }
+function toggleFullscreen() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+  else document.exitFullscreen();
+}
+
+// Rich Chat Toolbar Functions
+function toggleEmojiPicker() {
+  const ep = document.getElementById("emojiPicker");
+  ep.style.display = ep.style.display === "none" ? "flex" : "none";
+}
+function insertEmoji(emoji) {
+  const input = document.getElementById("chatInput");
+  input.value += emoji;
+  input.focus();
+  document.getElementById("emojiPicker").style.display = "none";
+}
+function insertAiPrompt() {
+  const prompts = [
+    "Let's discuss: What is one skill you want to master this year?",
+    "Speaking topic: Describe your favorite movie in 3 sentences.",
+    "Quick game: Two truths and a lie!"
+  ];
+  const input = document.getElementById("chatInput");
+  input.value = prompts[Math.floor(Math.random() * prompts.length)];
+  input.focus();
+}
+function sendQuickNote(text) {
+  const msg = document.createElement("div");
+  msg.className = "chat-msg system";
+  msg.textContent = text;
+  const box = document.getElementById("chatMessages");
+  box.appendChild(msg);
+  box.scrollTop = box.scrollHeight;
+}
+function toggleNotif() {
+  notifEnabled = !notifEnabled;
+  document.getElementById("notifBtn").style.opacity = notifEnabled ? "1" : "0.4";
+}
+document.getElementById("photoInput").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (file) sendQuickNote(`Selected photo: ${file.name}`);
+});
 
 document.getElementById("chatForm").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -581,10 +585,7 @@ gridBtns.forEach(btn => btn.addEventListener("click", () => {
 document.getElementById("openModalBtn").addEventListener("click", () => createModal.classList.add("show"));
 document.getElementById("closeModalBtn").addEventListener("click", () => createModal.classList.remove("show"));
 document.getElementById("settingsBtn").addEventListener("click", openSettings);
-function openSettings() {
-  profileDropdown.classList.remove("open");
-  settingsModal.classList.add("show");
-}
+function openSettings() { profileDropdown.classList.remove("open"); settingsModal.classList.add("show"); }
 function closeSettings() { showFullRooms = document.getElementById("showFullToggle").value === "yes"; settingsModal.classList.remove("show"); renderRooms(); }
 
 document.getElementById("createRoomForm").addEventListener("submit", (e) => {
@@ -605,6 +606,6 @@ socket.on("rooms-updated", (serverRooms) => {
   renderRooms();
   if (currentRoomId) {
     const activeRoom = rooms.find(r => r.id == currentRoomId);
-    if (activeRoom) renderRoomStage(activeRoom);
+    if (activeRoom) renderRoomStage(activeRoom.members);
   }
 });
