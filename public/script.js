@@ -30,6 +30,7 @@ const userNameText = document.getElementById("userNameText");
 const friendsToggleBtn = document.getElementById("friendsToggleBtn");
 const friendsDrawer = document.getElementById("friendsDrawer");
 const friendsListContainer = document.getElementById("friendsListContainer");
+const signOutBtn = document.getElementById("signOutBtn");
 
 if (loginBtn && auth && provider) {
   loginBtn.addEventListener("click", () => {
@@ -37,9 +38,10 @@ if (loginBtn && auth && provider) {
   });
 }
 
-if (userPill && auth) {
+// Clicking profile pill now opens the Friends & Account drawer instead of signing out directly
+if (userPill && friendsDrawer) {
   userPill.addEventListener("click", () => {
-    if (confirm("Do you want to sign out?")) auth.signOut();
+    friendsDrawer.classList.toggle("open");
   });
 }
 
@@ -50,6 +52,12 @@ if (friendsToggleBtn && friendsDrawer) {
 const closeFriendsBtn = document.getElementById("closeFriendsBtn");
 if (closeFriendsBtn && friendsDrawer) {
   closeFriendsBtn.addEventListener("click", () => friendsDrawer.classList.remove("open"));
+}
+
+if (signOutBtn && auth) {
+  signOutBtn.addEventListener("click", () => {
+    if (confirm("Do you want to sign out?")) auth.signOut();
+  });
 }
 
 if (auth) {
@@ -79,6 +87,7 @@ if (auth) {
           await loadFriends();
         } catch (err) {
           console.error("Firestore error:", err);
+          alert("Firestore save error: " + err.message);
         }
       }
     } else {
