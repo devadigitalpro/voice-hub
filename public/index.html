@@ -23,15 +23,14 @@
       <div class="brand-icon"></div>
       <span class="brand-name">VoiceHub</span>
     </div>
-    <div class="user-pill glass-pill">
-      <img
-        src="https://i.pravatar.cc/100?img=11"
-        alt="DEVAN"
-        class="user-avatar-img"
-        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-      />
-      <div class="user-avatar-fallback" style="display:none;">D</div>
-      <span>DEVAN ▾</span>
+
+    <!-- Google Sign-In / Profile Pill -->
+    <div id="authArea">
+      <button id="loginBtn" class="btn-primary" style="padding: 8px 14px; font-size: 13px;">Sign in with Google</button>
+      <div id="userPill" class="user-pill glass-pill" style="display:none; cursor:pointer;" title="Click to Sign Out">
+        <img id="userAvatarImg" src="" alt="User" class="user-avatar-img" />
+        <span id="userNameText">User</span>
+      </div>
     </div>
   </header>
 
@@ -72,9 +71,7 @@
 
   <!-- ===== FREE4TALK-STYLE ROOM VIEW ===== -->
   <section class="room-fullscreen" id="roomView" style="display:none;">
-    <!-- Left Main Stage Area -->
     <div class="room-main-area">
-      <!-- Top Floating Control Bar -->
       <div class="floating-controls glass-surface">
         <button class="ctrl-icon-btn active" id="micBtn" title="Toggle Mic" onclick="toggleCtrl('micBtn', '🎤', '🔇')">🎤</button>
         <button class="ctrl-icon-btn" id="camBtn" title="Toggle Camera" onclick="toggleCtrl('camBtn', '📷', '🚫')">📷</button>
@@ -82,18 +79,15 @@
         <button class="ctrl-icon-btn leave" title="Leave Room" onclick="backToLobby()">📞</button>
       </div>
 
-      <!-- Center Spotlight Area (Click any profile below to enlarge here) -->
       <div class="spotlight-area" id="spotlightArea">
         <p class="spotlight-hint">Click any profile below to spotlight them here</p>
       </div>
 
-      <!-- Bottom Participants Strip -->
       <div class="bottom-strip-wrapper">
         <div class="bottom-strip" id="stageMembers"></div>
       </div>
     </div>
 
-    <!-- Right Sidebar Chat Panel -->
     <aside class="room-sidebar glass-surface">
       <div class="sidebar-room-info">
         <h3 id="activeRoomTitle">Room Topic</h3>
@@ -158,6 +152,22 @@
       </div>
     </div>
   </div>
+
+  <!-- Firebase Compat SDKs (Easy Browser Setup) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBQgQtijWnRt42b7XkMJ2NjZx-VwJUhPa4",
+      authDomain: "voice-hub-b2532.firebaseapp.com",
+      projectId: "voice-hub-b2532",
+      storageBucket: "voice-hub-b2532.firebasestorage.app",
+      messagingSenderId: "1043973592152",
+      appId: "1:1043973592152:web:e4cab85f843665b783262d",
+      measurementId: "G-XM4EX0KNB4"
+    };
+    firebase.initializeApp(firebaseConfig);
+  </script>
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="script.js"></script>
