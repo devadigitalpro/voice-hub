@@ -69,12 +69,12 @@
     </div>
   </header>
 
-  <!-- Active Minimized Room Banner (shown when minimized in lobby) -->
+  <!-- Active Minimized Room Banner -->
   <div id="minimizedRoomBar" class="minimized-bar" style="display:none;">
     <span id="minimizedRoomText">Active Room</span>
     <div style="display:flex; gap:8px;">
-      <button class="btn-primary" style="padding:6px 12px; font-size:12px;" onclick="restoreRoomView()">Return to Room</button>
-      <button class="btn-danger" style="padding:6px 12px; font-size:12px;" onclick="leaveRoomCompletely()">Leave</button>
+      <button type="button" class="btn-primary" style="padding:6px 12px; font-size:12px;" onclick="restoreRoomView()">Return to Room</button>
+      <button type="button" class="btn-danger" style="padding:6px 12px; font-size:12px;" onclick="leaveRoomCompletely()">Leave</button>
     </div>
   </div>
 
@@ -83,32 +83,32 @@
     <h1 class="main-title">Language Practice Community</h1>
 
     <div class="top-actions">
-      <button id="openModalBtn" class="btn-primary">+ Create a new group</button>
-      <button id="premiumBtn" class="btn-premium">Support Us / Premium</button>
-      <button class="btn-app-outline">VoiceHub App</button>
-      <button class="btn-glass">Privacy Policy</button>
-      <button class="btn-glass">Contact Us</button>
-      <button class="btn-glass">About Us</button>
-      <button class="btn-glass">Community</button>
+      <button type="button" id="openModalBtn" class="btn-primary">+ Create a new group</button>
+      <button type="button" id="premiumBtn" class="btn-premium">Support Us / Premium</button>
+      <button type="button" class="btn-app-outline">VoiceHub App</button>
+      <button type="button" class="btn-glass">Privacy Policy</button>
+      <button type="button" class="btn-glass">Contact Us</button>
+      <button type="button" class="btn-glass">About Us</button>
+      <button type="button" class="btn-glass">Community</button>
     </div>
 
     <div class="search-row">
-      <button id="settingsBtn" class="btn-settings glass-surface" title="Filter & Audio Settings">
+      <button type="button" id="settingsBtn" class="btn-settings glass-surface" title="Filter & Audio Settings">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
       <div class="search-box glass-surface">
         <input type="text" id="searchInput" placeholder="Search by Topic, Language, Level & User..." />
-        <button id="searchBtn" class="btn-search">Search</button>
+        <button type="button" id="searchBtn" class="btn-search">Search</button>
       </div>
       <div class="grid-toggle glass-surface" id="gridToggle">
-        <button class="grid-btn active" data-cols="3">3x</button>
-        <button class="grid-btn" data-cols="2">2x</button>
-        <button class="grid-btn" data-cols="1">1x</button>
+        <button type="button" class="grid-btn active" data-cols="3">3x</button>
+        <button type="button" class="grid-btn" data-cols="2">2x</button>
+        <button type="button" class="grid-btn" data-cols="1">1x</button>
       </div>
     </div>
 
     <div class="lang-bar-wrapper">
-      <button id="expandLangsBtn" class="tab tab-expand">▾ Expand</button>
+      <button type="button" id="expandLangsBtn" class="tab tab-expand">▾ Expand</button>
       <div class="filter-tabs collapsed" id="filterTabs"></div>
     </div>
 
@@ -119,21 +119,21 @@
   <section class="room-fullscreen" id="roomView" style="display:none;">
     <div class="room-main-area">
       <div class="floating-controls glass-surface">
-        <button class="ctrl-icon-btn active" id="micBtn" title="Toggle Microphone" onclick="toggleMic()">
+        <button type="button" class="ctrl-icon-btn active" id="micBtn" title="Toggle Microphone" onclick="toggleMic()">
           <svg id="micIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
         </button>
-        <button class="ctrl-icon-btn" id="camBtn" title="Toggle Camera" onclick="toggleCamera()">
+        <button type="button" class="ctrl-icon-btn" id="camBtn" title="Toggle Camera" onclick="toggleCamera()">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
         </button>
-        <button class="ctrl-icon-btn" id="shareBtn" title="Share Screen (with Audio)" onclick="toggleScreenShare()">
+        <button type="button" class="ctrl-icon-btn" id="shareBtn" title="Share Screen (with Audio)" onclick="toggleScreenShare()">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
         </button>
-        <button class="ctrl-icon-btn leave" title="Leave Room" onclick="leaveRoomCompletely()">
+        <button type="button" class="ctrl-icon-btn leave" title="Leave Room" onclick="leaveRoomCompletely()">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
         </button>
       </div>
 
-      <!-- Center Spotlight Stage (empty hint until user clicks a profile below) -->
+      <!-- Center Spotlight Stage -->
       <div class="spotlight-area" id="spotlightArea">
         <p class="spotlight-hint">Click any profile below to view photo or live video</p>
       </div>
@@ -146,16 +146,16 @@
 
     <aside class="room-sidebar glass-surface">
       <div class="sidebar-top-tabs">
-        <button class="st-btn active" id="rtChatTab" title="Chat" onclick="switchRoomSidebar('chat')">
+        <button type="button" class="st-btn active" id="rtChatTab" title="Chat" onclick="switchRoomSidebar('chat')">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         </button>
-        <button class="st-btn" id="rtFriendsTab" title="Friends" onclick="switchRoomSidebar('friends')">
+        <button type="button" class="st-btn" id="rtFriendsTab" title="Friends" onclick="switchRoomSidebar('friends')">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </button>
-        <button class="st-btn" title="Room Info & Admin Settings" onclick="openRoomInfoModal(currentRoomId)">
+        <button type="button" class="st-btn" title="Room Info & Admin Settings" onclick="openRoomInfoModal(currentRoomId)">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
-        <button class="st-btn" title="Minimize to Home Screen" onclick="minimizeToLobby()">
+        <button type="button" class="st-btn" title="Minimize to Home Screen" onclick="minimizeToLobby()">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="4 14 10 14 10 20"></polyline>
             <polyline points="20 10 14 10 14 4"></polyline>
@@ -225,13 +225,13 @@
   <div class="floating-fab-group" id="lobbyFabs">
     <div class="fab-wrap">
       <span class="fab-tooltip" id="scrollTooltip">Scroll To Bottom</span>
-      <button id="scrollFabBtn" class="fab-btn" aria-label="Scroll">
+      <button type="button" id="scrollFabBtn" class="fab-btn" aria-label="Scroll">
         <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
     </div>
     <div class="fab-wrap">
       <span class="fab-tooltip">Social</span>
-      <button id="socialFabBtn" class="fab-btn" aria-label="Social">
+      <button type="button" id="socialFabBtn" class="fab-btn" aria-label="Social">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
           <circle cx="12" cy="5.5" r="2.6"></circle>
           <circle cx="6.2" cy="16.5" r="2.6"></circle>
@@ -246,14 +246,14 @@
   <aside id="socialPanel" class="social-panel glass-surface">
     <div class="social-header">
       <div class="social-tabs">
-        <button class="social-tab active" data-tab="people" title="People">
+        <button type="button" class="social-tab active" data-tab="people" title="People">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </button>
-        <button class="social-tab" data-tab="chat" title="Friends Chat">
+        <button type="button" class="social-tab" data-tab="chat" title="Friends Chat">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         </button>
       </div>
-      <button id="closeSocialBtn" class="btn-close-sm">✕</button>
+      <button type="button" id="closeSocialBtn" class="btn-close-sm">✕</button>
     </div>
 
     <div id="socialPeopleView" class="social-body">
