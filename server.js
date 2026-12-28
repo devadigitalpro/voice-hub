@@ -2,6 +2,7 @@ const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
 const path = require("path");
+const ytSearch = require("yt-search");
 
 const app = express();
 const server = http.createServer(app);
@@ -10,6 +11,26 @@ const io = new Server(server, {
 });
 
 app.use(express.static(path.join(__dirname, "public")));
+
+// Anonymous YouTube Search API (No login / No API key needed)
+app.get("/api/yt-search", async (req, res) => {
+  try {
+    const q = (req.query.q || "").trim();
+    if (!q) return res.json([]);
+    const result = await ytSearch(q);
+    const videos = (result.videos || []).slice(0, 10).map(v => ({
+      videoId: v.videoId,
+      title: v.title,
+      author: v.author?.name || "",
+      timestamp: v.timestamp || "",
+      thumbnail: v.thumbnail || `https://i.ytimg.com/vi/${v.videoId}/mqdefault.jpg`
+    }));
+    res.json(videos);
+  } catch (err) {
+    console.error("YouTube search error:", err);
+    res.status(500).json({ error: "Search failed" });
+  }
+});
 
 // 3 Clean Permanent Live Rooms
 let rooms = [
@@ -40,7 +61,6 @@ function removeMemberFromAllRooms(socketId) {
       io.to(String(room.id)).emit("user-left", socketId);
     }
   });
-  // Do NOT delete newly created empty rooms so creator can join later!
   if (changed) io.emit("rooms-updated", rooms);
 }
 
@@ -59,7 +79,7 @@ io.on("connection", (socket) => {
       language: newRoom.language || "English",
       level: newRoom.level || "Any Level",
       topic: newRoom.topic,
-      maxUsers: Number(newRoom.maxUsers) || 0, // 0 = Unlimited
+      maxUsers: Number(newRoom.maxUsers) || 0,
       members: []
     };
     rooms.unshift(roomObj);
@@ -79,12 +99,26 @@ io.on("connection", (socket) => {
       name: user?.name || "Guest",
       initials: user?.initials || "GU",
       img: user?.img || "https://i.pravatar.cc/120?img=11",
-      likes: 0
+      likes: 0,
+      ytVideo: null
     });
 
     socket.join(idStr);
     socket.to(idStr).emit("user-joined", socket.id);
     io.emit("rooms-updated", rooms);
+  });
+
+  // Profile-linked YouTube streaming sync
+  socket.on("yt-stream-update", ({ roomId, video }) => {
+    const idStr = String(roomId);
+    const room = rooms.find(r => String(r.id) === idStr);
+    if (!room) return;
+    const member = room.members.find(m => m.socketId === socket.id);
+    if (member) {
+      member.ytVideo = video || null;
+      io.emit("rooms-updated", rooms);
+      io.to(idStr).emit("yt-stream-changed", { socketId: socket.id, video: video || null });
+    }
   });
 
   socket.on("leave-room", (roomId) => {
