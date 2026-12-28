@@ -20,44 +20,129 @@ const auth = (typeof firebase !== "undefined" && firebase.auth) ? firebase.auth(
 const db = (typeof firebase !== "undefined" && firebase.firestore) ? firebase.firestore() : null;
 const provider = (typeof firebase !== "undefined" && firebase.auth) ? new firebase.auth.GoogleAuthProvider() : null;
 
-let currentUser = { uid: null, name: "Guest", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
-let myFriends = [];
+let currentUser = { uid: null, name: "Guest", email: "", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
+let myFollowing = []; // [{ uid, name, img }]
+let myFollowers = []; // [uid, ...]
+let socialFilter = "all";
+let socialSearch = "";
+let friendsChatMsgs = [];
 
 const loginBtn = document.getElementById("loginBtn");
 const userPill = document.getElementById("userPill");
 const userAvatarImg = document.getElementById("userAvatarImg");
 const userNameText = document.getElementById("userNameText");
-const friendsToggleBtn = document.getElementById("friendsToggleBtn");
-const friendsDrawer = document.getElementById("friendsDrawer");
-const friendsListContainer = document.getElementById("friendsListContainer");
-const signOutBtn = document.getElementById("signOutBtn");
+const profileDropdown = document.getElementById("profileDropdown");
 
+const socialFabBtn = document.getElementById("socialFabBtn");
+const socialPanel = document.getElementById("socialPanel");
+const closeSocialBtn = document.getElementById("closeSocialBtn");
+const socialListContainer = document.getElementById("socialListContainer");
+const socialSearchInput = document.getElementById("socialSearchInput");
+const socialChatContent = document.getElementById("socialChatContent");
+const socialChatForm = document.getElementById("socialChatForm");
+
+const scrollFabBtn = document.getElementById("scrollFabBtn");
+const scrollTooltip = document.getElementById("scrollTooltip");
+
+const logoutModal = document.getElementById("logoutModal");
+
+// ===== Scroll To Top / Bottom FAB =====
+function updateScrollFab() {
+  const nearBottom = (window.innerHeight + window.scrollY) >= (document.body.offsetHeight - 120);
+  if (nearBottom) {
+    scrollFabBtn.textContent = "⌃";
+    scrollTooltip.textContent = "Scroll To Top";
+  } else {
+    scrollFabBtn.textContent = "⌄";
+    scrollTooltip.textContent = "Scroll To Bottom";
+  }
+}
+window.addEventListener("scroll", updateScrollFab);
+scrollFabBtn.addEventListener("click", () => {
+  const nearBottom = (window.innerHeight + window.scrollY) >= (document.body.offsetHeight - 120);
+  window.scrollTo({ top: nearBottom ? 0 : document.body.scrollHeight, behavior: "smooth" });
+});
+
+// ===== Auth & Profile Dropdown =====
 if (loginBtn && auth && provider) {
   loginBtn.addEventListener("click", () => {
     auth.signInWithPopup(provider).catch(err => alert("Login error: " + err.message));
   });
 }
 
-// Clicking profile pill now opens the Friends & Account drawer instead of signing out directly
-if (userPill && friendsDrawer) {
-  userPill.addEventListener("click", () => {
-    friendsDrawer.classList.toggle("open");
+if (userPill && profileDropdown) {
+  userPill.addEventListener("click", (e) => {
+    e.stopPropagation();
+    profileDropdown.classList.toggle("open");
   });
 }
 
-if (friendsToggleBtn && friendsDrawer) {
-  friendsToggleBtn.addEventListener("click", () => friendsDrawer.classList.toggle("open"));
-}
+document.addEventListener("click", (e) => {
+  if (profileDropdown && !profileDropdown.contains(e.target) && !userPill.contains(e.target)) {
+    profileDropdown.classList.remove("open");
+  }
+});
 
-const closeFriendsBtn = document.getElementById("closeFriendsBtn");
-if (closeFriendsBtn && friendsDrawer) {
-  closeFriendsBtn.addEventListener("click", () => friendsDrawer.classList.remove("open"));
-}
+document.getElementById("copyIdBtn").addEventListener("click", () => {
+  if (!currentUser.uid) return;
+  navigator.clipboard.writeText(currentUser.uid.slice(0, 12).toUpperCase());
+  const btn = document.getElementById("copyIdBtn");
+  btn.textContent = "Copied!";
+  setTimeout(() => (btn.textContent = "Copy ID"), 1500);
+});
 
-if (signOutBtn && auth) {
-  signOutBtn.addEventListener("click", () => {
-    if (confirm("Do you want to sign out?")) auth.signOut();
+// ===== Logout Confirmation Modal =====
+document.getElementById("openLogoutConfirmBtn").addEventListener("click", () => {
+  profileDropdown.classList.remove("open");
+  logoutModal.classList.add("show");
+});
+document.getElementById("cancelLogoutBtn").addEventListener("click", () => logoutModal.classList.remove("show"));
+document.getElementById("confirmLogoutBtn").addEventListener("click", () => {
+  logoutModal.classList.remove("show");
+  if (auth) auth.signOut();
+});
+
+// ===== Social Panel Controls =====
+function openSocialFromMenu() {
+  profileDropdown.classList.remove("open");
+  socialPanel.classList.add("open");
+}
+socialFabBtn.addEventListener("click", () => socialPanel.classList.toggle("open"));
+closeSocialBtn.addEventListener("click", () => socialPanel.classList.remove("open"));
+
+document.querySelectorAll(".social-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".social-tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    const isPeople = tab.dataset.tab === "people";
+    document.getElementById("socialPeopleView").style.display = isPeople ? "flex" : "none";
+    document.getElementById("socialChatView").style.display = isPeople ? "none" : "flex";
+    if (!isPeople) renderSocialChat();
   });
+});
+
+document.querySelectorAll('input[name="socialFilter"]').forEach(radio => {
+  radio.addEventListener("change", (e) => {
+    socialFilter = e.target.value;
+    renderSocialList();
+  });
+});
+
+socialSearchInput.addEventListener("input", (e) => {
+  socialSearch = e.target.value.toLowerCase();
+  renderSocialList();
+});
+
+// ===== Firebase State & Mutual Friends Logic =====
+function getMutualFriends() {
+  return myFollowing.filter(f => myFollowers.includes(f.uid));
+}
+
+function updateProfileStats() {
+  const mutual = getMutualFriends();
+  document.getElementById("pdFollowers").textContent = myFollowers.length;
+  document.getElementById("pdFriends").textContent = mutual.length;
+  document.getElementById("pdFollowing").textContent = myFollowing.length;
 }
 
 if (auth) {
@@ -66,14 +151,19 @@ if (auth) {
       currentUser = {
         uid: user.uid,
         name: user.displayName || "User",
+        email: user.email || "",
         initials: (user.displayName || "U").slice(0, 2).toUpperCase(),
         img: user.photoURL || "https://i.pravatar.cc/120?img=11"
       };
-      if (loginBtn) loginBtn.style.display = "none";
-      if (userPill) userPill.style.display = "flex";
-      if (friendsToggleBtn) friendsToggleBtn.style.display = "inline-block";
-      if (userAvatarImg) userAvatarImg.src = currentUser.img;
-      if (userNameText) userNameText.textContent = currentUser.name + " ▾";
+      loginBtn.style.display = "none";
+      userPill.style.display = "flex";
+      userAvatarImg.src = currentUser.img;
+      userNameText.textContent = currentUser.name + " ▾";
+
+      document.getElementById("pdAvatar").src = currentUser.img;
+      document.getElementById("pdUserId").textContent = currentUser.uid.slice(0, 12).toUpperCase();
+      document.getElementById("pdName").textContent = "Name: " + currentUser.name;
+      document.getElementById("pdEmail").textContent = "Email: " + currentUser.email;
 
       if (db) {
         try {
@@ -84,68 +174,124 @@ if (auth) {
             img: currentUser.img,
             lastSeen: firebase.firestore.FieldValue.serverTimestamp()
           }, { merge: true });
-          await loadFriends();
+          await loadSocialData();
         } catch (err) {
           console.error("Firestore error:", err);
-          alert("Firestore save error: " + err.message);
         }
       }
     } else {
-      currentUser = { uid: null, name: "Guest", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
-      myFriends = [];
-      if (loginBtn) loginBtn.style.display = "inline-block";
-      if (userPill) userPill.style.display = "none";
-      if (friendsToggleBtn) friendsToggleBtn.style.display = "none";
-      if (friendsDrawer) friendsDrawer.classList.remove("open");
-      renderFriendsList();
+      currentUser = { uid: null, name: "Guest", email: "", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
+      myFollowing = [];
+      myFollowers = [];
+      loginBtn.style.display = "inline-block";
+      userPill.style.display = "none";
+      profileDropdown.classList.remove("open");
+      updateProfileStats();
+      renderSocialList();
+      renderSocialChat();
     }
   });
 }
 
-async function loadFriends() {
+async function loadSocialData() {
   if (!db || !currentUser.uid) return;
   try {
     const doc = await db.collection("users").doc(currentUser.uid).get();
-    myFriends = (doc.exists && Array.isArray(doc.data().friends)) ? doc.data().friends : [];
-    renderFriendsList();
+    const data = doc.exists ? doc.data() : {};
+    myFollowing = Array.isArray(data.following) ? data.following : (Array.isArray(data.friends) ? data.friends : []);
+    myFollowers = Array.isArray(data.followers) ? data.followers : [];
+    updateProfileStats();
+    renderSocialList();
+    renderSocialChat();
   } catch (err) {
-    console.error("Load friends error:", err);
+    console.error("Load social error:", err);
   }
 }
 
-function renderFriendsList() {
-  if (!friendsListContainer) return;
-  if (myFriends.length === 0) {
-    friendsListContainer.innerHTML = `<p class="empty-hint">No friends added yet. Join a room and click "+ Add Friend" on a profile!</p>`;
+function renderSocialList() {
+  if (!currentUser.uid) {
+    socialListContainer.innerHTML = `<div class="empty-hint-box">Please Sign in with Google to view your Following & Friends list.</div>`;
     return;
   }
-  friendsListContainer.innerHTML = myFriends.map(f => `
-    <div class="friend-item">
-      <div class="friend-info">
+
+  const mutual = getMutualFriends();
+  let list = [];
+  if (socialFilter === "all") list = myFollowing;
+  else if (socialFilter === "friends") list = mutual;
+  else if (socialFilter === "following") list = myFollowing.filter(f => !myFollowers.includes(f.uid));
+
+  if (socialSearch) {
+    list = list.filter(u => (u.name || "").toLowerCase().includes(socialSearch));
+  }
+
+  if (list.length === 0) {
+    if (socialFilter === "friends") {
+      socialListContainer.innerHTML = `
+        <div class="empty-hint-box">
+          You have no one in your friend list.
+          <strong>To be friend with someone, both of you must be following each other.</strong>
+        </div>`;
+    } else {
+      socialListContainer.innerHTML = `<div class="empty-hint-box">No users found here yet. Join a room and click "+ Follow" on a profile!</div>`;
+    }
+    return;
+  }
+
+  socialListContainer.innerHTML = list.map(f => `
+    <div class="social-item">
+      <div class="social-item-left">
         <img src="${f.img}" onerror="this.src='https://i.pravatar.cc/100?img=11'" />
         <span>${f.name}</span>
       </div>
-      <button class="btn-remove-friend" onclick="removeFriend('${f.uid}')">Remove</button>
+      <button class="btn-unfollow" onclick="unfollowUser('${f.uid}')" title="Unfollow ${f.name}">Unfollow</button>
     </div>
   `).join("");
 }
 
-async function addFriend(member) {
-  if (!currentUser.uid) { alert("Please Sign in with Google to add friends!"); return; }
-  if (!db) { alert("Firestore not loaded yet."); return; }
-  if (member.uid === currentUser.uid) return;
-  if (myFriends.some(f => f.uid === member.uid)) return;
-
-  myFriends.push({ uid: member.uid, name: member.name || member.initials, img: member.img });
-  await db.collection("users").doc(currentUser.uid).set({ friends: myFriends }, { merge: true });
-  renderFriendsList();
+function renderSocialChat() {
+  const mutual = getMutualFriends();
+  if (!currentUser.uid || mutual.length === 0) {
+    socialChatForm.style.display = "none";
+    socialChatContent.innerHTML = `
+      <div class="empty-hint-box">
+        You have no one in your friend list.
+        <strong>To be friend with someone, both of you must be following each other.</strong>
+      </div>`;
+    return;
+  }
+  socialChatForm.style.display = "flex";
+  socialChatContent.innerHTML = friendsChatMsgs.length === 0
+    ? `<div class="chat-msg system">Start chatting with your mutual friends!</div>`
+    : friendsChatMsgs.map(m => `<div class="chat-msg"><strong>${m.user}:</strong> ${m.text}</div>`).join("");
 }
 
-async function removeFriend(uid) {
+async function followUser(member) {
+  if (!currentUser.uid) { alert("Please Sign in with Google to follow users!"); return; }
+  if (!db || member.uid === currentUser.uid) return;
+  if (myFollowing.some(f => f.uid === member.uid)) return;
+
+  myFollowing.push({ uid: member.uid, name: member.name || member.initials, img: member.img });
+  await db.collection("users").doc(currentUser.uid).set({ following: myFollowing }, { merge: true });
+  await db.collection("users").doc(member.uid).set({
+    followers: firebase.firestore.FieldValue.arrayUnion(currentUser.uid)
+  }, { merge: true });
+
+  updateProfileStats();
+  renderSocialList();
+  renderSocialChat();
+}
+
+async function unfollowUser(uid) {
   if (!db || !currentUser.uid) return;
-  myFriends = myFriends.filter(f => f.uid !== uid);
-  await db.collection("users").doc(currentUser.uid).set({ friends: myFriends }, { merge: true });
-  renderFriendsList();
+  myFollowing = myFollowing.filter(f => f.uid !== uid);
+  await db.collection("users").doc(currentUser.uid).set({ following: myFollowing }, { merge: true });
+  await db.collection("users").doc(uid).set({
+    followers: firebase.firestore.FieldValue.arrayRemove(currentUser.uid)
+  }, { merge: true });
+
+  updateProfileStats();
+  renderSocialList();
+  renderSocialChat();
 }
 
 // ===== Socket.io & WebRTC =====
@@ -156,6 +302,16 @@ let audioCtx = null;
 let analyser = null;
 let meterAnim = null;
 const peerConnections = {};
+
+socialChatForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const input = document.getElementById("socialChatInput");
+  const text = input.value.trim();
+  if (!text) return;
+  friendsChatMsgs.push({ user: currentUser.name, text });
+  renderSocialChat();
+  input.value = "";
+});
 
 const lobbyView = document.getElementById("lobbyView");
 const roomView = document.getElementById("roomView");
@@ -248,9 +404,9 @@ function spotlightMember(member, color, tileEl) {
   if (tileEl) tileEl.classList.add("selected");
 
   const isMe = currentUser.uid && member.uid === currentUser.uid;
-  const isFriend = myFriends.some(f => f.uid === member.uid);
+  const isFollowing = myFollowing.some(f => f.uid === member.uid);
   const friendBtnHTML = (!isMe && member.uid)
-    ? `<button class="btn-add-friend ${isFriend ? 'added' : ''}" id="spotFriendBtn">${isFriend ? '✓ Friends' : '+ Add Friend'}</button>`
+    ? `<button class="btn-add-friend ${isFollowing ? 'added' : ''}" id="spotFriendBtn">${isFollowing ? '✓ Following' : '+ Follow'}</button>`
     : "";
 
   const area = document.getElementById("spotlightArea");
@@ -263,10 +419,10 @@ function spotlightMember(member, color, tileEl) {
     </div>`;
 
   const btn = document.getElementById("spotFriendBtn");
-  if (btn && !isFriend) {
+  if (btn && !isFollowing) {
     btn.onclick = async () => {
-      await addFriend(member);
-      btn.textContent = "✓ Friends";
+      await followUser(member);
+      btn.textContent = "✓ Following";
       btn.classList.add("added");
     };
   }
@@ -359,7 +515,7 @@ async function joinRoom(id) {
   roomView.style.display = "flex";
   document.getElementById("activeRoomTitle").textContent = room.topic;
   document.getElementById("activeRoomMeta").textContent = `${room.language} • ${room.level}`;
-  document.getElementById("chatMessages").innerHTML = `<div class="chat-msg system">Welcome to ${room.topic}! Click any profile to spotlight or add friend.</div>`;
+  document.getElementById("chatMessages").innerHTML = `<div class="chat-msg system">Welcome to ${room.topic}! Click any profile to spotlight or follow.</div>`;
 
   try {
     localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
@@ -424,7 +580,11 @@ gridBtns.forEach(btn => btn.addEventListener("click", () => {
 
 document.getElementById("openModalBtn").addEventListener("click", () => createModal.classList.add("show"));
 document.getElementById("closeModalBtn").addEventListener("click", () => createModal.classList.remove("show"));
-document.getElementById("settingsBtn").addEventListener("click", () => settingsModal.classList.add("show"));
+document.getElementById("settingsBtn").addEventListener("click", openSettings);
+function openSettings() {
+  profileDropdown.classList.remove("open");
+  settingsModal.classList.add("show");
+}
 function closeSettings() { showFullRooms = document.getElementById("showFullToggle").value === "yes"; settingsModal.classList.remove("show"); renderRooms(); }
 
 document.getElementById("createRoomForm").addEventListener("submit", (e) => {
