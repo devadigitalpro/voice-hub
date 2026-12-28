@@ -10,7 +10,17 @@ const ALL_LANGUAGES = [
 ];
 
 const avatarColors = ["#e11d48", "#0d9488", "#9333ea", "#d97706", "#2563eb", "#059669"];
-let rooms = [];
+
+// 6 Permanent Default Active Rooms (always shown immediately on load)
+let rooms = [
+  { id: 1, isPermanent: true, language: "Tamil", level: "Any Level", topic: "Chill Tamil Chat & Movies", maxUsers: 8, members: [] },
+  { id: 2, isPermanent: true, language: "English", level: "Any Level", topic: "Daily English Speaking Practice", maxUsers: 8, members: [] },
+  { id: 3, isPermanent: true, language: "English", level: "Beginner", topic: "Beginners Friendly English", maxUsers: 6, members: [] },
+  { id: 4, isPermanent: true, language: "Hindi", level: "Any Level", topic: "Hindi Casual Conversations", maxUsers: 6, members: [] },
+  { id: 5, isPermanent: true, language: "Malayalam", level: "Any Level", topic: "Malayalam Hangout Room", maxUsers: 6, members: [] },
+  { id: 6, isPermanent: true, language: "Telugu", level: "Any Level", topic: "Telugu Coffee & Talk", maxUsers: 6, members: [] }
+];
+
 let selectedLang = "All";
 let searchQuery = "";
 let showFullRooms = true;
@@ -44,26 +54,31 @@ const socialChatContent = document.getElementById("socialChatContent");
 const socialChatForm = document.getElementById("socialChatForm");
 
 const scrollFabBtn = document.getElementById("scrollFabBtn");
-const scrollFabIcon = document.getElementById("scrollFabIcon");
 const scrollTooltip = document.getElementById("scrollTooltip");
 const logoutModal = document.getElementById("logoutModal");
 
-// ===== Scroll To Top / Bottom FAB =====
+// ===== Scroll To Top / Bottom FAB (Big, Bold, Perfectly Centered SVG) =====
+function setScrollArrow(isUp) {
+  if (!scrollFabBtn) return;
+  scrollFabBtn.innerHTML = isUp
+    ? `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>`
+    : `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+  if (scrollTooltip) scrollTooltip.textContent = isUp ? "Scroll To Top" : "Scroll To Bottom";
+}
+
 function updateScrollFab() {
   const nearBottom = (window.innerHeight + window.scrollY) >= (document.body.offsetHeight - 120);
-  if (nearBottom) {
-    scrollFabIcon.innerHTML = `<polyline points="18 15 12 9 6 15"/>`;
-    scrollTooltip.textContent = "Scroll To Top";
-  } else {
-    scrollFabIcon.innerHTML = `<polyline points="6 9 12 15 18 9"/>`;
-    scrollTooltip.textContent = "Scroll To Bottom";
-  }
+  setScrollArrow(nearBottom);
 }
+
 window.addEventListener("scroll", updateScrollFab);
-scrollFabBtn.addEventListener("click", () => {
-  const nearBottom = (window.innerHeight + window.scrollY) >= (document.body.offsetHeight - 120);
-  window.scrollTo({ top: nearBottom ? 0 : document.body.scrollHeight, behavior: "smooth" });
-});
+if (scrollFabBtn) {
+  setScrollArrow(false);
+  scrollFabBtn.addEventListener("click", () => {
+    const nearBottom = (window.innerHeight + window.scrollY) >= (document.body.offsetHeight - 120);
+    window.scrollTo({ top: nearBottom ? 0 : document.body.scrollHeight, behavior: "smooth" });
+  });
+}
 
 // ===== Auth & Profile Dropdown =====
 if (loginBtn && auth && provider) {
@@ -80,37 +95,46 @@ if (userPill && profileDropdown) {
 }
 
 document.addEventListener("click", (e) => {
-  if (profileDropdown && !profileDropdown.contains(e.target) && !userPill.contains(e.target)) {
+  if (profileDropdown && !profileDropdown.contains(e.target) && userPill && !userPill.contains(e.target)) {
     profileDropdown.classList.remove("open");
   }
 });
 
-document.getElementById("copyIdBtn").addEventListener("click", () => {
-  if (!currentUser.uid) return;
-  navigator.clipboard.writeText(currentUser.uid.slice(0, 12).toUpperCase());
-  const btn = document.getElementById("copyIdBtn");
-  btn.textContent = "Copied!";
-  setTimeout(() => (btn.textContent = "Copy ID"), 1500);
-});
+const copyIdBtn = document.getElementById("copyIdBtn");
+if (copyIdBtn) {
+  copyIdBtn.addEventListener("click", () => {
+    if (!currentUser.uid) return;
+    navigator.clipboard.writeText(currentUser.uid.slice(0, 12).toUpperCase());
+    copyIdBtn.textContent = "Copied!";
+    setTimeout(() => (copyIdBtn.textContent = "Copy ID"), 1500);
+  });
+}
 
 // ===== Logout Confirmation Modal =====
-document.getElementById("openLogoutConfirmBtn").addEventListener("click", () => {
-  profileDropdown.classList.remove("open");
-  logoutModal.classList.add("show");
-});
-document.getElementById("cancelLogoutBtn").addEventListener("click", () => logoutModal.classList.remove("show"));
-document.getElementById("confirmLogoutBtn").addEventListener("click", () => {
-  logoutModal.classList.remove("show");
-  if (auth) auth.signOut();
-});
+const openLogoutConfirmBtn = document.getElementById("openLogoutConfirmBtn");
+if (openLogoutConfirmBtn) {
+  openLogoutConfirmBtn.addEventListener("click", () => {
+    if (profileDropdown) profileDropdown.classList.remove("open");
+    if (logoutModal) logoutModal.classList.add("show");
+  });
+}
+const cancelLogoutBtn = document.getElementById("cancelLogoutBtn");
+if (cancelLogoutBtn) cancelLogoutBtn.addEventListener("click", () => logoutModal.classList.remove("show"));
+const confirmLogoutBtn = document.getElementById("confirmLogoutBtn");
+if (confirmLogoutBtn) {
+  confirmLogoutBtn.addEventListener("click", () => {
+    logoutModal.classList.remove("show");
+    if (auth) auth.signOut();
+  });
+}
 
 // ===== Social Panel Controls =====
 function openSocialFromMenu() {
-  profileDropdown.classList.remove("open");
-  socialPanel.classList.add("open");
+  if (profileDropdown) profileDropdown.classList.remove("open");
+  if (socialPanel) socialPanel.classList.add("open");
 }
-socialFabBtn.addEventListener("click", () => socialPanel.classList.toggle("open"));
-closeSocialBtn.addEventListener("click", () => socialPanel.classList.remove("open"));
+if (socialFabBtn) socialFabBtn.addEventListener("click", () => socialPanel.classList.toggle("open"));
+if (closeSocialBtn) closeSocialBtn.addEventListener("click", () => socialPanel.classList.remove("open"));
 
 document.querySelectorAll(".social-tab").forEach(tab => {
   tab.addEventListener("click", () => {
@@ -126,14 +150,19 @@ document.querySelectorAll(".social-tab").forEach(tab => {
 document.querySelectorAll('input[name="socialFilter"]').forEach(radio => {
   radio.addEventListener("change", (e) => { socialFilter = e.target.value; renderSocialList(); });
 });
-socialSearchInput.addEventListener("input", (e) => { socialSearch = e.target.value.toLowerCase(); renderSocialList(); });
+if (socialSearchInput) {
+  socialSearchInput.addEventListener("input", (e) => { socialSearch = e.target.value.toLowerCase(); renderSocialList(); });
+}
 
 function getMutualFriends() { return myFollowing.filter(f => myFollowers.includes(f.uid)); }
 function updateProfileStats() {
   const mutual = getMutualFriends();
-  document.getElementById("pdFollowers").textContent = myFollowers.length;
-  document.getElementById("pdFriends").textContent = mutual.length;
-  document.getElementById("pdFollowing").textContent = myFollowing.length;
+  const f1 = document.getElementById("pdFollowers");
+  const f2 = document.getElementById("pdFriends");
+  const f3 = document.getElementById("pdFollowing");
+  if (f1) f1.textContent = myFollowers.length;
+  if (f2) f2.textContent = mutual.length;
+  if (f3) f3.textContent = myFollowing.length;
 }
 
 if (auth) {
@@ -146,10 +175,10 @@ if (auth) {
         initials: (user.displayName || "U").slice(0, 2).toUpperCase(),
         img: user.photoURL || "https://i.pravatar.cc/120?img=11"
       };
-      loginBtn.style.display = "none";
-      userPill.style.display = "flex";
-      userAvatarImg.src = currentUser.img;
-      userNameText.textContent = currentUser.name;
+      if (loginBtn) loginBtn.style.display = "none";
+      if (userPill) userPill.style.display = "flex";
+      if (userAvatarImg) userAvatarImg.src = currentUser.img;
+      if (userNameText) userNameText.textContent = currentUser.name;
 
       document.getElementById("pdAvatar").src = currentUser.img;
       document.getElementById("pdUserId").textContent = currentUser.uid.slice(0, 12).toUpperCase();
@@ -168,9 +197,9 @@ if (auth) {
     } else {
       currentUser = { uid: null, name: "Guest", email: "", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
       myFollowing = []; myFollowers = [];
-      loginBtn.style.display = "inline-block";
-      userPill.style.display = "none";
-      profileDropdown.classList.remove("open");
+      if (loginBtn) loginBtn.style.display = "inline-block";
+      if (userPill) userPill.style.display = "none";
+      if (profileDropdown) profileDropdown.classList.remove("open");
       updateProfileStats(); renderSocialList(); renderSocialChat();
     }
   });
@@ -188,6 +217,7 @@ async function loadSocialData() {
 }
 
 function renderSocialList() {
+  if (!socialListContainer) return;
   if (!currentUser.uid) {
     socialListContainer.innerHTML = `<div class="empty-hint-box">Please Sign in with Google to view your Following &amp; Friends list.</div>`;
     return;
@@ -213,6 +243,7 @@ function renderSocialList() {
 }
 
 function renderSocialChat() {
+  if (!socialChatContent || !socialChatForm) return;
   const mutual = getMutualFriends();
   if (!currentUser.uid || mutual.length === 0) {
     socialChatForm.style.display = "none";
@@ -242,18 +273,20 @@ async function unfollowUser(uid) {
   updateProfileStats(); renderSocialList(); renderSocialChat();
 }
 
-socialChatForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const input = document.getElementById("socialChatInput");
-  const text = input.value.trim();
-  if (!text) return;
-  friendsChatMsgs.push({ user: currentUser.name, text });
-  renderSocialChat();
-  input.value = "";
-});
+if (socialChatForm) {
+  socialChatForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = document.getElementById("socialChatInput");
+    const text = input.value.trim();
+    if (!text) return;
+    friendsChatMsgs.push({ user: currentUser.name, text });
+    renderSocialChat();
+    input.value = "";
+  });
+}
 
-// ===== Socket.io & WebRTC =====
-const socket = io();
+// ===== Safe Socket.io Init =====
+const socket = (typeof io !== "undefined") ? io() : null;
 let currentRoomId = null;
 let localStream = null;
 let audioCtx = null;
@@ -273,8 +306,10 @@ const createModal = document.getElementById("createModal");
 const settingsModal = document.getElementById("settingsModal");
 
 function buildLanguageUI() {
+  if (!filterTabs || !roomLangSelect) return;
   filterTabs.innerHTML = "";
   roomLangSelect.innerHTML = "";
+
   const allTab = document.createElement("button");
   allTab.className = `tab ${selectedLang === "All" ? "active" : ""}`;
   allTab.textContent = `All (${rooms.length})`;
@@ -288,8 +323,10 @@ function buildLanguageUI() {
     tab.textContent = count > 0 ? `${lang} (${count})` : lang;
     tab.onclick = () => selectLanguage(lang);
     filterTabs.appendChild(tab);
+
     const opt = document.createElement("option");
-    opt.value = lang; opt.textContent = lang;
+    opt.value = lang;
+    opt.textContent = lang;
     roomLangSelect.appendChild(opt);
   });
 }
@@ -297,6 +334,7 @@ function buildLanguageUI() {
 function selectLanguage(lang) { selectedLang = lang; buildLanguageUI(); renderRooms(); }
 
 function renderRooms() {
+  if (!roomsContainer) return;
   roomsContainer.innerHTML = "";
   const filtered = rooms.filter(room => {
     const isFull = room.members.length >= room.maxUsers;
@@ -350,7 +388,7 @@ function spotlightMember(member, color, tileEl) {
   document.querySelectorAll(".strip-tile").forEach(t => t.classList.remove("selected"));
   if (tileEl) tileEl.classList.add("selected");
 
-  const isMe = (member.socketId && member.socketId === socket.id) || (currentUser.uid && member.uid === currentUser.uid);
+  const isMe = (socket && member.socketId && member.socketId === socket.id) || (currentUser.uid && member.uid === currentUser.uid);
   const isFollowing = myFollowing.some(f => f.uid === member.uid);
   const friendBtnHTML = (!isMe && member.uid)
     ? `<button class="btn-add-friend ${isFollowing ? 'added' : ''}" id="spotFriendBtn">${isFollowing ? 'Following' : '+ Follow'}</button>`
@@ -372,14 +410,15 @@ function spotlightMember(member, color, tileEl) {
 
 function renderRoomStage(membersList) {
   const strip = document.getElementById("stageMembers");
+  if (!strip) return;
   strip.innerHTML = "";
   const list = (membersList && membersList.length > 0) ? membersList : [
-    { socketId: socket.id, uid: currentUser.uid, name: currentUser.name, initials: currentUser.initials, img: currentUser.img }
+    { socketId: socket ? socket.id : "me", uid: currentUser.uid, name: currentUser.name, initials: currentUser.initials, img: currentUser.img }
   ];
 
   list.forEach((m, idx) => {
     const color = avatarColors[idx % avatarColors.length];
-    const isMe = (m.socketId && m.socketId === socket.id) || (currentUser.uid && m.uid === currentUser.uid);
+    const isMe = (socket && m.socketId && m.socketId === socket.id) || (currentUser.uid && m.uid === currentUser.uid);
     const tile = document.createElement("div");
     tile.className = "strip-tile";
     tile.innerHTML = `
@@ -395,7 +434,6 @@ function renderRoomStage(membersList) {
   });
 }
 
-// Upgraded Multi-Bar Animated Equalizer
 function startVolumeMeter(stream) {
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   analyser = audioCtx.createAnalyser();
@@ -411,8 +449,7 @@ function startVolumeMeter(stream) {
       const bars = eq.querySelectorAll(".eq-bar");
       bars.forEach((bar, i) => {
         const val = dataArray[i * 3 + 1] || 0;
-        const h = Math.max(4, Math.min(16, Math.round(val / 14)));
-        bar.style.height = h + "px";
+        bar.style.height = Math.max(4, Math.min(16, Math.round(val / 14))) + "px";
       });
     }
     meterAnim = requestAnimationFrame(updateMeter);
@@ -423,7 +460,7 @@ function startVolumeMeter(stream) {
 function createPeerConnection(targetId) {
   const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
   if (localStream) localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
-  pc.onicecandidate = (e) => { if (e.candidate) socket.emit("webrtc-ice-candidate", { targetId, candidate: e.candidate }); };
+  pc.onicecandidate = (e) => { if (e.candidate && socket) socket.emit("webrtc-ice-candidate", { targetId, candidate: e.candidate }); };
   pc.ontrack = (e) => {
     let audioEl = document.getElementById(`audio-${targetId}`);
     if (!audioEl) { audioEl = document.createElement("audio"); audioEl.id = `audio-${targetId}`; audioEl.autoplay = true; document.body.appendChild(audioEl); }
@@ -433,31 +470,51 @@ function createPeerConnection(targetId) {
   return pc;
 }
 
-socket.on("user-joined", async (targetId) => {
-  if (!currentRoomId) return;
-  const pc = createPeerConnection(targetId);
-  const offer = await pc.createOffer();
-  await pc.setLocalDescription(offer);
-  socket.emit("webrtc-offer", { targetId, offer });
-});
-socket.on("webrtc-offer", async ({ senderId, offer }) => {
-  const pc = createPeerConnection(senderId);
-  await pc.setRemoteDescription(new RTCSessionDescription(offer));
-  const answer = await pc.createAnswer();
-  await pc.setLocalDescription(answer);
-  socket.emit("webrtc-answer", { targetId: senderId, answer });
-});
-socket.on("webrtc-answer", async ({ senderId, answer }) => {
-  if (peerConnections[senderId]) await peerConnections[senderId].setRemoteDescription(new RTCSessionDescription(answer));
-});
-socket.on("webrtc-ice-candidate", async ({ senderId, candidate }) => {
-  if (peerConnections[senderId] && candidate) await peerConnections[senderId].addIceCandidate(new RTCIceCandidate(candidate));
-});
-socket.on("user-left", (userId) => {
-  if (peerConnections[userId]) { peerConnections[userId].close(); delete peerConnections[userId]; }
-  const audioEl = document.getElementById(`audio-${userId}`);
-  if (audioEl) audioEl.remove();
-});
+if (socket) {
+  socket.on("user-joined", async (targetId) => {
+    if (!currentRoomId) return;
+    const pc = createPeerConnection(targetId);
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    socket.emit("webrtc-offer", { targetId, offer });
+  });
+  socket.on("webrtc-offer", async ({ senderId, offer }) => {
+    const pc = createPeerConnection(senderId);
+    await pc.setRemoteDescription(new RTCSessionDescription(offer));
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    socket.emit("webrtc-answer", { targetId: senderId, answer });
+  });
+  socket.on("webrtc-answer", async ({ senderId, answer }) => {
+    if (peerConnections[senderId]) await peerConnections[senderId].setRemoteDescription(new RTCSessionDescription(answer));
+  });
+  socket.on("webrtc-ice-candidate", async ({ senderId, candidate }) => {
+    if (peerConnections[senderId] && candidate) await peerConnections[senderId].addIceCandidate(new RTCIceCandidate(candidate));
+  });
+  socket.on("user-left", (userId) => {
+    if (peerConnections[userId]) { peerConnections[userId].close(); delete peerConnections[userId]; }
+    const audioEl = document.getElementById(`audio-${userId}`);
+    if (audioEl) audioEl.remove();
+  });
+  socket.on("chat-message", ({ user, text }) => {
+    const msg = document.createElement("div");
+    msg.className = "chat-msg";
+    msg.innerHTML = `<strong>${user}:</strong> ${text}`;
+    const box = document.getElementById("chatMessages");
+    if (box) { box.appendChild(msg); box.scrollTop = box.scrollHeight; }
+  });
+  socket.on("rooms-updated", (serverRooms) => {
+    if (Array.isArray(serverRooms) && serverRooms.length > 0) {
+      rooms = serverRooms;
+      buildLanguageUI();
+      renderRooms();
+      if (currentRoomId) {
+        const activeRoom = rooms.find(r => r.id == currentRoomId);
+        if (activeRoom) renderRoomStage(activeRoom.members);
+      }
+    }
+  });
+}
 
 async function joinRoom(id) {
   const room = rooms.find(r => r.id == id);
@@ -466,7 +523,6 @@ async function joinRoom(id) {
   currentRoomId = id;
   lobbyView.style.display = "none";
   roomView.style.display = "flex";
-  // Hide Scroll & Social Floating Buttons while inside a room
   if (lobbyFabs) lobbyFabs.style.display = "none";
   if (socialPanel) socialPanel.classList.remove("open");
 
@@ -474,7 +530,6 @@ async function joinRoom(id) {
   document.getElementById("activeRoomMeta").textContent = `${room.language} • ${room.level}`;
   document.getElementById("chatMessages").innerHTML = `<div class="chat-msg system">Welcome to ${room.topic}! Click any profile below to spotlight or follow.</div>`;
 
-  // Immediately render your own profile so bottom strip is NEVER blank
   renderRoomStage(room.members);
 
   try {
@@ -485,14 +540,13 @@ async function joinRoom(id) {
     document.getElementById("micBtn").classList.remove("active");
   }
 
-  socket.emit("join-room", { roomId: id, user: currentUser });
+  if (socket) socket.emit("join-room", { roomId: id, user: currentUser });
 }
 
 function backToLobby() {
-  if (currentRoomId) socket.emit("leave-room", currentRoomId);
+  if (currentRoomId && socket) socket.emit("leave-room", currentRoomId);
   roomView.style.display = "none";
   lobbyView.style.display = "block";
-  // Show Scroll & Social Floating Buttons again in lobby
   if (lobbyFabs) lobbyFabs.style.display = "flex";
   currentRoomId = null;
   if (meterAnim) cancelAnimationFrame(meterAnim);
@@ -515,16 +569,15 @@ function toggleFullscreen() {
   else document.exitFullscreen();
 }
 
-// Rich Chat Toolbar Functions
 function toggleEmojiPicker() {
   const ep = document.getElementById("emojiPicker");
-  ep.style.display = ep.style.display === "none" ? "flex" : "none";
+  if (ep) ep.style.display = ep.style.display === "none" ? "flex" : "none";
 }
 function insertEmoji(emoji) {
   const input = document.getElementById("chatInput");
-  input.value += emoji;
-  input.focus();
-  document.getElementById("emojiPicker").style.display = "none";
+  if (input) { input.value += emoji; input.focus(); }
+  const ep = document.getElementById("emojiPicker");
+  if (ep) ep.style.display = "none";
 }
 function insertAiPrompt() {
   const prompts = [
@@ -533,49 +586,49 @@ function insertAiPrompt() {
     "Quick game: Two truths and a lie!"
   ];
   const input = document.getElementById("chatInput");
-  input.value = prompts[Math.floor(Math.random() * prompts.length)];
-  input.focus();
+  if (input) { input.value = prompts[Math.floor(Math.random() * prompts.length)]; input.focus(); }
 }
 function sendQuickNote(text) {
   const msg = document.createElement("div");
   msg.className = "chat-msg system";
   msg.textContent = text;
   const box = document.getElementById("chatMessages");
-  box.appendChild(msg);
-  box.scrollTop = box.scrollHeight;
+  if (box) { box.appendChild(msg); box.scrollTop = box.scrollHeight; }
 }
 function toggleNotif() {
   notifEnabled = !notifEnabled;
-  document.getElementById("notifBtn").style.opacity = notifEnabled ? "1" : "0.4";
+  const btn = document.getElementById("notifBtn");
+  if (btn) btn.style.opacity = notifEnabled ? "1" : "0.4";
 }
-document.getElementById("photoInput").addEventListener("change", (e) => {
-  const file = e.target.files[0];
-  if (file) sendQuickNote(`Selected photo: ${file.name}`);
-});
+const photoInput = document.getElementById("photoInput");
+if (photoInput) {
+  photoInput.addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (file) sendQuickNote(`Selected photo: ${file.name}`);
+  });
+}
 
-document.getElementById("chatForm").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const input = document.getElementById("chatInput");
-  const text = input.value.trim();
-  if (!text || !currentRoomId) return;
-  socket.emit("chat-message", { roomId: currentRoomId, user: currentUser.name, text });
-  input.value = "";
-});
+const chatForm = document.getElementById("chatForm");
+if (chatForm) {
+  chatForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = document.getElementById("chatInput");
+    const text = input.value.trim();
+    if (!text || !currentRoomId || !socket) return;
+    socket.emit("chat-message", { roomId: currentRoomId, user: currentUser.name, text });
+    input.value = "";
+  });
+}
 
-socket.on("chat-message", ({ user, text }) => {
-  const msg = document.createElement("div");
-  msg.className = "chat-msg";
-  msg.innerHTML = `<strong>${user}:</strong> ${text}`;
-  const box = document.getElementById("chatMessages");
-  box.appendChild(msg);
-  box.scrollTop = box.scrollHeight;
-});
-
-expandLangsBtn.addEventListener("click", () => {
-  const isCollapsed = filterTabs.classList.toggle("collapsed");
-  expandLangsBtn.textContent = isCollapsed ? "▾ Expand" : "▴ Collapse";
-});
-searchInput.addEventListener("input", (e) => { searchQuery = e.target.value.toLowerCase(); renderRooms(); });
+if (expandLangsBtn && filterTabs) {
+  expandLangsBtn.addEventListener("click", () => {
+    const isCollapsed = filterTabs.classList.toggle("collapsed");
+    expandLangsBtn.textContent = isCollapsed ? "▾ Expand" : "▴ Collapse";
+  });
+}
+if (searchInput) {
+  searchInput.addEventListener("input", (e) => { searchQuery = e.target.value.toLowerCase(); renderRooms(); });
+}
 gridBtns.forEach(btn => btn.addEventListener("click", () => {
   gridBtns.forEach(b => b.classList.remove("active"));
   btn.classList.add("active");
@@ -585,27 +638,23 @@ gridBtns.forEach(btn => btn.addEventListener("click", () => {
 document.getElementById("openModalBtn").addEventListener("click", () => createModal.classList.add("show"));
 document.getElementById("closeModalBtn").addEventListener("click", () => createModal.classList.remove("show"));
 document.getElementById("settingsBtn").addEventListener("click", openSettings);
-function openSettings() { profileDropdown.classList.remove("open"); settingsModal.classList.add("show"); }
+function openSettings() { if (profileDropdown) profileDropdown.classList.remove("open"); settingsModal.classList.add("show"); }
 function closeSettings() { showFullRooms = document.getElementById("showFullToggle").value === "yes"; settingsModal.classList.remove("show"); renderRooms(); }
 
 document.getElementById("createRoomForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const newRoom = {
-    id: Date.now(), language: roomLangSelect.value, level: document.getElementById("roomLevel").value,
+    id: Date.now(), isPermanent: false,
+    language: roomLangSelect.value, level: document.getElementById("roomLevel").value,
     topic: document.getElementById("roomTopic").value.trim(), maxUsers: Number(document.getElementById("roomMax").value),
     members: []
   };
-  socket.emit("create-room", newRoom);
+  if (socket) socket.emit("create-room", newRoom);
+  else { rooms.unshift(newRoom); buildLanguageUI(); renderRooms(); }
   document.getElementById("createRoomForm").reset();
   createModal.classList.remove("show");
 });
 
-socket.on("rooms-updated", (serverRooms) => {
-  rooms = serverRooms;
-  buildLanguageUI();
-  renderRooms();
-  if (currentRoomId) {
-    const activeRoom = rooms.find(r => r.id == currentRoomId);
-    if (activeRoom) renderRoomStage(activeRoom.members);
-  }
-});
+// Immediately render Languages & 6 Default Rooms on page load
+buildLanguageUI();
+renderRooms();
