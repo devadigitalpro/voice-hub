@@ -41,6 +41,7 @@ let myFollowers = [];
 let socialFilter = "all";
 let socialSearch = "";
 let friendsChatMsgs = [];
+let unsubscribeFriendsChat = null;
 
 const loginBtn = document.getElementById("loginBtn");
 const userPill = document.getElementById("userPill");
@@ -119,6 +120,21 @@ function updateProfileStats() {
   document.getElementById("pdFollowing").textContent = myFollowing.length;
 }
 
+// ===== Real-time Firestore Friends Chat Listener =====
+function startFriendsChatListener() {
+  if (!db) return;
+  if (unsubscribeFriendsChat) unsubscribeFriendsChat();
+  unsubscribeFriendsChat = db.collection("friendsChat")
+    .orderBy("createdAt", "asc")
+    .limitToLast(50)
+    .onSnapshot((snapshot) => {
+      friendsChatMsgs = snapshot.docs.map(doc => doc.data());
+      renderSocialChat();
+    }, (err) => {
+      console.error("Friends chat sync error:", err);
+    });
+}
+
 if (auth) {
   auth.onAuthStateChanged(async (user) => {
     if (user) {
@@ -137,11 +153,13 @@ if (auth) {
         try {
           await db.collection("users").doc(user.uid).set({ uid: user.uid, name: currentUser.name, initials: currentUser.initials, img: currentUser.img, lastSeen: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
           await loadSocialData();
+          startFriendsChatListener();
         } catch (err) { console.error("Firestore error:", err); }
       }
     } else {
+      if (unsubscribeFriendsChat) { unsubscribeFriendsChat(); unsubscribeFriendsChat = null; }
       currentUser = { uid: null, name: "Guest", email: "", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
-      myFollowing = []; myFollowers = [];
+      myFollowing = []; myFollowers = []; friendsChatMsgs = [];
       loginBtn.style.display = "inline-block"; userPill.style.display = "none";
       profileDropdown.classList.remove("open");
       updateProfileStats(); renderSocialList(); renderRoomFriends(); renderSocialChat();
@@ -205,6 +223,7 @@ function renderSocialChat() {
   socialChatContent.innerHTML = friendsChatMsgs.length === 0
     ? `<div class="chat-msg system">Start chatting with your mutual friends!</div>`
     : friendsChatMsgs.map(m => `<div class="chat-msg"><strong>${m.user}:</strong> ${m.text}</div>`).join("");
+  socialChatContent.scrollTop = socialChatContent.scrollHeight;
 }
 
 async function followUser(member) {
@@ -225,11 +244,27 @@ async function unfollowUser(uid) {
 }
 
 if (socialChatForm) {
-  socialChatForm.addEventListener("submit", (e) => {
+  socialChatForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const input = document.getElementById("socialChatInput");
-    const text = input.value.trim(); if (!text) return;
-    friendsChatMsgs.push({ user: currentUser.name, text }); renderSocialChat(); input.value = "";
+    const text = input.value.trim();
+    if (!text || !currentUser.uid) return;
+    input.value = "";
+    if (db) {
+      try {
+        await db.collection("friendsChat").add({
+          uid: currentUser.uid,
+          user: currentUser.name,
+          text,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      } catch (err) {
+        alert("Message send error: " + err.message);
+      }
+    } else {
+      friendsChatMsgs.push({ user: currentUser.name, text });
+      renderSocialChat();
+    }
   });
 }
 
@@ -243,7 +278,7 @@ let isCamOn = false;
 let isScreenSharing = false;
 let audioCtx = null, analyser = null, meterAnim = null;
 const peerConnections = {};
-const remoteVideoStreams = {}; // socketId -> MediaStream
+const remoteVideoStreams = {};
 
 const lobbyView = document.getElementById("lobbyView");
 const roomView = document.getElementById("roomView");
@@ -443,7 +478,6 @@ async function toggleScreenShare() {
   const btn = document.getElementById("shareBtn");
   if (!isScreenSharing) {
     try {
-      // Requests both Screen Video and Tab/System Audio (e.g. YouTube audio)
       screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
       isScreenSharing = true; btn.classList.add("active");
       showVideoInSpotlight(screenStream, `${currentUser.name} (Screen Share)`, true);
@@ -473,7 +507,15 @@ async function renegotiatePeers() {
 }
 
 function createPeerConnection(targetId) {
-  const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] });
+  // No-login public STUN servers (Google + Cloudflare)
+  const pc = new RTCPeerConnection({
+    iceServers: [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "stun:stun1.l.google.com:19302" },
+      { urls: "stun:stun2.l.google.com:19302" },
+      { urls: "stun:stun.cloudflare.com:3478" }
+    ]
+  });
   if (localStream) localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
   if (localVideoStream) localVideoStream.getTracks().forEach(track => pc.addTrack(track, localVideoStream));
   if (screenStream) screenStream.getTracks().forEach(track => pc.addTrack(track, screenStream));
