@@ -24,15 +24,32 @@
       <span class="brand-name">VoiceHub</span>
     </div>
 
-    <!-- Google Sign-In / Profile Pill -->
-    <div id="authArea">
-      <button id="loginBtn" class="btn-primary" style="padding: 8px 14px; font-size: 13px;">Sign in with Google</button>
-      <div id="userPill" class="user-pill glass-pill" style="display:none; cursor:pointer;" title="Click to Sign Out">
-        <img id="userAvatarImg" src="" alt="User" class="user-avatar-img" />
-        <span id="userNameText">User</span>
+    <div class="nav-right">
+      <button id="friendsToggleBtn" class="btn-glass" style="display:none; padding: 8px 14px; font-size: 13px;">👥 Friends</button>
+      <!-- Google Sign-In / Profile Pill -->
+      <div id="authArea">
+        <button id="loginBtn" class="btn-primary" style="padding: 8px 14px; font-size: 13px;">Sign in with Google</button>
+        <div id="userPill" class="user-pill glass-pill" style="display:none; cursor:pointer;" title="Open Friends & Account">
+          <img id="userAvatarImg" src="" alt="User" class="user-avatar-img" />
+          <span id="userNameText">User</span>
+        </div>
       </div>
     </div>
   </header>
+
+  <!-- ===== FRIENDS LIST SIDEBAR (Firestore Permanent + Sign Out Button) ===== -->
+  <aside id="friendsDrawer" class="friends-drawer glass-surface">
+    <div class="friends-header">
+      <h3>My Friends</h3>
+      <button id="closeFriendsBtn" class="btn-close-sm">✕</button>
+    </div>
+    <div id="friendsListContainer" class="friends-list">
+      <p class="empty-hint">No friends added yet. Join a room and click "+ Add Friend" on a profile!</p>
+    </div>
+    <div style="padding:12px; border-top:1px solid rgba(255,255,255,0.12);">
+      <button id="signOutBtn" class="btn-glass" style="width:100%; color:#ff6961; border-color:rgba(255,69,58,0.4);">Sign Out</button>
+    </div>
+  </aside>
 
   <!-- ===== LOBBY VIEW ===== -->
   <main class="container" id="lobbyView">
@@ -153,9 +170,10 @@
     </div>
   </div>
 
-  <!-- Firebase Compat SDKs (Easy Browser Setup) -->
+  <!-- Firebase Compat SDKs (Auth + Firestore) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script>
     const firebaseConfig = {
       apiKey: "AIzaSyBQgQtijWnRt42b7XkMJ2NjZx-VwJUhPa4",
