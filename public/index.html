@@ -8,7 +8,7 @@
 </head>
 <body>
 
-  <!-- Animated Apple iPhone Liquid Mesh Background -->
+  <!-- Animated Unified Blue Liquid Mesh Background -->
   <div class="liquid-bg">
     <div class="blob blob-1"></div>
     <div class="blob blob-2"></div>
@@ -25,31 +25,46 @@
     </div>
 
     <div class="nav-right">
-      <button id="friendsToggleBtn" class="btn-glass" style="display:none; padding: 8px 14px; font-size: 13px;">👥 Friends</button>
-      <!-- Google Sign-In / Profile Pill -->
-      <div id="authArea">
+      <!-- Google Sign-In / Profile Dropdown Trigger -->
+      <div id="authArea" class="auth-area">
         <button id="loginBtn" class="btn-primary" style="padding: 8px 14px; font-size: 13px;">Sign in with Google</button>
-        <div id="userPill" class="user-pill glass-pill" style="display:none; cursor:pointer;" title="Open Friends & Account">
+        <div id="userPill" class="user-pill glass-pill" style="display:none;" title="Account Menu">
           <img id="userAvatarImg" src="" alt="User" class="user-avatar-img" />
-          <span id="userNameText">User</span>
+          <span id="userNameText">User ▾</span>
+        </div>
+
+        <!-- Professional Profile Dropdown Menu -->
+        <div id="profileDropdown" class="profile-dropdown glass-panel">
+          <div class="pd-header">
+            <img id="pdAvatar" src="" alt="Profile" class="pd-avatar" />
+            <div class="pd-id-row">
+              <span>ID: <strong id="pdUserId">—</strong></span>
+              <button type="button" id="copyIdBtn" class="btn-copy-id">Copy ID</button>
+            </div>
+            <div class="pd-name" id="pdName">Name: User</div>
+            <div class="pd-email" id="pdEmail">Email: —</div>
+            <div class="pd-stats">
+              <span>Followers: <strong id="pdFollowers">0</strong></span>
+              <span>Friends: <strong id="pdFriends">0</strong></span>
+              <span>Following: <strong id="pdFollowing">0</strong></span>
+            </div>
+          </div>
+          <div class="pd-menu">
+            <button type="button" class="pd-item" onclick="openSocialFromMenu()">
+              <span>👥</span> Social / Friends
+            </button>
+            <button type="button" class="pd-item" onclick="openSettings()">
+              <span>⚙</span> Theme &amp; Settings
+            </button>
+            <button type="button" class="pd-item pd-logout" id="openLogoutConfirmBtn">
+              <span>↪</span> Logout
+            </button>
+          </div>
+          <div class="pd-footer">VoiceHub v1.0</div>
         </div>
       </div>
     </div>
   </header>
-
-  <!-- ===== FRIENDS LIST SIDEBAR (Firestore Permanent + Sign Out Button) ===== -->
-  <aside id="friendsDrawer" class="friends-drawer glass-surface">
-    <div class="friends-header">
-      <h3>My Friends</h3>
-      <button id="closeFriendsBtn" class="btn-close-sm">✕</button>
-    </div>
-    <div id="friendsListContainer" class="friends-list">
-      <p class="empty-hint">No friends added yet. Join a room and click "+ Add Friend" on a profile!</p>
-    </div>
-    <div style="padding:12px; border-top:1px solid rgba(255,255,255,0.12);">
-      <button id="signOutBtn" class="btn-glass" style="width:100%; color:#ff6961; border-color:rgba(255,69,58,0.4);">Sign Out</button>
-    </div>
-  </aside>
 
   <!-- ===== LOBBY VIEW ===== -->
   <main class="container" id="lobbyView">
@@ -120,6 +135,58 @@
     </aside>
   </section>
 
+  <!-- ===== FLOATING BOTTOM-RIGHT ACTIONS (Scroll + Social) ===== -->
+  <div class="floating-fab-group">
+    <div class="fab-wrap">
+      <span class="fab-tooltip" id="scrollTooltip">Scroll To Bottom</span>
+      <button id="scrollFabBtn" class="fab-btn" aria-label="Scroll">⌄</button>
+    </div>
+    <div class="fab-wrap">
+      <span class="fab-tooltip">Social</span>
+      <button id="socialFabBtn" class="fab-btn" aria-label="Social">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+          <circle cx="12" cy="5" r="2.6"></circle>
+          <circle cx="6" cy="17" r="2.6"></circle>
+          <circle cx="18" cy="17" r="2.6"></circle>
+          <path d="M10.8 7.2L7.2 14.8M13.2 7.2L16.8 14.8M8.6 17h6.8" stroke="currentColor" stroke-width="1.8" fill="none"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== SOCIAL POPUP PANEL (All / Friends / Following + Chat) ===== -->
+  <aside id="socialPanel" class="social-panel glass-surface">
+    <div class="social-header">
+      <div class="social-tabs">
+        <button class="social-tab active" data-tab="people" title="People">👥</button>
+        <button class="social-tab" data-tab="chat" title="Friends Chat">💬</button>
+      </div>
+      <button id="closeSocialBtn" class="btn-close-sm">✕</button>
+    </div>
+
+    <!-- People Tab -->
+    <div id="socialPeopleView" class="social-body">
+      <div class="social-filter-row">
+        <label class="sf-radio"><input type="radio" name="socialFilter" value="all" checked /> All</label>
+        <label class="sf-radio"><input type="radio" name="socialFilter" value="friends" /> Friends</label>
+        <label class="sf-radio"><input type="radio" name="socialFilter" value="following" /> Following</label>
+      </div>
+      <div class="social-search">
+        <input type="text" id="socialSearchInput" placeholder="Search by Name" />
+      </div>
+      <div id="socialListContainer" class="social-list"></div>
+    </div>
+
+    <!-- Chat Tab -->
+    <div id="socialChatView" class="social-body" style="display:none;">
+      <div id="socialChatContent" class="social-chat-messages"></div>
+      <form id="socialChatForm" class="social-chat-form" style="display:none;">
+        <input type="text" id="socialChatInput" placeholder="Message friends..." required />
+        <button type="submit" class="btn-send">➤</button>
+      </form>
+    </div>
+  </aside>
+
   <!-- ===== CREATE GROUP MODAL ===== -->
   <div class="modal-overlay" id="createModal">
     <div class="modal glass-panel">
@@ -166,6 +233,18 @@
       </select>
       <div class="modal-actions">
         <button type="button" class="btn-primary" onclick="closeSettings()">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LOGOUT CONFIRMATION MODAL ===== -->
+  <div class="modal-overlay" id="logoutModal">
+    <div class="modal glass-panel" style="max-width: 360px; text-align:center;">
+      <h2>Confirm Logout</h2>
+      <p style="color:#94a3b8; font-size:14px; margin: 10px 0 22px;">Are you sure you want to sign out of VoiceHub?</p>
+      <div class="modal-actions" style="justify-content:center;">
+        <button type="button" id="cancelLogoutBtn" class="btn-glass">Cancel</button>
+        <button type="button" id="confirmLogoutBtn" class="btn-danger">Yes, Logout</button>
       </div>
     </div>
   </div>
