@@ -15,47 +15,107 @@ let selectedLang = "All";
 let searchQuery = "";
 let showFullRooms = true;
 
-// ===== Firebase Google Auth =====
+// ===== Firebase Auth & Firestore =====
 const auth = firebase.auth();
+const db = firebase.firestore();
 const provider = new firebase.auth.GoogleAuthProvider();
-let currentUser = {
-  name: "Guest",
-  initials: "GU",
-  img: "https://i.pravatar.cc/120?img=11"
-};
+
+let currentUser = { uid: null, name: "Guest", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
+let myFriends = []; // [{ uid, name, img }]
 
 const loginBtn = document.getElementById("loginBtn");
 const userPill = document.getElementById("userPill");
 const userAvatarImg = document.getElementById("userAvatarImg");
 const userNameText = document.getElementById("userNameText");
+const friendsToggleBtn = document.getElementById("friendsToggleBtn");
+const friendsDrawer = document.getElementById("friendsDrawer");
+const friendsListContainer = document.getElementById("friendsListContainer");
 
 loginBtn.addEventListener("click", () => {
   auth.signInWithPopup(provider).catch(err => alert("Login error: " + err.message));
 });
 
 userPill.addEventListener("click", () => {
-  if (confirm("Do you want to sign out?")) {
-    auth.signOut();
-  }
+  if (confirm("Do you want to sign out?")) auth.signOut();
 });
 
-auth.onAuthStateChanged((user) => {
+friendsToggleBtn.addEventListener("click", () => friendsDrawer.classList.toggle("open"));
+document.getElementById("closeFriendsBtn").addEventListener("click", () => friendsDrawer.classList.remove("open"));
+
+auth.onAuthStateChanged(async (user) => {
   if (user) {
     currentUser = {
+      uid: user.uid,
       name: user.displayName || "User",
       initials: (user.displayName || "U").slice(0, 2).toUpperCase(),
       img: user.photoURL || "https://i.pravatar.cc/120?img=11"
     };
     loginBtn.style.display = "none";
     userPill.style.display = "flex";
+    friendsToggleBtn.style.display = "inline-block";
     userAvatarImg.src = currentUser.img;
     userNameText.textContent = currentUser.name + " ▾";
+
+    // Save permanent user profile in Firestore
+    await db.collection("users").doc(user.uid).set({
+      uid: user.uid,
+      name: currentUser.name,
+      initials: currentUser.initials,
+      img: currentUser.img,
+      lastSeen: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    loadFriends();
   } else {
-    currentUser = { name: "Guest", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
+    currentUser = { uid: null, name: "Guest", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
+    myFriends = [];
     loginBtn.style.display = "inline-block";
     userPill.style.display = "none";
+    friendsToggleBtn.style.display = "none";
+    friendsDrawer.classList.remove("open");
+    renderFriendsList();
   }
 });
+
+async function loadFriends() {
+  if (!currentUser.uid) return;
+  const doc = await db.collection("users").doc(currentUser.uid).get();
+  myFriends = (doc.exists && Array.isArray(doc.data().friends)) ? doc.data().friends : [];
+  renderFriendsList();
+}
+
+function renderFriendsList() {
+  if (myFriends.length === 0) {
+    friendsListContainer.innerHTML = `<p class="empty-hint">No friends added yet. Join a room and click "+ Add Friend" on a profile!</p>`;
+    return;
+  }
+  friendsListContainer.innerHTML = myFriends.map(f => `
+    <div class="friend-item">
+      <div class="friend-info">
+        <img src="${f.img}" onerror="this.src='https://i.pravatar.cc/100?img=11'" />
+        <span>${f.name}</span>
+      </div>
+      <button class="btn-remove-friend" onclick="removeFriend('${f.uid}')">Remove</button>
+    </div>
+  `).join("");
+}
+
+async function addFriend(member) {
+  if (!currentUser.uid) { alert("Please Sign in with Google to add friends!"); return; }
+  if (member.uid === currentUser.uid) return;
+  if (myFriends.some(f => f.uid === member.uid)) return;
+
+  myFriends.push({ uid: member.uid, name: member.name || member.initials, img: member.img });
+  await db.collection("users").doc(currentUser.uid).set({ friends: myFriends }, { merge: true });
+  renderFriendsList();
+}
+
+async function removeFriend(uid) {
+  if (!currentUser.uid) return;
+  myFriends = myFriends.filter(f => f.uid !== uid);
+  await db.collection("users").doc(currentUser.uid).set({ friends: myFriends }, { merge: true });
+  renderFriendsList();
+}
 
 // ===== Socket.io & WebRTC =====
 const socket = io();
@@ -113,7 +173,7 @@ function renderRooms() {
   });
 
   if (filtered.length === 0) {
-    roomsContainer.innerHTML = `<p style="color:#94a3b8; grid-column:1/-1; text-align:center; padding:30px;">No rooms found. Create a new group!</p>`;
+    roomsContainer.innerHTML = `<p style="color:#94a3b8; grid-column:1/-1; text-align:center; padding:30px;">No active rooms right now. Create a new group!</p>`;
     return;
   }
 
@@ -126,7 +186,7 @@ function renderRooms() {
         <div class="member-slot">
           <img src="${m.img}" alt="${m.initials}" class="avatar-img-circle" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
           <div class="avatar-fallback-circle" style="display:none; background:${color};">${m.initials}</div>
-          <span class="likes-count">♥ ${m.likes}</span>
+          <span class="likes-count">♥ ${m.likes || 0}</span>
         </div>`;
     });
     const emptySlots = Math.max(0, room.maxUsers - room.members.length);
@@ -156,13 +216,48 @@ function spotlightMember(member, color, tileEl) {
   document.querySelectorAll(".strip-tile").forEach(t => t.classList.remove("selected"));
   if (tileEl) tileEl.classList.add("selected");
 
+  const isMe = currentUser.uid && member.uid === currentUser.uid;
+  const isFriend = myFriends.some(f => f.uid === member.uid);
+  const friendBtnHTML = (!isMe && member.uid)
+    ? `<button class="btn-add-friend ${isFriend ? 'added' : ''}" id="spotFriendBtn">${isFriend ? '✓ Friends' : '+ Add Friend'}</button>`
+    : "";
+
   const area = document.getElementById("spotlightArea");
   area.innerHTML = `
     <div class="spotlight-card">
       <img src="${member.img}" class="spotlight-avatar" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
       <div class="spotlight-fallback" style="display:none; background:${color};">${member.initials}</div>
-      <div class="spotlight-name">${member.initials}</div>
+      <div class="spotlight-name">${member.name || member.initials}</div>
+      ${friendBtnHTML}
     </div>`;
+
+  const btn = document.getElementById("spotFriendBtn");
+  if (btn && !isFriend) {
+    btn.onclick = async () => {
+      await addFriend(member);
+      btn.textContent = "✓ Friends";
+      btn.classList.add("added");
+    };
+  }
+}
+
+function renderRoomStage(room) {
+  const strip = document.getElementById("stageMembers");
+  strip.innerHTML = "";
+  room.members.forEach((m, idx) => {
+    const color = avatarColors[idx % avatarColors.length];
+    const isMe = m.socketId === socket.id;
+    const tile = document.createElement("div");
+    tile.className = "strip-tile";
+    tile.innerHTML = `
+      <img src="${m.img}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+      <div class="strip-fallback" style="display:none; background:${color};">${m.initials}</div>
+      <span class="strip-name">${m.initials}</span>
+      <div class="vol-bar-bg"><div class="vol-bar-fill" ${isMe ? 'id="my-vol-bar"' : ""}></div></div>`;
+    tile.onclick = () => spotlightMember(m, color, tile);
+    strip.appendChild(tile);
+    if (idx === 0) spotlightMember(m, color, tile);
+  });
 }
 
 function startVolumeMeter(stream) {
@@ -177,8 +272,7 @@ function startVolumeMeter(stream) {
     analyser.getByteFrequencyData(dataArray);
     let sum = 0;
     for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
-    const avg = sum / dataArray.length;
-    const pct = Math.min(100, Math.round(avg * 2.2));
+    const pct = Math.min(100, Math.round((sum / dataArray.length) * 2.2));
     const bar = document.getElementById("my-vol-bar");
     if (bar) bar.style.width = pct + "%";
     meterAnim = requestAnimationFrame(updateMeter);
@@ -226,7 +320,7 @@ socket.on("user-left", (userId) => {
 });
 
 async function joinRoom(id) {
-  const room = rooms.find(r => r.id === id);
+  const room = rooms.find(r => r.id == id);
   if (!room) return;
 
   currentRoomId = id;
@@ -234,23 +328,7 @@ async function joinRoom(id) {
   roomView.style.display = "flex";
   document.getElementById("activeRoomTitle").textContent = room.topic;
   document.getElementById("activeRoomMeta").textContent = `${room.language} • ${room.level}`;
-  document.getElementById("chatMessages").innerHTML = `<div class="chat-msg system">Welcome to ${room.topic}! Click any profile to spotlight.</div>`;
-
-  const strip = document.getElementById("stageMembers");
-  strip.innerHTML = "";
-  room.members.forEach((m, idx) => {
-    const color = avatarColors[idx % avatarColors.length];
-    const tile = document.createElement("div");
-    tile.className = "strip-tile";
-    tile.innerHTML = `
-      <img src="${m.img}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-      <div class="strip-fallback" style="display:none; background:${color};">${m.initials}</div>
-      <span class="strip-name">${m.initials}</span>
-      <div class="vol-bar-bg"><div class="vol-bar-fill" ${idx === 0 ? 'id="my-vol-bar"' : ""}></div></div>`;
-    tile.onclick = () => spotlightMember(m, color, tile);
-    strip.appendChild(tile);
-    if (idx === 0) spotlightMember(m, color, tile);
-  });
+  document.getElementById("chatMessages").innerHTML = `<div class="chat-msg system">Welcome to ${room.topic}! Click any profile to spotlight or add friend.</div>`;
 
   try {
     localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
@@ -262,10 +340,11 @@ async function joinRoom(id) {
     document.getElementById("micBtn").textContent = "🔇";
   }
 
-  socket.emit("join-room", id);
+  socket.emit("join-room", { roomId: id, user: currentUser });
 }
 
 function backToLobby() {
+  if (currentRoomId) socket.emit("leave-room", currentRoomId);
   roomView.style.display = "none";
   lobbyView.style.display = "block";
   currentRoomId = null;
@@ -322,11 +401,19 @@ document.getElementById("createRoomForm").addEventListener("submit", (e) => {
   const newRoom = {
     id: Date.now(), language: roomLangSelect.value, level: document.getElementById("roomLevel").value,
     topic: document.getElementById("roomTopic").value.trim(), maxUsers: Number(document.getElementById("roomMax").value),
-    members: [{ initials: currentUser.initials, likes: 0, img: currentUser.img }]
+    members: []
   };
   socket.emit("create-room", newRoom);
   document.getElementById("createRoomForm").reset();
   createModal.classList.remove("show");
 });
 
-socket.on("rooms-updated", (serverRooms) => { rooms = serverRooms; buildLanguageUI(); renderRooms(); });
+socket.on("rooms-updated", (serverRooms) => {
+  rooms = serverRooms;
+  buildLanguageUI();
+  renderRooms();
+  if (currentRoomId) {
+    const activeRoom = rooms.find(r => r.id == currentRoomId);
+    if (activeRoom) renderRoomStage(activeRoom);
+  }
+});
