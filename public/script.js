@@ -90,14 +90,9 @@ if (loginBtn && auth && provider) {
     auth.signInWithPopup(provider).catch(err => alert("Login error: " + err.message));
   });
 }
-
 if (userPill && profileDropdown) {
-  userPill.addEventListener("click", (e) => {
-    e.stopPropagation();
-    profileDropdown.classList.toggle("open");
-  });
+  userPill.addEventListener("click", (e) => { e.stopPropagation(); profileDropdown.classList.toggle("open"); });
 }
-
 document.addEventListener("click", (e) => {
   if (profileDropdown && !profileDropdown.contains(e.target) && userPill && !userPill.contains(e.target)) {
     profileDropdown.classList.remove("open");
@@ -289,10 +284,14 @@ if (socialChatForm) {
   });
 }
 
-// ===== Safe Socket.io Init =====
+// ===== Socket.io & Real Audio / Camera / Screen Share (WebRTC) =====
 const socket = (typeof io !== "undefined") ? io() : null;
 let currentRoomId = null;
 let localStream = null;
+let localVideoStream = null;
+let screenStream = null;
+let isCamOn = false;
+let isScreenSharing = false;
 let audioCtx = null;
 let analyser = null;
 let meterAnim = null;
@@ -388,11 +387,31 @@ function renderRooms() {
   });
 }
 
+function showVideoInSpotlight(stream, label, muted = true) {
+  const area = document.getElementById("spotlightArea");
+  if (!area) return;
+  area.innerHTML = `
+    <video class="spotlight-video" id="spotlightLiveVideo" autoplay playsinline ${muted ? "muted" : ""}></video>
+    <div style="font-size:13px; color:#7dd3fc; font-weight:600; margin-top:4px;">${label}</div>`;
+  const vid = document.getElementById("spotlightLiveVideo");
+  if (vid) vid.srcObject = stream;
+}
+
 function spotlightMember(member, color, tileEl) {
   document.querySelectorAll(".strip-tile").forEach(t => t.classList.remove("selected"));
   if (tileEl) tileEl.classList.add("selected");
 
   const isMe = (socket && member.socketId && member.socketId === socket.id) || (currentUser.uid && member.uid === currentUser.uid);
+
+  if (isMe && isScreenSharing && screenStream) {
+    showVideoInSpotlight(screenStream, `${currentUser.name} (Screen Share)`, true);
+    return;
+  }
+  if (isMe && isCamOn && localVideoStream) {
+    showVideoInSpotlight(localVideoStream, `${currentUser.name} (Camera)`, true);
+    return;
+  }
+
   const isFollowing = myFollowing.some(f => f.uid === member.uid);
   const friendBtnHTML = (!isMe && member.uid)
     ? `<button class="btn-add-friend ${isFollowing ? 'added' : ''}" id="spotFriendBtn">${isFollowing ? 'Following' : '+ Follow'}</button>`
@@ -461,14 +480,102 @@ function startVolumeMeter(stream) {
   updateMeter();
 }
 
+// ===== WebRTC Camera & Screen Share Helpers =====
+async function toggleCamera() {
+  const btn = document.getElementById("camBtn");
+  if (!isCamOn) {
+    try {
+      localVideoStream = await navigator.mediaDevices.getUserMedia({ video: true });
+      const videoTrack = localVideoStream.getVideoTracks()[0];
+      isCamOn = true;
+      btn.classList.add("active");
+      showVideoInSpotlight(localVideoStream, `${currentUser.name} (Camera)`, true);
+      Object.values(peerConnections).forEach(pc => pc.addTrack(videoTrack, localVideoStream));
+      renegotiatePeers();
+    } catch (err) {
+      alert("Camera permission denied or unavailable: " + err.message);
+    }
+  } else {
+    stopCamera();
+  }
+}
+
+function stopCamera() {
+  const btn = document.getElementById("camBtn");
+  if (localVideoStream) {
+    localVideoStream.getTracks().forEach(t => t.stop());
+    localVideoStream = null;
+  }
+  isCamOn = false;
+  if (btn) btn.classList.remove("active");
+  if (isScreenSharing && screenStream) {
+    showVideoInSpotlight(screenStream, `${currentUser.name} (Screen Share)`, true);
+  } else {
+    const activeRoom = rooms.find(r => r.id == currentRoomId);
+    renderRoomStage(activeRoom ? activeRoom.members : []);
+  }
+}
+
+async function toggleScreenShare() {
+  const btn = document.getElementById("shareBtn");
+  if (!isScreenSharing) {
+    try {
+      screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+      const screenTrack = screenStream.getVideoTracks()[0];
+      isScreenSharing = true;
+      btn.classList.add("active");
+      showVideoInSpotlight(screenStream, `${currentUser.name} (Screen Share)`, true);
+      Object.values(peerConnections).forEach(pc => pc.addTrack(screenTrack, screenStream));
+      renegotiatePeers();
+      screenTrack.onended = () => stopScreenShare();
+    } catch (err) {
+      console.log("Screen share cancelled:", err);
+    }
+  } else {
+    stopScreenShare();
+  }
+}
+
+function stopScreenShare() {
+  const btn = document.getElementById("shareBtn");
+  if (screenStream) {
+    screenStream.getTracks().forEach(t => t.stop());
+    screenStream = null;
+  }
+  isScreenSharing = false;
+  if (btn) btn.classList.remove("active");
+  if (isCamOn && localVideoStream) {
+    showVideoInSpotlight(localVideoStream, `${currentUser.name} (Camera)`, true);
+  } else {
+    const activeRoom = rooms.find(r => r.id == currentRoomId);
+    renderRoomStage(activeRoom ? activeRoom.members : []);
+  }
+}
+
+async function renegotiatePeers() {
+  if (!socket) return;
+  for (const [targetId, pc] of Object.entries(peerConnections)) {
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    socket.emit("webrtc-offer", { targetId, offer });
+  }
+}
+
 function createPeerConnection(targetId) {
   const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
   if (localStream) localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+  if (localVideoStream) localVideoStream.getTracks().forEach(track => pc.addTrack(track, localVideoStream));
+  if (screenStream) screenStream.getTracks().forEach(track => pc.addTrack(track, screenStream));
+
   pc.onicecandidate = (e) => { if (e.candidate && socket) socket.emit("webrtc-ice-candidate", { targetId, candidate: e.candidate }); };
   pc.ontrack = (e) => {
-    let audioEl = document.getElementById(`audio-${targetId}`);
-    if (!audioEl) { audioEl = document.createElement("audio"); audioEl.id = `audio-${targetId}`; audioEl.autoplay = true; document.body.appendChild(audioEl); }
-    audioEl.srcObject = e.streams[0];
+    if (e.track.kind === "video") {
+      showVideoInSpotlight(e.streams[0], "Live Video / Screen", false);
+    } else {
+      let audioEl = document.getElementById(`audio-${targetId}`);
+      if (!audioEl) { audioEl = document.createElement("audio"); audioEl.id = `audio-${targetId}`; audioEl.autoplay = true; document.body.appendChild(audioEl); }
+      audioEl.srcObject = e.streams[0];
+    }
   };
   peerConnections[targetId] = pc;
   return pc;
@@ -483,7 +590,7 @@ if (socket) {
     socket.emit("webrtc-offer", { targetId, offer });
   });
   socket.on("webrtc-offer", async ({ senderId, offer }) => {
-    const pc = createPeerConnection(senderId);
+    const pc = peerConnections[senderId] || createPeerConnection(senderId);
     await pc.setRemoteDescription(new RTCSessionDescription(offer));
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
@@ -512,7 +619,7 @@ if (socket) {
       rooms = serverRooms;
       buildLanguageUI();
       renderRooms();
-      if (currentRoomId) {
+      if (currentRoomId && !isCamOn && !isScreenSharing) {
         const activeRoom = rooms.find(r => r.id == currentRoomId);
         if (activeRoom) renderRoomStage(activeRoom.members);
       }
@@ -549,6 +656,8 @@ async function joinRoom(id) {
 
 function backToLobby() {
   if (currentRoomId && socket) socket.emit("leave-room", currentRoomId);
+  stopCamera();
+  stopScreenShare();
   roomView.style.display = "none";
   lobbyView.style.display = "block";
   if (lobbyFabs) lobbyFabs.style.display = "flex";
@@ -567,7 +676,6 @@ function toggleMic() {
   document.getElementById("micIcon").style.opacity = isActive ? "1" : "0.4";
 }
 
-function toggleBtnActive(id) { document.getElementById(id).classList.toggle("active"); }
 function toggleFullscreen() {
   if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
   else document.exitFullscreen();
