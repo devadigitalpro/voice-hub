@@ -15,13 +15,13 @@ let selectedLang = "All";
 let searchQuery = "";
 let showFullRooms = true;
 
-// ===== Firebase Auth & Firestore =====
-const auth = firebase.auth();
-const db = firebase.firestore();
-const provider = new firebase.auth.GoogleAuthProvider();
+// ===== Safe Firebase Auth & Firestore Init =====
+const auth = (typeof firebase !== "undefined" && firebase.auth) ? firebase.auth() : null;
+const db = (typeof firebase !== "undefined" && firebase.firestore) ? firebase.firestore() : null;
+const provider = (typeof firebase !== "undefined" && firebase.auth) ? new firebase.auth.GoogleAuthProvider() : null;
 
 let currentUser = { uid: null, name: "Guest", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
-let myFriends = []; // [{ uid, name, img }]
+let myFriends = [];
 
 const loginBtn = document.getElementById("loginBtn");
 const userPill = document.getElementById("userPill");
@@ -31,60 +31,81 @@ const friendsToggleBtn = document.getElementById("friendsToggleBtn");
 const friendsDrawer = document.getElementById("friendsDrawer");
 const friendsListContainer = document.getElementById("friendsListContainer");
 
-loginBtn.addEventListener("click", () => {
-  auth.signInWithPopup(provider).catch(err => alert("Login error: " + err.message));
-});
+if (loginBtn && auth && provider) {
+  loginBtn.addEventListener("click", () => {
+    auth.signInWithPopup(provider).catch(err => alert("Login error: " + err.message));
+  });
+}
 
-userPill.addEventListener("click", () => {
-  if (confirm("Do you want to sign out?")) auth.signOut();
-});
+if (userPill && auth) {
+  userPill.addEventListener("click", () => {
+    if (confirm("Do you want to sign out?")) auth.signOut();
+  });
+}
 
-friendsToggleBtn.addEventListener("click", () => friendsDrawer.classList.toggle("open"));
-document.getElementById("closeFriendsBtn").addEventListener("click", () => friendsDrawer.classList.remove("open"));
+if (friendsToggleBtn && friendsDrawer) {
+  friendsToggleBtn.addEventListener("click", () => friendsDrawer.classList.toggle("open"));
+}
 
-auth.onAuthStateChanged(async (user) => {
-  if (user) {
-    currentUser = {
-      uid: user.uid,
-      name: user.displayName || "User",
-      initials: (user.displayName || "U").slice(0, 2).toUpperCase(),
-      img: user.photoURL || "https://i.pravatar.cc/120?img=11"
-    };
-    loginBtn.style.display = "none";
-    userPill.style.display = "flex";
-    friendsToggleBtn.style.display = "inline-block";
-    userAvatarImg.src = currentUser.img;
-    userNameText.textContent = currentUser.name + " ▾";
+const closeFriendsBtn = document.getElementById("closeFriendsBtn");
+if (closeFriendsBtn && friendsDrawer) {
+  closeFriendsBtn.addEventListener("click", () => friendsDrawer.classList.remove("open"));
+}
 
-    // Save permanent user profile in Firestore
-    await db.collection("users").doc(user.uid).set({
-      uid: user.uid,
-      name: currentUser.name,
-      initials: currentUser.initials,
-      img: currentUser.img,
-      lastSeen: firebase.firestore.FieldValue.serverTimestamp()
-    }, { merge: true });
+if (auth) {
+  auth.onAuthStateChanged(async (user) => {
+    if (user) {
+      currentUser = {
+        uid: user.uid,
+        name: user.displayName || "User",
+        initials: (user.displayName || "U").slice(0, 2).toUpperCase(),
+        img: user.photoURL || "https://i.pravatar.cc/120?img=11"
+      };
+      if (loginBtn) loginBtn.style.display = "none";
+      if (userPill) userPill.style.display = "flex";
+      if (friendsToggleBtn) friendsToggleBtn.style.display = "inline-block";
+      if (userAvatarImg) userAvatarImg.src = currentUser.img;
+      if (userNameText) userNameText.textContent = currentUser.name + " ▾";
 
-    loadFriends();
-  } else {
-    currentUser = { uid: null, name: "Guest", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
-    myFriends = [];
-    loginBtn.style.display = "inline-block";
-    userPill.style.display = "none";
-    friendsToggleBtn.style.display = "none";
-    friendsDrawer.classList.remove("open");
-    renderFriendsList();
-  }
-});
+      if (db) {
+        try {
+          await db.collection("users").doc(user.uid).set({
+            uid: user.uid,
+            name: currentUser.name,
+            initials: currentUser.initials,
+            img: currentUser.img,
+            lastSeen: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+          await loadFriends();
+        } catch (err) {
+          console.error("Firestore error:", err);
+        }
+      }
+    } else {
+      currentUser = { uid: null, name: "Guest", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
+      myFriends = [];
+      if (loginBtn) loginBtn.style.display = "inline-block";
+      if (userPill) userPill.style.display = "none";
+      if (friendsToggleBtn) friendsToggleBtn.style.display = "none";
+      if (friendsDrawer) friendsDrawer.classList.remove("open");
+      renderFriendsList();
+    }
+  });
+}
 
 async function loadFriends() {
-  if (!currentUser.uid) return;
-  const doc = await db.collection("users").doc(currentUser.uid).get();
-  myFriends = (doc.exists && Array.isArray(doc.data().friends)) ? doc.data().friends : [];
-  renderFriendsList();
+  if (!db || !currentUser.uid) return;
+  try {
+    const doc = await db.collection("users").doc(currentUser.uid).get();
+    myFriends = (doc.exists && Array.isArray(doc.data().friends)) ? doc.data().friends : [];
+    renderFriendsList();
+  } catch (err) {
+    console.error("Load friends error:", err);
+  }
 }
 
 function renderFriendsList() {
+  if (!friendsListContainer) return;
   if (myFriends.length === 0) {
     friendsListContainer.innerHTML = `<p class="empty-hint">No friends added yet. Join a room and click "+ Add Friend" on a profile!</p>`;
     return;
@@ -102,6 +123,7 @@ function renderFriendsList() {
 
 async function addFriend(member) {
   if (!currentUser.uid) { alert("Please Sign in with Google to add friends!"); return; }
+  if (!db) { alert("Firestore not loaded yet."); return; }
   if (member.uid === currentUser.uid) return;
   if (myFriends.some(f => f.uid === member.uid)) return;
 
@@ -111,7 +133,7 @@ async function addFriend(member) {
 }
 
 async function removeFriend(uid) {
-  if (!currentUser.uid) return;
+  if (!db || !currentUser.uid) return;
   myFriends = myFriends.filter(f => f.uid !== uid);
   await db.collection("users").doc(currentUser.uid).set({ friends: myFriends }, { merge: true });
   renderFriendsList();
