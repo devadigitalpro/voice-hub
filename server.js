@@ -75,7 +75,7 @@ app.get("/api/paypal/config", (req, res) => {
 
 app.get("/api/yt-search", async (req, res) => {
   try {
-    const q = (req.query.q || "").trim();
+    const q = (req.query.q || "").toString().trim().slice(0, 120);
     if (!q) return res.json([]);
     const result = await ytSearch(q);
     res.json((result.videos || []).slice(0, 10).map(v => ({
@@ -93,6 +93,12 @@ let rooms = [
   { id: 3, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "https://i.pravatar.cc/120?img=33", createdAt: Date.now(), language: "Hindi", level: "Any Level", topic: "Live Hindi Voice Practice", maxUsers: 0, members: [], kickedUids: [], roles: {} }
 ];
 
+const MAX_ROOMS = 300;
+
+function cleanStr(v, max = 80) {
+  return String(v ?? "").trim().slice(0, max);
+}
+
 function canModerate(room, socketId) {
   const actor = room.members.find(m => m.socketId === socketId);
   if (!actor) return false;
@@ -102,15 +108,17 @@ function canModerate(room, socketId) {
 }
 
 function removeMemberFromAllRooms(socketId) {
-  let changed = false;
+  let changed = false, hasEmptyTempRoom = false;
   rooms.forEach(room => {
     const before = room.members.length;
     room.members = room.members.filter(m => m.socketId !== socketId);
     if (room.members.length !== before) {
       changed = true;
       io.to(String(room.id)).emit("user-left", socketId);
+      if (!room.isPermanent && room.members.length === 0) hasEmptyTempRoom = true;
     }
   });
+  if (hasEmptyTempRoom) rooms = rooms.filter(r => r.isPermanent || r.members.length > 0);
   if (changed) io.emit("rooms-updated", rooms);
 }
 
@@ -118,13 +126,23 @@ io.on("connection", (socket) => {
   socket.emit("rooms-updated", rooms);
 
   socket.on("create-room", (newRoom) => {
-    if (!newRoom?.topic) return;
+    const topic = cleanStr(newRoom?.topic, 80);
+    if (!topic) return;
+    if (rooms.length >= MAX_ROOMS) {
+      for (let i = rooms.length - 1; i >= 0 && rooms.length >= MAX_ROOMS; i--) {
+        if (!rooms[i].isPermanent && rooms[i].members.length === 0) rooms.splice(i, 1);
+      }
+    }
+    const maxUsersRaw = Number(newRoom.maxUsers);
     rooms.unshift({
       id: newRoom.id || Date.now(), isPermanent: false, locked: Boolean(newRoom.locked),
-      owner: newRoom.owner || "Guest", ownerUid: newRoom.ownerUid || null,
-      ownerImg: newRoom.ownerImg || "https://i.pravatar.cc/120?img=11", createdAt: newRoom.createdAt || Date.now(),
-      language: newRoom.language || "English", level: newRoom.level || "Any Level",
-      topic: newRoom.topic, maxUsers: Number(newRoom.maxUsers) || 0, members: [], kickedUids: [], roles: {}
+      owner: cleanStr(newRoom.owner, 40) || "Guest",
+      ownerUid: (typeof newRoom.ownerUid === "string" && newRoom.ownerUid.slice(0, 60)) || null,
+      ownerImg: cleanStr(newRoom.ownerImg, 300) || "https://i.pravatar.cc/120?img=11", createdAt: Date.now(),
+      language: cleanStr(newRoom.language, 30) || "English", level: cleanStr(newRoom.level, 30) || "Any Level",
+      topic,
+      maxUsers: Number.isFinite(maxUsersRaw) ? Math.min(15, Math.max(0, Math.round(maxUsersRaw))) : 0,
+      members: [], kickedUids: [], roles: {}
     });
     io.emit("rooms-updated", rooms);
   });
@@ -132,10 +150,11 @@ io.on("connection", (socket) => {
   socket.on("update-room", (updated) => {
     const room = rooms.find(r => String(r.id) === String(updated?.id));
     if (!room || (room.ownerUid && updated.actorUid !== room.ownerUid)) return;
-    room.topic = updated.topic || room.topic;
-    room.language = updated.language || room.language;
-    room.level = updated.level || room.level;
-    room.maxUsers = Number(updated.maxUsers ?? room.maxUsers);
+    if (updated.topic) room.topic = cleanStr(updated.topic, 80);
+    if (updated.language) room.language = cleanStr(updated.language, 30);
+    if (updated.level) room.level = cleanStr(updated.level, 30);
+    const mu = Number(updated.maxUsers);
+    if (Number.isFinite(mu)) room.maxUsers = Math.min(15, Math.max(0, Math.round(mu)));
     room.locked = Boolean(updated.locked);
     io.emit("rooms-updated", rooms);
   });
@@ -148,8 +167,9 @@ io.on("connection", (socket) => {
     if (room.maxUsers > 0 && room.members.length >= room.maxUsers) return socket.emit("room-join-denied", { roomId: idStr, reason: "Group is full." });
     removeMemberFromAllRooms(socket.id);
     room.members.push({
-      socketId: socket.id, uid: user?.uid || null, name: user?.name || "Guest",
-      initials: user?.initials || "GU", img: user?.img || "https://i.pravatar.cc/120?img=11", likes: 0, ytVideo: null
+      socketId: socket.id, uid: user?.uid || null, name: cleanStr(user?.name, 40) || "Guest",
+      initials: (cleanStr(user?.initials, 4) || "GU").toUpperCase(),
+      img: cleanStr(user?.img, 300) || "https://i.pravatar.cc/120?img=11", likes: 0, ytVideo: null
     });
     socket.join(idStr);
     socket.to(idStr).emit("user-joined", socket.id);
@@ -186,7 +206,7 @@ io.on("connection", (socket) => {
   });
 
   socket.on("leave-room", (roomId) => { socket.leave(String(roomId)); removeMemberFromAllRooms(socket.id); });
-  socket.on("chat-message", ({ roomId, user, text }) => { if (roomId && text) io.to(String(roomId)).emit("chat-message", { user, text }); });
+  socket.on("chat-message", ({ roomId, user, text }) => { const t = cleanStr(text, 500); if (roomId && t) io.to(String(roomId)).emit("chat-message", { user: cleanStr(user, 40) || "Guest", text: t }); });
   socket.on("webrtc-offer", ({ targetId, offer }) => io.to(targetId).emit("webrtc-offer", { senderId: socket.id, offer }));
   socket.on("webrtc-answer", ({ targetId, answer }) => io.to(targetId).emit("webrtc-answer", { senderId: socket.id, answer }));
   socket.on("webrtc-ice-candidate", ({ targetId, candidate }) => io.to(targetId).emit("webrtc-ice-candidate", { senderId: socket.id, candidate }));
@@ -195,3 +215,15 @@ io.on("connection", (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log(`VoiceHub server running on port ${PORT}`));
+```[cite: 35, 39]
+
+#### 2. `public/index.html`
+`index (1).html` உள்ளடக்கத்தை அப்படியே ஒட்டவும் (மேலே இணைக்கப்பட்ட ஃபைல்)[cite: 34, 39].
+
+#### 3. `public/style.css`
+`style (1).css` உள்ளடக்கத்தை அப்படியே ஒட்டவும் (மேலே இணைக்கப்பட்ட ஃபைல்)[cite: 36, 39].
+
+#### 4. `public/script.js`
+`script (1).js` உள்ளடக்கத்தை அப்படியே ஒட்டவும் (மேலே இணைக்கப்பட்ட ஃபைல்)[cite: 37, 39].
+
+`server.js` மற்றும் `public/` ஃபைல்களை commit செய்த பிறகு, `Ctrl + Shift + R` கொடுத்து lobby + room view இரண்டிலும் console error ஏதும் இல்லையா எனச் சரிபார்க்கலாமா[cite: 39]?
