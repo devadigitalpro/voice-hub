@@ -76,7 +76,9 @@
       <div class="search-box glass-surface">
         <div id="searchChips" class="search-chips"></div>
         <input type="text" id="searchInput" placeholder="Search by Topic, Language, Level & User..." />
-        <button type="button" id="searchBtn" class="btn-search">Search</button>
+        <button type="button" id="searchBtn" class="btn-search" title="Search">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
       </div>
 
       <div class="grid-toggle" id="gridToggle">
@@ -88,6 +90,9 @@
 
     <div class="lang-bar-wrapper" id="langBarWrapper">
       <button type="button" id="expandLangsBtn" class="tab">▾ Expand</button>
+      <button type="button" id="quickSearchLangBtn" class="tab" title="Focus Search" onclick="document.getElementById('searchInput')?.focus()">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" style="vertical-align:-2px;"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
       <div class="filter-tabs collapsed" id="filterTabs"></div>
     </div>
 
@@ -129,10 +134,18 @@
 
     <aside class="room-sidebar glass-surface">
       <div class="sidebar-top-tabs">
-        <button type="button" class="st-btn active" id="rtChatTab" title="Chat" onclick="switchRoomSidebar('chat')">Chat</button>
-        <button type="button" class="st-btn" id="rtFriendsTab" title="Friends DM" onclick="switchRoomSidebar('friends')">Friends</button>
-        <button type="button" class="st-btn" id="rtAppsTab" title="Apps & Tools" onclick="switchRoomSidebar('apps')">Apps</button>
-        <button type="button" class="st-btn" title="Room Info" onclick="openActiveRoomPopover(event)">Info</button>
+        <button type="button" class="st-btn active" id="rtChatTab" title="Chat" onclick="switchRoomSidebar('chat')">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </button>
+        <button type="button" class="st-btn" id="rtFriendsTab" title="Friends DM" onclick="switchRoomSidebar('friends')">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </button>
+        <button type="button" class="st-btn" id="rtAppsTab" title="Apps & Tools" onclick="switchRoomSidebar('apps')">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </button>
+        <button type="button" class="st-btn" title="Room Info" onclick="openActiveRoomPopover(event)">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
         <button type="button" class="st-btn" title="Minimize" onclick="minimizeToLobby()">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
         </button>
@@ -212,15 +225,34 @@
   </section>
 
   <div class="floating-fab-group" id="lobbyFabs">
-    <button type="button" id="scrollFabBtn" class="fab-btn">↓</button>
-    <button type="button" id="socialFabBtn" class="fab-btn">◎</button>
+    <div class="fab-wrap">
+      <span class="fab-tooltip" id="scrollTooltip">Scroll To Bottom</span>
+      <button type="button" id="scrollFabBtn" class="fab-btn" aria-label="Scroll">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+    </div>
+    <div class="fab-wrap">
+      <span class="fab-tooltip">Social</span>
+      <button type="button" id="socialFabBtn" class="fab-btn" aria-label="Social">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+          <circle cx="12" cy="5.5" r="2.6"></circle>
+          <circle cx="6.2" cy="16.5" r="2.6"></circle>
+          <circle cx="17.8" cy="16.5" r="2.6"></circle>
+          <path d="M10.8 7.5L7.4 14.5M13.2 7.5L16.6 14.5M8.8 16.5h6.4" stroke="currentColor" stroke-width="2" fill="none"></path>
+        </svg>
+      </button>
+    </div>
   </div>
 
   <aside id="socialPanel" class="social-panel glass-surface">
     <div class="social-header">
       <div class="social-tabs">
-        <button type="button" class="social-tab active" data-tab="people">People</button>
-        <button type="button" class="social-tab" data-tab="chat">Chat</button>
+        <button type="button" class="social-tab active" data-tab="people" title="People">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </button>
+        <button type="button" class="social-tab" data-tab="chat" title="Friends Chat">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </button>
       </div>
       <button type="button" id="closeSocialBtn" class="btn-close-sm">✕</button>
     </div>
