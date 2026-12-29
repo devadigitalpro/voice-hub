@@ -3,6 +3,8 @@
   --blue-primary: #0a84ff;
   --blue-glow: #38bdf8;
   --blue-soft: #60a5fa;
+  --gold-primary: #f59e0b;
+  --gold-bright: #fde047;
   --red-leave: #ff453a;
   --text-main: #f5f7fb;
   --text-muted: #94a3b8;
@@ -70,14 +72,7 @@ body { background-color: var(--bg-deep); color: var(--text-main); min-height: 10
 .pd-logout:hover { background: rgba(255, 69, 58, 0.16); }
 .pd-footer { text-align: center; font-size: 11px; color: var(--text-muted); padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
 
-.room-info-popover {
-  display: none; position: fixed; z-index: 200;
-  width: 245px; padding: 14px; border-radius: 16px;
-  background: rgba(13, 22, 38, 0.97); backdrop-filter: blur(28px);
-  border: 1px solid rgba(56, 189, 248, 0.42);
-  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.65);
-  color: #e2e8f0; font-size: 12.5px; line-height: 1.5;
-}
+.room-info-popover { display: none; position: fixed; z-index: 200; width: 245px; padding: 14px; border-radius: 16px; background: rgba(13, 22, 38, 0.97); backdrop-filter: blur(28px); border: 1px solid rgba(56, 189, 248, 0.42); box-shadow: 0 16px 38px rgba(0, 0, 0, 0.65); color: #e2e8f0; font-size: 12.5px; line-height: 1.5; }
 .room-info-popover.open { display: block; }
 .rip-header { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(56, 189, 248, 0.18); margin-bottom: 10px; }
 .rip-avatar { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid var(--blue-glow); flex-shrink: 0; }
@@ -126,11 +121,37 @@ body { background-color: var(--bg-deep); color: var(--text-main); min-height: 10
 
 .btn-primary { background: linear-gradient(180deg, #3b82f6 0%, #0a84ff 100%); color: #fff; border: 1px solid rgba(147, 197, 253, 0.45); padding: 10px 18px; border-radius: 12px; font-weight: 600; font-size: 13.5px; cursor: pointer; box-shadow: 0 6px 20px rgba(10, 132, 255, 0.42); transition: transform 0.18s ease, box-shadow 0.2s ease; }
 .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 26px rgba(56, 189, 248, 0.55); }
-.btn-premium { background: linear-gradient(135deg, #1d4ed8, #0284c7); color: #f0f9ff; border: 1px solid rgba(56, 189, 248, 0.45); padding: 10px 18px; border-radius: 12px; font-weight: 600; font-size: 13.5px; cursor: pointer; }
+
+/* Synced Blue + Amber/Gold Premium Button */
+.btn-premium {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.92), rgba(217, 119, 6, 0.95));
+  color: #0b1120;
+  border: 1px solid rgba(253, 224, 71, 0.85);
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  box-shadow: 0 6px 22px rgba(245, 158, 11, 0.35), 0 0 0 1px rgba(56, 189, 248, 0.25);
+  transition: transform 0.18s ease, box-shadow 0.2s ease;
+}
+.btn-premium:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(253, 224, 71, 0.52); }
+
 .btn-app-outline { background: rgba(10, 132, 255, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.42); padding: 10px 16px; border-radius: 12px; cursor: pointer; }
 .btn-glass { background: rgba(15, 25, 42, 0.55); color: var(--text-main); border: 1px solid rgba(56, 189, 248, 0.18); padding: 10px 16px; border-radius: 12px; cursor: pointer; transition: 0.2s; }
 .btn-glass:hover { background: rgba(30, 58, 102, 0.55); border-color: rgba(56, 189, 248, 0.45); }
 .btn-danger { background: linear-gradient(180deg, #ff5f57, #e11d48); color: #fff; border: none; padding: 10px 18px; border-radius: 12px; font-weight: 600; cursor: pointer; }
+
+.plan-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+.plan-card { background: rgba(15, 25, 42, 0.72); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 14px; padding: 12px; color: #f8fafc; cursor: pointer; display: flex; flex-direction: column; gap: 4px; text-align: left; }
+.plan-card.active { border-color: #fde047; background: rgba(245, 158, 11, 0.18); box-shadow: 0 0 16px rgba(245, 158, 11, 0.25); }
+.plan-card strong { font-size: 13px; color: #fde047; }
+.plan-card span { font-size: 15px; font-weight: 700; }
+.plan-card small { font-size: 11px; color: #cbd5e1; }
+.gateway-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 16px; }
+.btn-razorpay { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; border: 1px solid rgba(147, 197, 253, 0.55); padding: 11px; border-radius: 12px; font-weight: 700; font-size: 12.5px; cursor: pointer; }
+.btn-paypal { background: linear-gradient(135deg, #f59e0b, #eab308); color: #0b1120; border: 1px solid rgba(254, 240, 138, 0.8); padding: 11px; border-radius: 12px; font-weight: 700; font-size: 12.5px; cursor: pointer; }
+.payment-status-box { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: rgba(7, 13, 24, 0.78); border: 1px solid rgba(253, 224, 71, 0.28); font-size: 12px; color: #fde68a; line-height: 1.5; }
 
 .search-row { display: flex; gap: 10px; margin-bottom: 14px; align-items: center; }
 .btn-settings { width: 44px; height: 44px; border-radius: 12px; color: var(--text-main); cursor: pointer; display: flex; align-items: center; justify-content: center; }
