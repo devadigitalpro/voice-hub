@@ -49,12 +49,10 @@ body { background:radial-gradient(circle at 20% 20%,#0d1b36 0%,#060b14 100%); co
 .search-box input { flex:1; min-width:170px; background:transparent; border:none; padding:0 14px; height:44px; color:#fff; outline:none; }
 .btn-search { background:rgba(10,132,255,0.22); color:#e0f2fe; border:none; border-left:1px solid rgba(56,189,248,0.25); padding:0 18px; height:44px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
 
-/* Full-perimeter sharp neon glow for 3x / 2x / 1x */
 .grid-toggle { display:flex; gap:2px; padding:2px; border-radius:12px; height:44px; flex-shrink:0; border:1.5px solid rgba(56,189,248,0.52); background:rgba(10,18,32,0.86); }
 .grid-btn { position:relative; z-index:1; background:transparent; color:#94a3b8; border:none; padding:0 14px; cursor:pointer; font-weight:700; border-radius:9px; transition:color .16s,background .16s,box-shadow .16s; }
 .grid-btn.active { z-index:3; color:#fff; background:rgba(10,132,255,0.34); box-shadow:0 0 0 2px #38bdf8, 0 0 16px rgba(56,189,248,0.9), inset 0 0 8px rgba(56,189,248,0.45); }
 
-/* Edge-to-edge Expand/Collapse + Centered Language Flow */
 .lang-bar-wrapper { width:100%; display:flex; gap:8px; align-items:flex-start; margin-bottom:24px; }
 .lang-bar-wrapper:not(.collapsed-mode) { flex-direction:column; align-items:center; }
 .expand-toggle-btn { flex-shrink:0; display:inline-flex; align-items:center; gap:5px; }
