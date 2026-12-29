@@ -1,3 +1,7 @@
+// === Single-Tab Conflict Guard (Prevents audio echo when opening 2 tabs) ===
+const TAB_ID = "vh_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+try { localStorage.setItem("vh_active_tab", TAB_ID); } catch (e) {}
+
 const ALL_LANGUAGES = [
   "Tamil", "English", "Hindi", "Malayalam", "Telugu", "Kannada", "Bengali",
   "Urdu", "Marathi", "Gujarati", "Punjabi", "Sinhala", "Nepali",
@@ -54,7 +58,39 @@ try {
   }
   if (typeof firebase !== "undefined" && firebase.firestore) db = firebase.firestore();
 } catch (err) { console.error("Firebase init error:", err); }
-try { if (typeof io !== "undefined") socket = io(); } catch (err) { console.error("Socket init error:", err); }
+
+// Safe Socket Setup with Auto-Reconnect
+try {
+  if (typeof io !== "undefined") {
+    socket = io({
+      reconnection: true,
+      reconnectionDelay: 2000,
+      reconnectionDelayMax: 8000
+    });
+  }
+} catch (err) { console.error("Socket init error:", err); }
+
+window.addEventListener("storage", (e) => {
+  if (e.key === "vh_active_tab" && e.newValue && e.newValue !== TAB_ID) {
+    if (socket) socket.disconnect();
+    alert("VoiceHub is active in another tab. This tab has been disconnected to prevent audio echo.");
+  }
+});
+
+// ===== YouTube Sync Helpers =====
+function extractYouTubeId(url) {
+  if (!url) return null;
+  const match = url.match(/(?:v=|youtu\.be\/|embed\/)([a-zA-Z0-9_-]{11})/);
+  if (match) return match[1];
+  return /^[a-zA-Z0-9_-]{11}$/.test(url.trim()) ? url.trim() : null;
+}
+
+function sendYTCommand(func, args = []) {
+  const iframe = $("yt-iframe");
+  if (iframe && iframe.contentWindow) {
+    iframe.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), "*");
+  }
+}
 
 function formatTime(ts) {
   if (!ts) return "Just now";
@@ -110,19 +146,25 @@ function playYoutubeAsStream(video) {
   myYtVideo = video;
   if ($("stopYtBtn")) $("stopYtBtn").style.display = "flex";
   showYoutubeInSpotlight(video, currentUser.name);
-  if (socket && currentRoomId) socket.emit("yt-stream-update", { roomId: currentRoomId, video });
+  if (socket && currentRoomId) {
+    socket.emit("yt-stream-update", { roomId: currentRoomId, video });
+    socket.emit("yt-sync", { roomId: currentRoomId, action: "load", videoId: video.videoId });
+  }
 }
 function stopMyYoutubeStream() {
   myYtVideo = null;
   if ($("stopYtBtn")) $("stopYtBtn").style.display = "none";
   resetSpotlightHint();
-  if (socket && currentRoomId) socket.emit("yt-stream-update", { roomId: currentRoomId, video: null });
+  if (socket && currentRoomId) {
+    socket.emit("yt-stream-update", { roomId: currentRoomId, video: null });
+    socket.emit("yt-sync", { roomId: currentRoomId, action: "stop" });
+  }
 }
 function showYoutubeInSpotlight(video, streamerName) {
   const area = $("spotlightArea");
   if (!area || !video?.videoId) return;
   area.innerHTML = `
-    <iframe class="spotlight-yt-frame" src="https://www.youtube-nocookie.com/embed/${video.videoId}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+    <iframe id="yt-iframe" class="spotlight-yt-frame" src="https://www.youtube-nocookie.com/embed/${video.videoId}?enablejsapi=1&autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
     <div style="font-size:13px; color:#f87171; font-weight:600;">${streamerName} is playing: ${video.title || "YouTube Video"}</div>`;
 }
 
@@ -500,12 +542,20 @@ function initApp() {
     });
   }
 
+  // Anonymous YouTube Search & Direct Link Paste
   if ($("ytSearchForm")) {
     $("ytSearchForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const q = $("ytSearchInput")?.value.trim();
       const list = $("ytResultsList");
       if (!q || !list) return;
+
+      const directId = extractYouTubeId(q);
+      if (directId && (q.includes("youtube.com") || q.includes("youtu.be"))) {
+        playYoutubeAsStream({ videoId: directId, title: "YouTube Video" });
+        return;
+      }
+
       list.innerHTML = `<div class="chat-msg system">Searching YouTube...</div>`;
       try {
         const res = await fetch(`/api/yt-search?q=${encodeURIComponent(q)}`);
@@ -647,6 +697,30 @@ function initApp() {
   }
 
   if (socket) {
+    socket.on("connect", () => {
+      const el = $("conn-status");
+      if (el) { el.textContent = "Online"; el.style.color = "#10b981"; }
+    });
+    socket.on("disconnect", () => {
+      const el = $("conn-status");
+      if (el) { el.textContent = "Reconnecting..."; el.style.color = "#ef4444"; }
+    });
+
+    // Listen for real-time YouTube sync commands
+    socket.on("yt-sync", ({ action, videoId }) => {
+      const iframe = $("yt-iframe");
+      if (!iframe) return;
+      if (action === "load" && videoId) {
+        iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}?enablejsapi=1&autoplay=1`;
+      } else if (action === "play") {
+        sendYTCommand("playVideo");
+      } else if (action === "pause") {
+        sendYTCommand("pauseVideo");
+      } else if (action === "stop") {
+        iframe.src = "";
+      }
+    });
+
     socket.on("user-joined", async (targetId) => {
       if (!currentRoomId) return;
       const pc = createPeerConnection(targetId);
