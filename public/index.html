@@ -65,11 +65,7 @@
     </div>
 
     <div class="search-row">
-      <button type="button" id="settingsBtn" class="btn-settings glass-surface" title="Search Scope">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      </button>
-
-      <!-- Small Search Scope Popover (No Full-Screen Blur) -->
+      <button type="button" id="settingsBtn" class="btn-settings glass-surface" title="Search Scope">⚙</button>
       <div id="searchScopePopover" class="search-popover">
         <div class="sp-title">Search Filter</div>
         <label class="sp-opt"><input type="radio" name="searchScope" value="all" checked /> Topic + Users</label>
@@ -82,7 +78,8 @@
         <input type="text" id="searchInput" placeholder="Search by Topic, Language, Level & User..." />
         <button type="button" id="searchBtn" class="btn-search">Search</button>
       </div>
-      <div class="grid-toggle glass-surface" id="gridToggle">
+
+      <div class="grid-toggle" id="gridToggle">
         <button type="button" class="grid-btn active" data-cols="3">3x</button>
         <button type="button" class="grid-btn" data-cols="2">2x</button>
         <button type="button" class="grid-btn" data-cols="1">1x</button>
@@ -100,7 +97,7 @@
   <section class="room-fullscreen" id="roomView" style="display:none;">
     <div class="room-main-area">
       <div class="floating-controls glass-surface">
-        <button type="button" class="ctrl-icon-btn muted-black" id="micBtn" title="Mic OFF (Click to Unmute)" onclick="toggleMic()">
+        <button type="button" class="ctrl-icon-btn active" id="micBtn" title="Toggle Microphone" onclick="toggleMic()">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
         </button>
         <button type="button" class="ctrl-icon-btn" id="camBtn" title="Camera" onclick="promptMediaPermission('camera')">
@@ -132,20 +129,12 @@
 
     <aside class="room-sidebar glass-surface">
       <div class="sidebar-top-tabs">
-        <button type="button" class="st-btn active" id="rtChatTab" title="Chat" onclick="switchRoomSidebar('chat')">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        </button>
-        <button type="button" class="st-btn" id="rtFriendsTab" title="Friends DM" onclick="switchRoomSidebar('friends')">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        </button>
-        <button type="button" class="st-btn" id="rtAppsTab" title="Apps & Tools" onclick="switchRoomSidebar('apps')">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-        </button>
-        <button type="button" class="st-btn" title="Room Info" onclick="openActiveRoomPopover(event)">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </button>
+        <button type="button" class="st-btn active" id="rtChatTab" title="Chat" onclick="switchRoomSidebar('chat')">Chat</button>
+        <button type="button" class="st-btn" id="rtFriendsTab" title="Friends DM" onclick="switchRoomSidebar('friends')">Friends</button>
+        <button type="button" class="st-btn" id="rtAppsTab" title="Apps & Tools" onclick="switchRoomSidebar('apps')">Apps</button>
+        <button type="button" class="st-btn" title="Room Info" onclick="openActiveRoomPopover(event)">Info</button>
         <button type="button" class="st-btn" title="Minimize" onclick="minimizeToLobby()">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
         </button>
       </div>
 
@@ -168,7 +157,8 @@
       </div>
 
       <div id="roomFriendsPane" style="display:none;flex-direction:column;flex:1;overflow:hidden;padding:10px;">
-        <div id="roomFriendsList" class="social-list" style="max-height:150px;"></div>
+        <div id="roomFriendActiveStrip" class="friend-active-strip"></div>
+        <div id="roomFriendsList" class="social-list" style="max-height:140px;"></div>
         <div id="roomDmBanner" class="dm-banner" style="display:none;margin-top:6px;">
           <span id="roomDmPeerName">Friend Chat</span>
           <button type="button" onclick="clearRoomDm()">Room</button>
@@ -287,6 +277,7 @@
         <label>Language</label><select id="roomLang"></select>
         <label>Level</label><select id="roomLevel"><option>Any Level</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select>
         <label>Max Users</label><select id="roomMax"><option value="0">Unlimited</option><option value="2">2</option><option value="4">4</option><option value="6">6</option><option value="10">10</option><option value="15">15</option></select>
+        <label class="sp-opt" style="margin-top:10px;"><input type="checkbox" id="roomLockedCheck" /> Lock room (owner only)</label>
         <div class="modal-actions">
           <button type="button" id="closeModalBtn" class="btn-glass">Cancel</button>
           <button type="submit" class="btn-primary" id="saveRoomBtn">Create Room</button>
