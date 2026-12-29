@@ -115,12 +115,15 @@ function openEditGroupModal(id) {
 }
 
 function renderSearchChips() {
-  $("searchChips").innerHTML = searchChips.map((c, i) => `<span class="search-chip">${c}<button type="button" onclick="removeChip(${i})">×</button></span>`).join("");
+  const el = $("searchChips");
+  if (!el) return;
+  el.innerHTML = searchChips.map((c, i) => `<span class="search-chip">${c}<button type="button" onclick="removeChip(${i})">×</button></span>`).join("");
 }
 function addChip(v) {
   const t = (v || "").trim(); if (!t) return;
   if (!searchChips.includes(t)) searchChips.push(t);
-  $("searchInput").value = ""; searchQuery = "";
+  if ($("searchInput")) $("searchInput").value = "";
+  searchQuery = "";
   renderSearchChips(); buildLanguageUI(); renderRooms();
 }
 function removeChip(i) {
@@ -176,13 +179,14 @@ function updateProfileStats() { $("pdFollowers").textContent=myFollowers.length;
 function toggleFollowersMode() { showingFollowersMode=!showingFollowersMode; document.querySelector(".btn-followers-pill")?.classList.toggle("active",showingFollowersMode); renderSocialList(); }
 
 function updateSocialUnreadDot() {
-  if (!currentUser.uid) { $("socialUnreadDot").style.display="none"; return; }
+  if (!currentUser.uid) { if ($("socialUnreadDot")) $("socialUnreadDot").style.display="none"; return; }
   const hasUnread = friendsChatMsgs.some(m => m.uid !== currentUser.uid && (!m.toUid || m.toUid === currentUser.uid) && (m.createdAt?.toMillis ? m.createdAt.toMillis() : 0) > lastReadDmAt);
-  $("socialUnreadDot").style.display = hasUnread ? "block" : "none";
+  if ($("socialUnreadDot")) $("socialUnreadDot").style.display = hasUnread ? "block" : "none";
 }
 
 function renderSocialList() {
-  const el=$("socialListContainer"); if(!currentUser.uid){el.innerHTML=`<div class="chat-msg system">Please Sign in with Google to view your Following &amp; Friends list.</div>`;return;}
+  const el=$("socialListContainer"); if(!el)return;
+  if(!currentUser.uid){el.innerHTML=`<div class="chat-msg system">Please Sign in with Google to view your Following &amp; Friends list.</div>`;return;}
   const mutual=getMutualFriends();
   let list = showingFollowersMode
     ? allUsersCache.filter(u => myFollowers.includes(u.uid))
@@ -255,7 +259,9 @@ function syncExpandToggleUi() {
 }
 
 function buildLanguageUI() {
-  const tabs=$("filterTabs"), sel=$("roomLang"); tabs.innerHTML=""; sel.innerHTML="";
+  const tabs=$("filterTabs"), sel=$("roomLang");
+  if (!tabs || !sel) return;
+  tabs.innerHTML=""; sel.innerHTML="";
   syncExpandToggleUi();
 
   const hasSearch = searchChips.length > 0 || (searchQuery || "").trim().length > 0;
@@ -309,7 +315,8 @@ function getFilteredRooms() {
   });
 }
 function renderRooms() {
-  const box=$("roomsContainer"); box.innerHTML="";
+  const box=$("roomsContainer"); if (!box) return;
+  box.innerHTML="";
   const list=getFilteredRooms().sort((a,b)=>(currentUser.uid&&a.ownerUid===currentUser.uid?-1:1));
   list.forEach(r=>{
     const full=r.maxUsers>0&&r.members.length>=r.maxUsers, mine=currentUser.uid&&r.ownerUid===currentUser.uid, locked=Boolean(r.locked);
@@ -324,8 +331,8 @@ function renderRooms() {
   });
 }
 
-function resetSpotlightHint(){activeSpotlightKey=null;$("spotlightArea").innerHTML=`<p class="spotlight-hint">Click any profile below to view photo, video, or YouTube stream</p>`;}
-function showVideoInSpotlight(stream,label,muted=true){$("spotlightArea").innerHTML=`<video id="spotlightLiveVideo" class="spotlight-video" autoplay playsinline ${muted?"muted":""}></video><div style="font-size:13px;color:#7dd3fc;">${label}</div>`;$("spotlightLiveVideo").srcObject=stream;}
+function resetSpotlightHint(){activeSpotlightKey=null;if($("spotlightArea"))$("spotlightArea").innerHTML=`<p class="spotlight-hint">Click any profile below to view photo, video, or YouTube stream</p>`;}
+function showVideoInSpotlight(stream,label,muted=true){if(!$("spotlightArea"))return;$("spotlightArea").innerHTML=`<video id="spotlightLiveVideo" class="spotlight-video" autoplay playsinline ${muted?"muted":""}></video><div style="font-size:13px;color:#7dd3fc;">${label}</div>`;if($("spotlightLiveVideo"))$("spotlightLiveVideo").srcObject=stream;}
 function spotlightMember(m,color,tile){
   const k=m.socketId||m.uid||m.name; if(activeSpotlightKey===k){resetSpotlightHint();return;} activeSpotlightKey=k;
   document.querySelectorAll(".strip-tile").forEach(t=>t.classList.remove("selected")); tile?.classList.add("selected");
@@ -335,10 +342,11 @@ function spotlightMember(m,color,tile){
   if(isMe&&isScreenSharing&&screenStream)return showVideoInSpotlight(screenStream,`${currentUser.name} (Screen)`,true);
   if(isMe&&isCamOn&&localVideoStream)return showVideoInSpotlight(localVideoStream,`${currentUser.name} (Cam)`,true);
   if(!isMe&&remoteVideoStreams[m.socketId])return showVideoInSpotlight(remoteVideoStreams[m.socketId],m.name,false);
-  $("spotlightArea").innerHTML=`<div class="spotlight-card"><img src="${m.img}" class="spotlight-avatar"/><div style="font-size:20px;font-weight:700;">${m.name}</div></div>`;
+  if($("spotlightArea"))$("spotlightArea").innerHTML=`<div class="spotlight-card"><img src="${m.img}" class="spotlight-avatar"/><div style="font-size:20px;font-weight:700;">${m.name}</div></div>`;
 }
 function renderRoomStage(members){
-  const strip=$("stageMembers"); strip.innerHTML="";
+  const strip=$("stageMembers"); if(!strip)return;
+  strip.innerHTML="";
   const list=members?.length?members:[{socketId:socket?.id||"me",uid:currentUser.uid,name:currentUser.name,initials:currentUser.initials,img:currentUser.img}];
   list.forEach((m,i)=>{
     const isMe=(socket&&m.socketId===socket.id)||(currentUser.uid&&m.uid===currentUser.uid);
