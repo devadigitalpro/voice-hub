@@ -54,6 +54,10 @@
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
               Social / Friends
             </button>
+            <button type="button" class="pd-item" onclick="openPremiumModal()">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
+              Support Us / Premium
+            </button>
             <button type="button" class="pd-item" onclick="openSettings()">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
               Theme &amp; Settings
@@ -63,7 +67,7 @@
               Logout
             </button>
           </div>
-          <div class="pd-footer">VoiceHub v2.5</div>
+          <div class="pd-footer">VoiceHub v2.6</div>
         </div>
       </div>
     </div>
@@ -128,22 +132,18 @@
         <button type="button" class="ctrl-icon-btn" id="shareBtn" title="Share Screen (with Audio)" onclick="toggleScreenShare()">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
         </button>
-        <!-- Leave Room (Inside) -->
         <button type="button" class="ctrl-icon-btn leave" title="Leave Room" onclick="leaveRoomCompletely()">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
         </button>
-        <!-- YouTube Stop (Red Icon - Far Right End) -->
         <button type="button" class="ctrl-icon-btn stop-yt" id="stopYtBtn" title="Stop YouTube Stream" style="display:none;" onclick="stopMyYoutubeStream()">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
         </button>
       </div>
 
-      <!-- Center Spotlight Stage -->
       <div class="spotlight-area" id="spotlightArea">
         <p class="spotlight-hint">Click any profile below to view photo, video, or YouTube stream</p>
       </div>
 
-      <!-- Bottom Participants Strip -->
       <div class="bottom-strip-wrapper">
         <div class="bottom-strip" id="stageMembers"></div>
       </div>
@@ -161,7 +161,7 @@
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
         </button>
         <button type="button" class="st-btn" title="Room Info & Creator" onclick="openActiveRoomPopover(event)">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1-2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
         <button type="button" class="st-btn" title="Minimize to Home Screen" onclick="minimizeToLobby()">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -179,12 +179,10 @@
         <span id="activeRoomMeta">Language • Level</span>
       </div>
 
-      <!-- Chat View -->
       <div id="roomChatPane" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
         <div class="chat-messages" id="chatMessages">
           <div class="chat-msg system">Welcome! Click any profile below to view photo, video, or YouTube.</div>
         </div>
-
         <div class="chat-toolbar-wrap">
           <div id="emojiPicker" class="emoji-picker" style="display:none;">
             <button type="button" onclick="insertEmoji('👋')">👋</button>
@@ -213,7 +211,6 @@
             </button>
           </div>
         </div>
-
         <form class="chat-form" id="chatForm">
           <input type="text" id="chatInput" placeholder="Type a message..." required />
           <button type="submit" class="btn-send" title="Send">
@@ -222,12 +219,10 @@
         </form>
       </div>
 
-      <!-- Friends Pane -->
       <div id="roomFriendsPane" style="display:none; flex-direction:column; flex:1; overflow-y:auto; padding:12px;">
         <div id="roomFriendsList" class="social-list"></div>
       </div>
 
-      <!-- Apps & Anonymous YouTube Pane -->
       <div id="roomAppsPane" style="display:none; flex-direction:column; flex:1; overflow:hidden; padding:12px;">
         <div id="appsGridMenu" class="apps-grid">
           <button type="button" class="app-tile" onclick="openYoutubeSearch()">
@@ -243,7 +238,6 @@
             <span>Screen Share</span>
           </button>
         </div>
-
         <div id="ytSearchContainer" style="display:none; flex-direction:column; flex:1; overflow:hidden;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <strong style="font-size:13px; color:#f87171;">YouTube (No Login)</strong>
@@ -293,32 +287,68 @@
       </div>
       <button type="button" id="closeSocialBtn" class="btn-close-sm">✕</button>
     </div>
-
     <div id="socialPeopleView" class="social-body">
       <div class="social-filter-row">
         <label class="sf-radio"><input type="radio" name="socialFilter" value="all" checked /> All</label>
         <label class="sf-radio"><input type="radio" name="socialFilter" value="friends" /> Friends</label>
         <label class="sf-radio"><input type="radio" name="socialFilter" value="following" /> Following</label>
       </div>
-      <div class="social-search">
-        <input type="text" id="socialSearchInput" placeholder="Search by Name" />
-      </div>
+      <div class="social-search"><input type="text" id="socialSearchInput" placeholder="Search by Name" /></div>
       <div id="socialListContainer" class="social-list"></div>
     </div>
-
     <div id="socialChatView" class="social-body" style="display:none;">
       <div id="socialChatContent" class="social-chat-messages"></div>
       <form id="socialChatForm" class="social-chat-form" style="display:none;">
         <input type="text" id="socialChatInput" placeholder="Message friends..." required />
-        <button type="submit" class="btn-send">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-        </button>
+        <button type="submit" class="btn-send"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
       </form>
     </div>
   </aside>
 
   <!-- Small Popover Menu for Group Info -->
   <div id="roomInfoPopover" class="room-info-popover"></div>
+
+  <!-- ===== SUPPORT US / PREMIUM MODAL (Dual Gateway + 30-Day Pass) ===== -->
+  <div class="modal-overlay" id="premiumModal">
+    <div class="modal glass-panel" style="max-width: 500px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="margin:0; color:#fde047;">Support Us / Premium</h2>
+        <button type="button" class="btn-close-sm" onclick="closePremiumModal()">✕</button>
+      </div>
+      <p style="font-size:12.5px; color:#cbd5e1; margin-bottom:14px;">
+        Unlock Supporter perks for 30 days. India (₹ INR) via <strong>Razorpay</strong> &amp; Global ($ USD) via <strong>PayPal</strong>.
+      </p>
+
+      <div class="plan-grid">
+        <button type="button" class="plan-card active" id="planSupporterBtn" onclick="selectPlan('supporter')">
+          <strong>Supporter (30d)</strong>
+          <span>₹99 / $5</span>
+          <small>Badge, VIP label, extra follows</small>
+        </button>
+        <button type="button" class="plan-card" id="planPlusBtn" onclick="selectPlan('plus')">
+          <strong>Supporter Plus (30d)</strong>
+          <span>₹199 / $10</span>
+          <small>Frames, room pin, all perks</small>
+        </button>
+      </div>
+
+      <label>Upgrade Target</label>
+      <select id="upgradeTargetSelect">
+        <option value="self" selected>My Account</option>
+        <option value="friend">My Friend's Account</option>
+        <option value="following">My Following's Account</option>
+      </select>
+
+      <div class="gateway-actions">
+        <button type="button" class="btn-razorpay" onclick="startRazorpayCheckout()">Pay with Razorpay (India ₹)</button>
+        <button type="button" class="btn-paypal" onclick="startPaypalCheckout()">Pay with PayPal (Global $)</button>
+      </div>
+
+      <div id="paymentStatusBox" class="payment-status-box">
+        Ready. Add your Razorpay &amp; PayPal keys in Render Environment (or markers in <code>script.js</code>).
+      </div>
+    </div>
+  </div>
 
   <!-- Create Group Modal -->
   <div class="modal-overlay" id="createModal">
@@ -381,6 +411,9 @@
       </div>
     </div>
   </div>
+
+  <!-- Razorpay Checkout SDK -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
   <!-- Firebase Compat SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
