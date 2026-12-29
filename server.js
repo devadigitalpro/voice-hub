@@ -22,16 +22,9 @@ app.use("/api/razorpay/webhook", express.raw({ type: "application/json" }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
-// ============================================================================
-// >>> RAZORPAY ENV CONFIG (Render Environment Variables) <<<
-// ============================================================================
 const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID || "REPLACE_WITH_RAZORPAY_KEY_ID_IN_ENV";
 const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || "REPLACE_WITH_RAZORPAY_KEY_SECRET_IN_ENV";
 const RAZORPAY_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || "REPLACE_WITH_RAZORPAY_WEBHOOK_SECRET_IN_ENV";
-
-// ============================================================================
-// >>> PAYPAL ENV CONFIG (Render Environment Variables) <<<
-// ============================================================================
 const PAYPAL_CLIENT_ID = process.env.PAYPAL_CLIENT_ID || "REPLACE_WITH_PAYPAL_CLIENT_ID_IN_ENV";
 
 function hasRealRazorpayKeys() {
