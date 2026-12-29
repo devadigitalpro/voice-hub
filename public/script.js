@@ -1,6 +1,14 @@
-// === Single-Tab Conflict Guard (Prevents audio echo when opening 2 tabs) ===
+// === Single-Tab Conflict Guard ===
 const TAB_ID = "vh_" + Date.now() + "_" + Math.random().toString(36).slice(2);
 try { localStorage.setItem("vh_active_tab", TAB_ID); } catch (e) {}
+
+// ============================================================================
+// >>> RAZORPAY KEY PLACEHOLDER (Optional if using Render Env Variables) <<<
+const RAZORPAY_PUBLIC_KEY_ID = /* >>> RAZORPAY_KEY_ID_START <<< */ "rzp_test_REPLACE_HERE" /* >>> RAZORPAY_KEY_ID_END <<< */;
+
+// >>> PAYPAL CLIENT ID PLACEHOLDER (Optional if using Render Env Variables) <<<
+const PAYPAL_PUBLIC_CLIENT_ID = /* >>> PAYPAL_CLIENT_ID_START <<< */ "sb_REPLACE_PAYPAL_CLIENT_ID_HERE" /* >>> PAYPAL_CLIENT_ID_END <<< */;
+// ============================================================================
 
 const ALL_LANGUAGES = [
   "Tamil", "English", "Hindi", "Malayalam", "Telugu", "Kannada", "Bengali",
@@ -25,6 +33,7 @@ let selectedLang = "All";
 let searchQuery = "";
 let showFullRooms = true;
 let notifEnabled = true;
+let selectedPlan = "supporter";
 
 let currentUser = { uid: null, name: "Guest", email: "", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
 let myFollowing = [];
@@ -59,14 +68,9 @@ try {
   if (typeof firebase !== "undefined" && firebase.firestore) db = firebase.firestore();
 } catch (err) { console.error("Firebase init error:", err); }
 
-// Safe Socket Setup with Auto-Reconnect
 try {
   if (typeof io !== "undefined") {
-    socket = io({
-      reconnection: true,
-      reconnectionDelay: 2000,
-      reconnectionDelayMax: 8000
-    });
+    socket = io({ reconnection: true, reconnectionDelay: 2000, reconnectionDelayMax: 8000 });
   }
 } catch (err) { console.error("Socket init error:", err); }
 
@@ -77,6 +81,84 @@ window.addEventListener("storage", (e) => {
   }
 });
 
+// ===== Support Us / Premium Modal & Dual Gateway Wiring =====
+function openPremiumModal() {
+  $("profileDropdown")?.classList.remove("open");
+  $("premiumModal")?.classList.add("show");
+}
+function closePremiumModal() {
+  $("premiumModal")?.classList.remove("show");
+}
+function selectPlan(plan) {
+  selectedPlan = plan;
+  $("planSupporterBtn")?.classList.toggle("active", plan === "supporter");
+  $("planPlusBtn")?.classList.toggle("active", plan === "plus");
+}
+function setPaymentStatus(msg, isError = false) {
+  const box = $("paymentStatusBox");
+  if (!box) return;
+  box.style.color = isError ? "#fca5a5" : "#fde68a";
+  box.textContent = msg;
+}
+
+async function startRazorpayCheckout() {
+  const targetType = $("upgradeTargetSelect")?.value || "self";
+  setPaymentStatus("Creating Razorpay order on server...");
+  try {
+    const res = await fetch("/api/razorpay/create-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ plan: selectedPlan, uid: currentUser.uid, targetType })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.configured) {
+      setPaymentStatus(data.message || "Add Razorpay keys in Render Environment to activate live checkout.", true);
+      return;
+    }
+    const rzp = new Razorpay({
+      key: data.keyId || RAZORPAY_PUBLIC_KEY_ID,
+      amount: data.order.amount,
+      currency: data.order.currency,
+      name: "VoiceHub",
+      description: `${selectedPlan === "plus" ? "Supporter Plus" : "Supporter"} (30 Days)`,
+      order_id: data.order.id,
+      prefill: { name: currentUser.name, email: currentUser.email },
+      handler: async function (response) {
+        setPaymentStatus(`Payment captured (${response.razorpay_payment_id}). Verifying via webhook...`);
+        if (db && currentUser.uid && targetType === "self") {
+          const expiry = Date.now() + 30 * 24 * 60 * 60 * 1000;
+          await db.collection("users").doc(currentUser.uid).set({
+            isSupporter: true,
+            supporterPlan: selectedPlan,
+            paymentGateway: "razorpay",
+            supporterExpiry: expiry
+          }, { merge: true });
+        }
+      }
+    });
+    rzp.open();
+  } catch (err) {
+    setPaymentStatus("Could not reach Razorpay order endpoint.", true);
+  }
+}
+
+async function startPaypalCheckout() {
+  const hasLocalKey = !PAYPAL_PUBLIC_CLIENT_ID.includes("REPLACE_");
+  let serverConfigured = false;
+  try {
+    const res = await fetch("/api/paypal/config");
+    const cfg = await res.json();
+    serverConfigured = !!cfg.configured;
+  } catch (e) {}
+
+  if (!hasLocalKey && !serverConfigured) {
+    setPaymentStatus("PayPal sandbox/live Client ID not added yet. Add PAYPAL_CLIENT_ID in Render Environment or script.js marker.", true);
+    return;
+  }
+  const amountUsd = selectedPlan === "plus" ? "$10" : "$5";
+  setPaymentStatus(`PayPal ready for ${amountUsd} (30 days). Connect PayPal JS SDK order capture on server.`);
+}
+
 // ===== YouTube Sync Helpers =====
 function extractYouTubeId(url) {
   if (!url) return null;
@@ -84,28 +166,22 @@ function extractYouTubeId(url) {
   if (match) return match[1];
   return /^[a-zA-Z0-9_-]{11}$/.test(url.trim()) ? url.trim() : null;
 }
-
 function sendYTCommand(func, args = []) {
   const iframe = $("yt-iframe");
   if (iframe && iframe.contentWindow) {
     iframe.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), "*");
   }
 }
-
 function formatTime(ts) {
   if (!ts) return "Just now";
   return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
-
 function resetSpotlightHint() {
   activeSpotlightKey = null;
   document.querySelectorAll(".strip-tile").forEach(t => t.classList.remove("selected"));
-  if ($("spotlightArea")) {
-    $("spotlightArea").innerHTML = `<p class="spotlight-hint">Click any profile below to view photo, video, or YouTube stream</p>`;
-  }
+  if ($("spotlightArea")) $("spotlightArea").innerHTML = `<p class="spotlight-hint">Click any profile below to view photo, video, or YouTube stream</p>`;
 }
 
-// ===== Small Room Info Popover =====
 function openRoomPopover(event, id) {
   event.stopPropagation();
   const pop = $("roomInfoPopover");
@@ -132,7 +208,6 @@ function openRoomPopover(event, id) {
 }
 function openActiveRoomPopover(event) { if (currentRoomId) openRoomPopover(event, currentRoomId); }
 
-// ===== Anonymous YouTube Search & Profile-Linked Streaming =====
 function openYoutubeSearch() {
   if ($("appsGridMenu")) $("appsGridMenu").style.display = "none";
   if ($("ytSearchContainer")) $("ytSearchContainer").style.display = "flex";
@@ -168,7 +243,6 @@ function showYoutubeInSpotlight(video, streamerName) {
     <div style="font-size:13px; color:#f87171; font-weight:600;">${streamerName} is playing: ${video.title || "YouTube Video"}</div>`;
 }
 
-// ===== Scroll FAB =====
 function setScrollArrow(isUp) {
   const btn = $("scrollFabBtn"), tip = $("scrollTooltip");
   if (!btn) return;
@@ -178,7 +252,6 @@ function setScrollArrow(isUp) {
   if (tip) tip.textContent = isUp ? "Scroll To Top" : "Scroll To Bottom";
 }
 
-// ===== Social Helpers =====
 function getMutualFriends() { return myFollowing.filter(f => myFollowers.includes(f.uid)); }
 function updateProfileStats() {
   if ($("pdFollowers")) $("pdFollowers").textContent = myFollowers.length;
@@ -241,7 +314,6 @@ async function unfollowUser(uid) {
   updateProfileStats(); renderSocialList(); renderRoomFriends(); renderSocialChat();
 }
 
-// ===== Lobby Rendering =====
 function buildLanguageUI() {
   const tabs = $("filterTabs"), sel = $("roomLang"); if (!tabs || !sel) return;
   tabs.innerHTML = ""; sel.innerHTML = "";
@@ -306,7 +378,6 @@ function renderRooms() {
   });
 }
 
-// ===== Room Stage, Spotlight Toggle & WebRTC =====
 function showVideoInSpotlight(stream, label, muted = true) {
   const area = $("spotlightArea"); if (!area) return;
   area.innerHTML = `<video class="spotlight-video" id="spotlightLiveVideo" autoplay playsinline ${muted ? "muted" : ""}></video><div style="font-size:13px; color:#7dd3fc; font-weight:600; margin-top:4px;">${label}</div>`;
@@ -315,23 +386,16 @@ function showVideoInSpotlight(stream, label, muted = true) {
 
 function spotlightMember(member, color, tileEl) {
   const key = member.socketId || member.uid || member.name;
-  if (activeSpotlightKey === key) {
-    resetSpotlightHint();
-    return;
-  }
+  if (activeSpotlightKey === key) { resetSpotlightHint(); return; }
   activeSpotlightKey = key;
   document.querySelectorAll(".strip-tile").forEach(t => t.classList.remove("selected"));
   if (tileEl) tileEl.classList.add("selected");
-
   const isMe = (socket && member.socketId === socket.id) || (currentUser.uid && member.uid === currentUser.uid);
-
   if (isMe && myYtVideo) return showYoutubeInSpotlight(myYtVideo, currentUser.name);
   if (!isMe && member.ytVideo) return showYoutubeInSpotlight(member.ytVideo, member.name || member.initials);
-
   if (isMe && isScreenSharing && screenStream) return showVideoInSpotlight(screenStream, `${currentUser.name} (Screen Share)`, true);
   if (isMe && isCamOn && localVideoStream) return showVideoInSpotlight(localVideoStream, `${currentUser.name} (Camera)`, true);
   if (!isMe && member.socketId && remoteVideoStreams[member.socketId]) return showVideoInSpotlight(remoteVideoStreams[member.socketId], `${member.name} (Live Video)`, false);
-
   const isFollowing = myFollowing.some(f => f.uid === member.uid);
   const friendBtn = (!isMe && member.uid) ? `<button type="button" class="btn-add-friend ${isFollowing ? 'added' : ''}" id="spotFriendBtn">${isFollowing ? 'Following' : '+ Follow'}</button>` : "";
   if ($("spotlightArea")) {
@@ -533,6 +597,8 @@ function initApp() {
   buildLanguageUI();
   renderRooms();
 
+  if ($("premiumBtn")) $("premiumBtn").addEventListener("click", openPremiumModal);
+
   window.addEventListener("scroll", () => setScrollArrow((window.innerHeight + window.scrollY) >= (document.body.offsetHeight - 120)));
   if ($("scrollFabBtn")) {
     setScrollArrow(false);
@@ -542,39 +608,28 @@ function initApp() {
     });
   }
 
-  // Anonymous YouTube Search & Direct Link Paste
   if ($("ytSearchForm")) {
     $("ytSearchForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const q = $("ytSearchInput")?.value.trim();
       const list = $("ytResultsList");
       if (!q || !list) return;
-
       const directId = extractYouTubeId(q);
       if (directId && (q.includes("youtube.com") || q.includes("youtu.be"))) {
         playYoutubeAsStream({ videoId: directId, title: "YouTube Video" });
         return;
       }
-
       list.innerHTML = `<div class="chat-msg system">Searching YouTube...</div>`;
       try {
         const res = await fetch(`/api/yt-search?q=${encodeURIComponent(q)}`);
         const videos = await res.json();
-        if (!Array.isArray(videos) || videos.length === 0) {
-          list.innerHTML = `<div class="chat-msg system">No videos found.</div>`;
-          return;
-        }
+        if (!Array.isArray(videos) || videos.length === 0) { list.innerHTML = `<div class="chat-msg system">No videos found.</div>`; return; }
         list.innerHTML = videos.map(v => `
           <button type="button" class="yt-item" onclick='playYoutubeAsStream(${JSON.stringify(v).replace(/'/g, "&#39;")})'>
             <img src="${v.thumbnail}" alt="" />
-            <div class="yt-item-meta">
-              <div class="yt-item-title">${v.title}</div>
-              <div class="yt-item-sub">${v.author} • ${v.timestamp}</div>
-            </div>
+            <div class="yt-item-meta"><div class="yt-item-title">${v.title}</div><div class="yt-item-sub">${v.author} • ${v.timestamp}</div></div>
           </button>`).join("");
-      } catch (err) {
-        list.innerHTML = `<div class="chat-msg system">Search failed. Check server deploy.</div>`;
-      }
+      } catch (err) { list.innerHTML = `<div class="chat-msg system">Search failed. Check server deploy.</div>`; }
     });
   }
 
@@ -669,11 +724,8 @@ function initApp() {
         if (db) {
           try {
             await db.collection("users").doc(user.uid).set({
-              uid: user.uid,
-              name: currentUser.name,
-              email: currentUser.email,
-              initials: currentUser.initials,
-              img: currentUser.img,
+              uid: user.uid, name: currentUser.name, email: currentUser.email,
+              initials: currentUser.initials, img: currentUser.img,
               lastSeen: firebase.firestore.FieldValue.serverTimestamp()
             }, { merge: true });
             const doc = await db.collection("users").doc(user.uid).get();
@@ -705,22 +757,15 @@ function initApp() {
       const el = $("conn-status");
       if (el) { el.textContent = "Reconnecting..."; el.style.color = "#ef4444"; }
     });
-
-    // Listen for real-time YouTube sync commands
     socket.on("yt-sync", ({ action, videoId }) => {
       const iframe = $("yt-iframe");
       if (!iframe) return;
       if (action === "load" && videoId) {
         iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}?enablejsapi=1&autoplay=1`;
-      } else if (action === "play") {
-        sendYTCommand("playVideo");
-      } else if (action === "pause") {
-        sendYTCommand("pauseVideo");
-      } else if (action === "stop") {
-        iframe.src = "";
-      }
+      } else if (action === "play") sendYTCommand("playVideo");
+      else if (action === "pause") sendYTCommand("pauseVideo");
+      else if (action === "stop") iframe.src = "";
     });
-
     socket.on("user-joined", async (targetId) => {
       if (!currentRoomId) return;
       const pc = createPeerConnection(targetId);
