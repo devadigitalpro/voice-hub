@@ -90,9 +90,6 @@
 
     <div class="lang-bar-wrapper collapsed-mode" id="langBarWrapper">
       <button type="button" id="expandLangsBtn" class="tab">▾ Expand</button>
-      <button type="button" id="quickSearchLangBtn" class="tab" title="Focus Search" onclick="document.getElementById('searchInput')?.focus()">
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" style="vertical-align:-2px;"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      </button>
       <div class="filter-tabs collapsed" id="filterTabs"></div>
     </div>
 
@@ -243,6 +240,7 @@
       <div id="socialListContainer" class="social-list"></div>
     </div>
     <div id="socialChatView" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
+      <div id="socialDmAvatarStrip" class="social-dm-strip" style="display:none;"></div>
       <div id="socialDmPeerBar" class="dm-banner" style="display:none;"></div>
       <div id="socialChatContent" class="social-chat-messages"></div>
       <form id="socialChatForm" class="social-chat-form" style="display:none;">
