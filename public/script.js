@@ -26,7 +26,6 @@ try { const saved = JSON.parse(sessionStorage.getItem("vh_session_recent") || "[
 
 let isLangExpanded = false, selectedLang = "All", searchQuery = "", searchScope = "all", showFullRooms = true, selectedPlan = "supporter";
 let editingRoomId = null;
-const blockedUsers = new Set();
 let magicMicEnabled = false, magicCamEnabled = false, ipShieldEnabled = true;
 let activeDmPeer = null, roomDmPeer = null, showingFollowersMode = false;
 
@@ -118,9 +117,14 @@ function openEditGroupModal(id) {
 function openMemberProfilePopover(e, m) {
   e.stopPropagation();
   const pop = $("userProfilePopover"), isF = myFollowing.some(f => f.uid === m.uid);
-  pop.innerHTML = `<div class="rip-header"><img src="${m.img}" class="rip-avatar"/><div><strong>${m.name}</strong><div style="font-size:11px;color:#7dd3fc;">ID: ${(m.uid||"GUEST").slice(0,10)}</div></div></div><div class="pop-actions-row"><button class="btn-report-sm" onclick="blockedUsers.add('${m.uid||m.name}');popClose();">Block</button><button class="btn-follow-sm" id="popFBtn">${isF?"Following":"+ Follow"}</button></div>`;
+  pop.innerHTML = `
+    <div class="rip-header"><img src="${m.img}" class="rip-avatar"/><div><strong>${m.name}</strong><div style="font-size:11px;color:#7dd3fc;">ID: ${(m.uid||"GUEST").slice(0,10)}</div></div></div>
+    <div class="rip-row"><span>Followers:</span><strong>${m.followersCount ?? 0}</strong></div>
+    <div class="rip-row"><span>Friends:</span><strong>${m.friendsCount ?? 0}</strong></div>
+    <div class="rip-row"><span>Following:</span><strong>${m.followingCount ?? 0}</strong></div>
+    <div class="pop-actions-row"><button class="btn-report-sm" onclick="popClose();alert('Reported ${m.name}.');">Report</button><button class="btn-follow-sm" id="popFBtn">${isF?"Following":"+ Follow"}</button></div>`;
   const rect = e.currentTarget.getBoundingClientRect();
-  pop.style.top = `${Math.min(window.innerHeight - 170, rect.bottom + 8)}px`; pop.style.left = `${Math.max(12, Math.min(window.innerWidth - 285, rect.left))}px`; pop.classList.add("open");
+  pop.style.top = `${Math.min(window.innerHeight - 190, rect.bottom + 8)}px`; pop.style.left = `${Math.max(12, Math.min(window.innerWidth - 285, rect.left))}px`; pop.classList.add("open");
   $("popFBtn").onclick = async () => { await followUser(m); $("popFBtn").textContent = "Following"; };
 }
 function popClose() { $("userProfilePopover")?.classList.remove("open"); }
@@ -145,7 +149,7 @@ function openModerationTab(mode) {
   const r = rooms.find(x => String(x.id)===String(currentRoomId)), members = r?.members || [];
   $("appSubpanelTitle").textContent = mode==="mod"?"Mod List":mode==="block"?"Block List":"Kick List";
   if (mode==="mod") $("appSubpanelBody").innerHTML = members.map(m => { const cur=(m.uid&&r?.roles?.[m.uid])||(m.uid===r?.ownerUid?"Owner":"Guest"); return `<div class="mod-row"><span>${m.name}</span><select onchange="socket?.emit('moderate-room',{roomId:'${r.id}',action:'role',targetUid:'${m.uid||""}',role:this.value})"><option ${cur==="Owner"?"selected":""}>Owner</option><option ${cur==="Co-Owner"?"selected":""}>Co-Owner</option><option ${cur==="Guest"?"selected":""}>Guest</option></select></div>`; }).join("") || `<div class="chat-msg system">No members.</div>`;
-  else if (mode==="block") $("appSubpanelBody").innerHTML = Array.from(blockedUsers).map(u => `<div class="mod-row"><span>${u}</span><button onclick="blockedUsers.delete('${u}');openModerationTab('block');">Unblock</button></div>`).join("") || `<div class="chat-msg system">Empty.</div>`;
+  else if (mode==="block") $("appSubpanelBody").innerHTML = `<div class="chat-msg system">Use Report inside profile card to flag users.</div>`;
   else $("appSubpanelBody").innerHTML = members.map(m => `<div class="mod-row"><span>${m.name}</span><button onclick="socket?.emit('moderate-room',{roomId:'${r.id}',action:'kick',targetUid:'${m.uid||""}',targetSocketId:'${m.socketId}'})">Kick</button></div>`).join("") || `<div class="chat-msg system">No members.</div>`;
 }
 async function toggleMagicMic() { magicMicEnabled=!magicMicEnabled; $("magicMicTile")?.classList.toggle("active",magicMicEnabled); $("magicMicLabel").textContent=magicMicEnabled?"Krisp ON":"Krisp Mic"; }
@@ -199,7 +203,7 @@ function renderRoomFriends() {
   const mutual=getMutualFriends(), strip=$("roomFriendActiveStrip"), list=$("roomFriendsList");
   if(!mutual.length){if(strip)strip.innerHTML="";if(list)list.innerHTML=`<div class="chat-msg system">Mutual follow required for friends.</div>`;return;}
   if(strip)strip.innerHTML=mutual.map(f=>`<button type="button" class="friend-chip-btn ${roomDmPeer?.uid===f.uid?"active":""}" onclick="selectRoomDm('${f.uid}','${f.name}')"><img src="${f.img}"/><span>${f.name}</span></button>`).join("");
-  if(list)list.innerHTML=mutual.map(f=>`<div class="social-item"><div class="social-item-left" onclick="selectRoomDm('${f.uid}','${f.name}')"><div class="avatar-status-wrap"><img src="${f.img}"/>${isUserOnline(f.uid)?`<span class="online-dot"></span>`:""}</div><span>${f.name}</span></div><button class="btn-dm-sm" onclick="selectRoomDm('${f.uid}','${f.name}')">Chat</button></div>`).join("");
+  if(list)list.innerHTML=mutual.map(f=>`<div class="social-item"><div class="social-item-left" onclick="selectRoomDm('${f.uid}','${f.name}')"><div class="avatar-status-wrap"><img src="${f.img}"/>${isUserOnline(f.uid)?`<span class="online-dot"></span>`:""}</div><span>${f.name}</span></div></div>`).join("");
 }
 function selectRoomDm(uid, name) { roomDmPeer={uid,name}; $("roomDmBanner").style.display="flex"; $("roomDmPeerName").textContent=`Chat: ${name}`; $("roomDmForm").style.display="flex"; renderRoomFriends(); renderRoomDm(); }
 function clearRoomDm() { roomDmPeer=null; $("roomDmBanner").style.display="none"; $("roomDmForm").style.display="none"; $("roomDmMessages").innerHTML=""; renderRoomFriends(); }
@@ -217,13 +221,17 @@ function renderSocialChat() {
   const mutual=getMutualFriends(), form=$("socialChatForm"), bar=$("socialDmPeerBar"), box=$("socialChatContent");
   if(!currentUser.uid||!mutual.length){form.style.display="none";bar.style.display="none";box.innerHTML=`<div class="chat-msg system">Mutual follow required.</div>`;return;}
   form.style.display="flex"; const peer=activeDmPeer||mutual[0]; bar.style.display="flex";
-  bar.innerHTML=`<span>${peer.name}</span><div style="display:flex;gap:6px;"><button onclick="lastReadDmAt=Date.now();updateSocialUnreadDot();renderSocialList();">Mark as read</button><button onclick="activeDmPeer=null;renderSocialChat();">All</button></div>`;
+  bar.innerHTML=`<span>${peer.name}</span><button onclick="activeDmPeer=null;renderSocialChat();">All</button>`;
   const msgs=friendsChatMsgs.filter(m=>(m.uid===currentUser.uid&&m.toUid===peer.uid)||(m.uid===peer.uid&&m.toUid===currentUser.uid));
   box.innerHTML=msgs.map(m=>`<div class="chat-msg"><strong>${m.user}:</strong> ${m.text}</div>`).join("")||`<div class="chat-msg system">Say hi to ${peer.name}!</div>`;
 }
 
 async function followUser(m) { if(!currentUser.uid||!db||!m.uid||m.uid===currentUser.uid||myFollowing.some(f=>f.uid===m.uid))return; myFollowing.push({uid:m.uid,name:m.name,img:m.img}); await db.collection("users").doc(currentUser.uid).set({following:myFollowing},{merge:true}); await db.collection("users").doc(m.uid).set({followers:firebase.firestore.FieldValue.arrayUnion(currentUser.uid)},{merge:true}); updateProfileStats(); renderSocialList(); renderRoomFriends(); renderSocialChat(); }
 async function unfollowUser(uid) { myFollowing=myFollowing.filter(f=>f.uid!==uid); await db.collection("users").doc(currentUser.uid).set({following:myFollowing},{merge:true}); await db.collection("users").doc(uid).set({followers:firebase.firestore.FieldValue.arrayRemove(currentUser.uid)},{merge:true}); updateProfileStats(); renderSocialList(); renderRoomFriends(); renderSocialChat(); }
+
+function getLanguagePopularity(lang) {
+  return rooms.reduce((acc, r) => acc + (r.language === lang ? 1 + (r.members?.length || 0) : 0), 0);
+}
 
 function buildLanguageUI() {
   const tabs=$("filterTabs"), sel=$("roomLang"); tabs.innerHTML=""; sel.innerHTML="";
@@ -248,7 +256,8 @@ function buildLanguageUI() {
   allTab.onclick = () => { searchQuery=""; if($("searchInput"))$("searchInput").value=""; selectLanguage("All"); };
   tabs.appendChild(allTab);
 
-  ALL_LANGUAGES.forEach(l => {
+  const sortedLangs = [...ALL_LANGUAGES].sort((a, b) => getLanguagePopularity(b) - getLanguagePopularity(a));
+  sortedLangs.forEach(l => {
     const count = rooms.filter(r => r.language === l).length;
     const t = document.createElement("button"); t.type="button"; t.className=`tab ${selectedLang===l?"active":""}`;
     t.textContent = count > 0 ? `${l} (${count})` : l;
@@ -370,7 +379,9 @@ document.addEventListener("DOMContentLoaded",()=>{
 
   $("createRoomForm")?.addEventListener("submit",e=>{
     e.preventDefault();
-    const payload={topic:$("roomTopic").value.trim(),language:$("roomLang").value,level:$("roomLevel").value,maxUsers:Number($("roomMax").value||0),locked:Boolean($("roomLockedCheck")?.checked)};
+    const chosenLang = $("roomLang")?.value || "English";
+    const topicVal = ($("roomTopic")?.value || "").trim() || `${chosenLang} Voice Room`;
+    const payload={topic:topicVal,language:chosenLang,level:$("roomLevel").value,maxUsers:Number($("roomMax").value||0),locked:Boolean($("roomLockedCheck")?.checked)};
     if(editingRoomId){rooms=rooms.map(r=>r.id===editingRoomId?{...r,...payload}:r);socket?.emit("update-room",{id:editingRoomId,actorUid:currentUser.uid,...payload});if(String(currentRoomId)===String(editingRoomId)){$("activeRoomTitle").textContent=payload.topic;$("activeRoomMeta").textContent=`${payload.language} • ${payload.level}`;}renderRooms();}
     else{const nr={id:Date.now(),isPermanent:false,owner:currentUser.name,ownerUid:currentUser.uid,ownerImg:currentUser.img,createdAt:Date.now(),members:[],roles:{},...payload};socket?socket.emit("create-room",nr):(rooms.unshift(nr),buildLanguageUI(),renderRooms());}
     $("createModal").classList.remove("show");
