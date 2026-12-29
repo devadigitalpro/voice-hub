@@ -74,7 +74,6 @@
       </div>
 
       <div class="search-box glass-surface">
-        <div id="searchChips" class="search-chips"></div>
         <input type="text" id="searchInput" placeholder="Search by Topic, Language, Level & User..." />
         <button type="button" id="searchBtn" class="btn-search" title="Search">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -89,7 +88,6 @@
     </div>
 
     <div class="lang-bar-wrapper collapsed-mode" id="langBarWrapper">
-      <button type="button" id="expandLangsBtn" class="tab">▾ Expand</button>
       <div class="filter-tabs collapsed" id="filterTabs"></div>
     </div>
 
@@ -227,21 +225,27 @@
         </button>
         <button type="button" class="social-tab" data-tab="chat" title="Chat">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span id="socialUnreadDot" class="tab-unread-dot" style="display:none;"></span>
         </button>
       </div>
       <button type="button" id="closeSocialBtn" class="btn-close-sm">✕</button>
     </div>
     <div id="socialPeopleView" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
       <div class="social-filter-row">
-        <label><input type="radio" name="socialFilter" value="all" checked /> All</label>
-        <label><input type="radio" name="socialFilter" value="friends" /> Friends</label>
-        <label><input type="radio" name="socialFilter" value="following" /> Following</label>
+        <label class="sf-opt"><input type="radio" name="socialFilter" value="all" checked /><span>👥 All</span></label>
+        <label class="sf-opt"><input type="radio" name="socialFilter" value="friends" /><span>♥ Friends</span></label>
+        <label class="sf-opt"><input type="radio" name="socialFilter" value="following" /><span>♡ Following</span></label>
+      </div>
+      <div class="social-search-row">
+        <input type="text" id="socialSearchInput" placeholder="Search by Name" />
+        <button type="button" class="btn-followers-pill" onclick="toggleFollowersMode()">👥 Followers</button>
       </div>
       <div id="socialListContainer" class="social-list"></div>
     </div>
     <div id="socialChatView" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
       <div id="socialDmAvatarStrip" class="social-dm-strip" style="display:none;"></div>
       <div id="socialDmPeerBar" class="dm-banner" style="display:none;"></div>
+      <div class="dm-retention-note">Old messages auto-delete after 7 days.</div>
       <div id="socialChatContent" class="social-chat-messages"></div>
       <form id="socialChatForm" class="social-chat-form" style="display:none;">
         <input type="text" id="socialChatInput" placeholder="Message friend..." required />
