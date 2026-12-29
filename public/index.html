@@ -8,7 +8,6 @@
 </head>
 <body>
 
-  <!-- Animated Unified Blue Liquid Mesh Background -->
   <div class="liquid-bg">
     <div class="blob blob-1"></div>
     <div class="blob blob-2"></div>
@@ -17,10 +16,20 @@
   </div>
   <div class="noise-overlay"></div>
 
-  <!-- Navbar -->
   <header class="navbar glass-surface" id="mainNavbar">
     <div class="brand" onclick="minimizeToLobby()" style="cursor:pointer;">
-      <div class="brand-icon"></div>
+      <div class="brand-logo-d">
+        <svg viewBox="0 0 32 32" width="28" height="28">
+          <defs>
+            <linearGradient id="vhGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#0a84ff"/>
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="28" height="28" rx="9" fill="url(#vhGrad)"/>
+          <path d="M10 8h5.5a6.5 6.5 0 0 1 0 16H10V8zm4 4v8h1.5a2.5 2.5 0 0 0 0-8H14z" fill="#070d18"/>
+        </svg>
+      </div>
       <span class="brand-name">VoiceHub</span>
     </div>
 
@@ -50,30 +59,17 @@
             </div>
           </div>
           <div class="pd-menu">
-            <button type="button" class="pd-item" onclick="openSocialFromMenu()">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-              Social / Friends
-            </button>
-            <button type="button" class="pd-item" onclick="openPremiumModal()">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
-              Support Us / Premium
-            </button>
-            <button type="button" class="pd-item" onclick="openSettings()">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-              Theme &amp; Settings
-            </button>
-            <button type="button" class="pd-item pd-logout" id="openLogoutConfirmBtn">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-              Logout
-            </button>
+            <button type="button" class="pd-item" onclick="openSocialFromMenu()">Social / Friends</button>
+            <button type="button" class="pd-item" onclick="openPremiumModal()">Support Us / Premium</button>
+            <button type="button" class="pd-item" onclick="openSettings()">Theme &amp; Settings</button>
+            <button type="button" class="pd-item pd-logout" id="openLogoutConfirmBtn">Logout</button>
           </div>
-          <div class="pd-footer">VoiceHub v2.6</div>
+          <div class="pd-footer">VoiceHub v2.7</div>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- Active Minimized Room Banner -->
   <div id="minimizedRoomBar" class="minimized-bar" style="display:none;">
     <span id="minimizedRoomText">Active Room</span>
     <div style="display:flex; gap:8px;">
@@ -82,25 +78,23 @@
     </div>
   </div>
 
-  <!-- ===== LOBBY VIEW ===== -->
   <main class="container" id="lobbyView">
     <h1 class="main-title">Language Practice Community</h1>
 
     <div class="top-actions">
       <button type="button" id="openModalBtn" class="btn-primary">+ Create a new group</button>
       <button type="button" id="premiumBtn" class="btn-premium">Support Us / Premium</button>
-      <button type="button" class="btn-app-outline">VoiceHub App</button>
-      <button type="button" class="btn-glass">Privacy Policy</button>
-      <button type="button" class="btn-glass">Contact Us</button>
-      <button type="button" class="btn-glass">About Us</button>
-      <button type="button" class="btn-glass">Community</button>
+      <button type="button" class="btn-app-outline" onclick="openDocModal('app')">VoiceHub App</button>
+      <button type="button" class="btn-glass" onclick="openDocModal('privacy')">Privacy Policy</button>
+      <button type="button" class="btn-glass" onclick="openDocModal('contact')">Contact Us</button>
+      <button type="button" class="btn-glass" onclick="openDocModal('about')">About Us</button>
+      <button type="button" class="btn-glass" onclick="openDocModal('community')">Community</button>
     </div>
 
     <div class="search-row">
-      <button type="button" id="settingsBtn" class="btn-settings glass-surface" title="Filter & Audio Settings">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      </button>
+      <button type="button" id="settingsBtn" class="btn-settings glass-surface" title="Filter & Audio Settings">⚙</button>
       <div class="search-box glass-surface">
+        <div id="searchChips" class="search-chips"></div>
         <input type="text" id="searchInput" placeholder="Search by Topic, Language, Level & User..." />
         <button type="button" id="searchBtn" class="btn-search">Search</button>
       </div>
@@ -119,25 +113,14 @@
     <section class="rooms-grid cols-3" id="roomsContainer"></section>
   </main>
 
-  <!-- ===== PRO ROOM VIEW ===== -->
   <section class="room-fullscreen" id="roomView" style="display:none;">
     <div class="room-main-area">
       <div class="floating-controls glass-surface">
-        <button type="button" class="ctrl-icon-btn active" id="micBtn" title="Toggle Microphone" onclick="toggleMic()">
-          <svg id="micIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-        </button>
-        <button type="button" class="ctrl-icon-btn" id="camBtn" title="Toggle Camera" onclick="toggleCamera()">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-        </button>
-        <button type="button" class="ctrl-icon-btn" id="shareBtn" title="Share Screen (with Audio)" onclick="toggleScreenShare()">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-        </button>
-        <button type="button" class="ctrl-icon-btn leave" title="Leave Room" onclick="leaveRoomCompletely()">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
-        </button>
-        <button type="button" class="ctrl-icon-btn stop-yt" id="stopYtBtn" title="Stop YouTube Stream" style="display:none;" onclick="stopMyYoutubeStream()">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
-        </button>
+        <button type="button" class="ctrl-icon-btn active" id="micBtn" title="Toggle Microphone" onclick="toggleMic()">Mic</button>
+        <button type="button" class="ctrl-icon-btn" id="camBtn" title="Toggle Camera" onclick="toggleCamera()">Cam</button>
+        <button type="button" class="ctrl-icon-btn" id="shareBtn" title="Share Screen" onclick="toggleScreenShare()">Share</button>
+        <button type="button" class="ctrl-icon-btn leave" title="Leave Room" onclick="leaveRoomCompletely()">Leave</button>
+        <button type="button" class="ctrl-icon-btn stop-yt" id="stopYtBtn" title="Stop YouTube Stream" style="display:none;" onclick="stopMyYoutubeStream()">■</button>
       </div>
 
       <div class="spotlight-area" id="spotlightArea">
@@ -151,71 +134,30 @@
 
     <aside class="room-sidebar glass-surface">
       <div class="sidebar-top-tabs">
-        <button type="button" class="st-btn active" id="rtChatTab" title="Chat" onclick="switchRoomSidebar('chat')">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        </button>
-        <button type="button" class="st-btn" id="rtFriendsTab" title="Friends" onclick="switchRoomSidebar('friends')">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        </button>
-        <button type="button" class="st-btn" id="rtAppsTab" title="Apps & YouTube" onclick="switchRoomSidebar('apps')">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-        </button>
-        <button type="button" class="st-btn" title="Room Info & Creator" onclick="openActiveRoomPopover(event)">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1-2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </button>
-        <button type="button" class="st-btn" title="Minimize to Home Screen" onclick="minimizeToLobby()">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="4 14 10 14 10 20"></polyline>
-            <polyline points="20 10 14 10 14 4"></polyline>
-            <line x1="14" y1="10" x2="21" y2="3"></line>
-            <line x1="3" y1="21" x2="10" y2="14"></line>
-          </svg>
-        </button>
+        <button type="button" class="st-btn active" id="rtChatTab" onclick="switchRoomSidebar('chat')">Chat</button>
+        <button type="button" class="st-btn" id="rtFriendsTab" onclick="switchRoomSidebar('friends')">Friends</button>
+        <button type="button" class="st-btn" id="rtAppsTab" onclick="switchRoomSidebar('apps')">Apps</button>
+        <button type="button" class="st-btn" onclick="openActiveRoomPopover(event)">Info</button>
+        <button type="button" class="st-btn" onclick="minimizeToLobby()">Min</button>
       </div>
 
       <div class="sidebar-room-info">
-        <div class="info-label">Room Info</div>
+        <div class="info-label">Room Info <span id="myRoleBadge" class="role-pill">Guest</span></div>
         <h3 id="activeRoomTitle">Room Topic</h3>
         <span id="activeRoomMeta">Language • Level</span>
       </div>
 
       <div id="roomChatPane" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
+        <div id="dmBanner" class="dm-banner" style="display:none;">
+          <span id="dmTargetLabel">Private DM</span>
+          <button type="button" onclick="clearDmTarget()">Clear</button>
+        </div>
         <div class="chat-messages" id="chatMessages">
           <div class="chat-msg system">Welcome! Click any profile below to view photo, video, or YouTube.</div>
         </div>
-        <div class="chat-toolbar-wrap">
-          <div id="emojiPicker" class="emoji-picker" style="display:none;">
-            <button type="button" onclick="insertEmoji('👋')">👋</button>
-            <button type="button" onclick="insertEmoji('👍')">👍</button>
-            <button type="button" onclick="insertEmoji('😊')">😊</button>
-            <button type="button" onclick="insertEmoji('🔥')">🔥</button>
-            <button type="button" onclick="insertEmoji('❤️')">❤️</button>
-            <button type="button" onclick="insertEmoji('👏')">👏</button>
-          </div>
-          <div class="chat-toolbar">
-            <button type="button" class="tb-icon" title="Emoji" onclick="toggleEmojiPicker()">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
-            </button>
-            <button type="button" class="tb-icon" title="Send GIF" onclick="sendQuickNote('GIF feature coming soon!')">
-              <span class="tb-badge">GIF</span>
-            </button>
-            <button type="button" class="tb-icon" title="Upload Photo" onclick="document.getElementById('photoInput').click()">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-            </button>
-            <input type="file" id="photoInput" accept="image/*" style="display:none;" />
-            <button type="button" class="tb-icon" title="AI Practice Prompt" onclick="insertAiPrompt()">
-              <span class="tb-badge ai">AI</span>
-            </button>
-            <button type="button" class="tb-icon" id="notifBtn" title="Toggle Notifications" onclick="toggleNotif()">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-            </button>
-          </div>
-        </div>
         <form class="chat-form" id="chatForm">
           <input type="text" id="chatInput" placeholder="Type a message..." required />
-          <button type="submit" class="btn-send" title="Send">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-          </button>
+          <button type="submit" class="btn-send">Send</button>
         </form>
       </div>
 
@@ -224,24 +166,76 @@
       </div>
 
       <div id="roomAppsPane" style="display:none; flex-direction:column; flex:1; overflow:hidden; padding:12px;">
-        <div id="appsGridMenu" class="apps-grid">
-          <button type="button" class="app-tile" onclick="openYoutubeSearch()">
-            <div class="app-icon yt-icon">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
-            </div>
-            <span>YouTube</span>
-          </button>
-          <button type="button" class="app-tile" onclick="toggleScreenShare()">
-            <div class="app-icon sc-icon">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-            </div>
-            <span>Screen Share</span>
-          </button>
+        <div id="appsGridMenu" class="apps-scroll-wrap">
+          <div class="drawer-section-title">Apps</div>
+          <div class="apps-grid">
+            <button type="button" class="app-tile" onclick="openYoutubeSearch()">
+              <div class="app-icon yt-icon">▶</div>
+              <span>YouTube</span>
+            </button>
+            <button type="button" class="app-tile" onclick="openRoomAppPanel('spotify')">
+              <div class="app-icon sp-icon">♪</div>
+              <span>Spotify</span>
+            </button>
+            <button type="button" class="app-tile" onclick="toggleScreenShare()">
+              <div class="app-icon sc-icon">❐</div>
+              <span>Screen Share</span>
+            </button>
+            <button type="button" class="app-tile" onclick="openRoomAppPanel('whiteboard')">
+              <div class="app-icon wb-icon">✎</div>
+              <span>Whiteboard</span>
+            </button>
+            <button type="button" class="app-tile" onclick="openRoomAppPanel('document')">
+              <div class="app-icon doc-icon">A</div>
+              <span>Document</span>
+            </button>
+            <button type="button" class="app-tile" onclick="openRoomAppPanel('streaming')">
+              <div class="app-icon st-icon">◉</div>
+              <span>Streaming</span>
+            </button>
+            <button type="button" class="app-tile" onclick="openRoomAppPanel('games')">
+              <div class="app-icon gm-icon">◈</div>
+              <span>Video Game</span>
+            </button>
+            <button type="button" class="app-tile" onclick="openRoomAppPanel('watchparty')">
+              <div class="app-icon wp-icon">▶</div>
+              <span>Watch Party</span>
+            </button>
+          </div>
+
+          <div class="drawer-section-title">Tools</div>
+          <div class="apps-grid">
+            <button type="button" class="app-tile" id="magicMicTile" onclick="toggleMagicMic()">
+              <div class="app-icon tl-icon">🎙</div>
+              <span id="magicMicLabel">Magic Mic</span>
+            </button>
+            <button type="button" class="app-tile" id="magicCamTile" onclick="toggleMagicCamera()">
+              <div class="app-icon tl-icon">✦</div>
+              <span id="magicCamLabel">Magic Camera</span>
+            </button>
+            <button type="button" class="app-tile" id="ipShieldTile" onclick="toggleIpShield()">
+              <div class="app-icon tl-icon">IP</div>
+              <span id="ipShieldLabel">IP Shield</span>
+            </button>
+            <button type="button" class="app-tile" onclick="openModerationTab('mod')">
+              <div class="app-icon tl-icon">★</div>
+              <span>Mod List</span>
+            </button>
+            <button type="button" class="app-tile" onclick="openModerationTab('block')">
+              <div class="app-icon tl-icon">⊘</div>
+              <span>Block List</span>
+            </button>
+            <button type="button" class="app-tile" onclick="openModerationTab('kick')">
+              <div class="app-icon tl-icon">👟</div>
+              <span>Kick List</span>
+            </button>
+          </div>
         </div>
+
         <div id="ytSearchContainer" style="display:none; flex-direction:column; flex:1; overflow:hidden;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <strong style="font-size:13px; color:#f87171;">YouTube (No Login)</strong>
-            <button type="button" class="btn-close-sm" onclick="closeYoutubeSearch()">✕</button>
+            <button type="button" class="btn-close-sm" onclick="closeRoomAppSubpanel()">✕</button>
           </div>
           <form id="ytSearchForm" style="display:flex; gap:6px; margin-bottom:10px;">
             <input type="text" id="ytSearchInput" placeholder="Search YouTube videos..." required style="flex:1; background:rgba(7,13,24,0.8); border:1px solid rgba(56,189,248,0.28); border-radius:8px; padding:7px 10px; color:#fff; font-size:12.5px; outline:none;" />
@@ -249,41 +243,34 @@
           </form>
           <div id="ytResultsList" class="yt-results-list"></div>
         </div>
+
+        <div id="appSubpanel" style="display:none; flex-direction:column; flex:1; overflow-y:auto;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong id="appSubpanelTitle" style="font-size:13px; color:#7dd3fc;">Tool</strong>
+            <button type="button" class="btn-close-sm" onclick="closeRoomAppSubpanel()">✕</button>
+          </div>
+          <div id="appSubpanelBody" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
       </div>
     </aside>
   </section>
 
-  <!-- Floating Bottom-Right Actions -->
   <div class="floating-fab-group" id="lobbyFabs">
     <div class="fab-wrap">
       <span class="fab-tooltip" id="scrollTooltip">Scroll To Bottom</span>
-      <button type="button" id="scrollFabBtn" class="fab-btn" aria-label="Scroll">
-        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-      </button>
+      <button type="button" id="scrollFabBtn" class="fab-btn" aria-label="Scroll">↓</button>
     </div>
     <div class="fab-wrap">
       <span class="fab-tooltip">Social</span>
-      <button type="button" id="socialFabBtn" class="fab-btn" aria-label="Social">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-          <circle cx="12" cy="5.5" r="2.6"></circle>
-          <circle cx="6.2" cy="16.5" r="2.6"></circle>
-          <circle cx="17.8" cy="16.5" r="2.6"></circle>
-          <path d="M10.8 7.5L7.4 14.5M13.2 7.5L16.6 14.5M8.8 16.5h6.4" stroke="currentColor" stroke-width="2" fill="none"></path>
-        </svg>
-      </button>
+      <button type="button" id="socialFabBtn" class="fab-btn" aria-label="Social">◎</button>
     </div>
   </div>
 
-  <!-- Social Popup Panel -->
   <aside id="socialPanel" class="social-panel glass-surface">
     <div class="social-header">
       <div class="social-tabs">
-        <button type="button" class="social-tab active" data-tab="people" title="People">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        </button>
-        <button type="button" class="social-tab" data-tab="chat" title="Friends Chat">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        </button>
+        <button type="button" class="social-tab active" data-tab="people">People</button>
+        <button type="button" class="social-tab" data-tab="chat">Chat</button>
       </div>
       <button type="button" id="closeSocialBtn" class="btn-close-sm">✕</button>
     </div>
@@ -297,62 +284,63 @@
       <div id="socialListContainer" class="social-list"></div>
     </div>
     <div id="socialChatView" class="social-body" style="display:none;">
+      <div id="socialDmPeerBar" class="dm-peer-bar" style="display:none;"></div>
       <div id="socialChatContent" class="social-chat-messages"></div>
       <form id="socialChatForm" class="social-chat-form" style="display:none;">
         <input type="text" id="socialChatInput" placeholder="Message friends..." required />
-        <button type="submit" class="btn-send"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+        <button type="submit" class="btn-send">Send</button>
       </form>
     </div>
   </aside>
 
-  <!-- Small Popover Menu for Group Info -->
   <div id="roomInfoPopover" class="room-info-popover"></div>
+  <div id="userProfilePopover" class="user-profile-popover"></div>
 
-  <!-- ===== SUPPORT US / PREMIUM MODAL (Dual Gateway + 30-Day Pass) ===== -->
+  <div class="modal-overlay" id="docModal">
+    <div class="modal glass-panel paper-modal" style="max-width:560px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 id="docModalTitle" style="margin:0;">Document</h2>
+        <button type="button" class="btn-close-sm" onclick="closeDocModal()">✕</button>
+      </div>
+      <div id="docModalBody" style="font-size:13.5px; color:#cbd5e1; line-height:1.7;"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" onclick="closeDocModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="premiumModal">
-    <div class="modal glass-panel" style="max-width: 500px;">
+    <div class="modal glass-panel paper-modal" style="max-width: 500px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h2 style="margin:0; color:#fde047;">Support Us / Premium</h2>
         <button type="button" class="btn-close-sm" onclick="closePremiumModal()">✕</button>
       </div>
-      <p style="font-size:12.5px; color:#cbd5e1; margin-bottom:14px;">
-        Unlock Supporter perks for 30 days. India (₹ INR) via <strong>Razorpay</strong> &amp; Global ($ USD) via <strong>PayPal</strong>.
-      </p>
-
       <div class="plan-grid">
         <button type="button" class="plan-card active" id="planSupporterBtn" onclick="selectPlan('supporter')">
-          <strong>Supporter (30d)</strong>
-          <span>₹99 / $5</span>
-          <small>Badge, VIP label, extra follows</small>
+          <strong>Supporter (30d)</strong><span>₹99 / $5</span><small>Badge, VIP label, extra follows</small>
         </button>
         <button type="button" class="plan-card" id="planPlusBtn" onclick="selectPlan('plus')">
-          <strong>Supporter Plus (30d)</strong>
-          <span>₹199 / $10</span>
-          <small>Frames, room pin, all perks</small>
+          <strong>Supporter Plus (30d)</strong><span>₹199 / $10</span><small>Frames, room pin, all perks</small>
         </button>
       </div>
-
       <label>Upgrade Target</label>
       <select id="upgradeTargetSelect">
         <option value="self" selected>My Account</option>
         <option value="friend">My Friend's Account</option>
         <option value="following">My Following's Account</option>
       </select>
-
       <div class="gateway-actions">
         <button type="button" class="btn-razorpay" onclick="startRazorpayCheckout()">Pay with Razorpay (India ₹)</button>
         <button type="button" class="btn-paypal" onclick="startPaypalCheckout()">Pay with PayPal (Global $)</button>
       </div>
-
       <div id="paymentStatusBox" class="payment-status-box">
-        Ready. Add your Razorpay &amp; PayPal keys in Render Environment (or markers in <code>script.js</code>).
+        Ready. Add your Razorpay &amp; PayPal keys in Render Environment.
       </div>
     </div>
   </div>
 
-  <!-- Create Group Modal -->
   <div class="modal-overlay" id="createModal">
-    <div class="modal glass-panel">
+    <div class="modal glass-panel paper-modal">
       <h2>Create a New Group</h2>
       <form id="createRoomForm">
         <label>Topic</label>
@@ -366,16 +354,12 @@
           <option value="Intermediate">Intermediate</option>
           <option value="Upper Intermediate">Upper Intermediate</option>
           <option value="Advanced">Advanced</option>
-          <option value="Upper Advanced">Upper Advanced</option>
         </select>
         <label>Max Users</label>
         <select id="roomMax">
           <option value="0" selected>Unlimited</option>
-          <option value="1">1</option><option value="2">2</option><option value="3">3</option>
-          <option value="4">4</option><option value="5">5</option><option value="6">6</option>
-          <option value="7">7</option><option value="8">8</option><option value="9">9</option>
-          <option value="10">10</option><option value="11">11</option><option value="12">12</option>
-          <option value="13">13</option><option value="14">14</option><option value="15">15</option>
+          <option value="2">2</option><option value="4">4</option><option value="6">6</option>
+          <option value="8">8</option><option value="10">10</option><option value="15">15</option>
         </select>
         <div class="modal-actions">
           <button type="button" id="closeModalBtn" class="btn-glass">Cancel</button>
@@ -385,9 +369,8 @@
     </div>
   </div>
 
-  <!-- Settings Modal -->
   <div class="modal-overlay" id="settingsModal">
-    <div class="modal glass-panel">
+    <div class="modal glass-panel paper-modal">
       <h2>Settings</h2>
       <label>Show Full Rooms</label>
       <select id="showFullToggle">
@@ -400,9 +383,8 @@
     </div>
   </div>
 
-  <!-- Logout Confirmation Modal -->
   <div class="modal-overlay" id="logoutModal">
-    <div class="modal glass-panel" style="max-width: 360px; text-align:center;">
+    <div class="modal glass-panel paper-modal" style="max-width: 360px; text-align:center;">
       <h2>Confirm Logout</h2>
       <p style="color:#94a3b8; font-size:14px; margin: 10px 0 22px;">Are you sure you want to sign out of VoiceHub?</p>
       <div class="modal-actions" style="justify-content:center;">
@@ -412,10 +394,7 @@
     </div>
   </div>
 
-  <!-- Razorpay Checkout SDK -->
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-
-  <!-- Firebase Compat SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -431,7 +410,6 @@
     };
     firebase.initializeApp(firebaseConfig);
   </script>
-
   <script src="/socket.io/socket.io.js"></script>
   <script src="script.js"></script>
 </body>
