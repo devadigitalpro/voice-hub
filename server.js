@@ -2,6 +2,7 @@ const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
 const path = require("path");
+const crypto = require("crypto");
 const ytSearch = require("yt-search");
 
 const app = express();
@@ -10,7 +11,7 @@ const io = new Server(server, {
   cors: { origin: "*" }
 });
 
-// Cache-Control middleware (Prevents browser stuck on old files after Render deploy)
+// Cache-Control middleware
 app.use((req, res, next) => {
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.setHeader("Pragma", "no-cache");
@@ -18,14 +19,133 @@ app.use((req, res, next) => {
   next();
 });
 
-// Health Check endpoint for UptimeRobot (keeps Render awake)
+// Health Check endpoint
 app.get("/health", (req, res) => {
   res.json({ status: "ok", time: Date.now() });
 });
 
+// Raw body for Razorpay Webhook signature verification
+app.use("/api/razorpay/webhook", express.raw({ type: "application/json" }));
+app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
-// Anonymous YouTube Search API (No login / No API key needed)
+// ============================================================================
+// >>> RAZORPAY BACKEND CONFIG (Set these in Render Environment Variables) <<<
+// RAZORPAY_KEY_ID     = process.env.RAZORPAY_KEY_ID
+// RAZORPAY_KEY_SECRET  = process.env.RAZORPAY_KEY_SECRET
+// RAZORPAY_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET
+// ============================================================================
+const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID || "REPLACE_WITH_RAZORPAY_KEY_ID_IN_ENV";
+const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || "REPLACE_WITH_RAZORPAY_KEY_SECRET_IN_ENV";
+const RAZORPAY_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || "REPLACE_WITH_RAZORPAY_WEBHOOK_SECRET_IN_ENV";
+
+// ============================================================================
+// >>> PAYPAL BACKEND CONFIG (Set these in Render Environment Variables) <<<
+// PAYPAL_CLIENT_ID     = process.env.PAYPAL_CLIENT_ID
+// PAYPAL_CLIENT_SECRET  = process.env.PAYPAL_CLIENT_SECRET
+// ============================================================================
+const PAYPAL_CLIENT_ID = process.env.PAYPAL_CLIENT_ID || "REPLACE_WITH_PAYPAL_CLIENT_ID_IN_ENV";
+const PAYPAL_CLIENT_SECRET = process.env.PAYPAL_CLIENT_SECRET || "REPLACE_WITH_PAYPAL_CLIENT_SECRET_IN_ENV";
+
+function hasRealRazorpayKeys() {
+  return (
+    !RAZORPAY_KEY_ID.startsWith("REPLACE_") &&
+    !RAZORPAY_KEY_SECRET.startsWith("REPLACE_")
+  );
+}
+
+// Create Razorpay Order (30-Day Supporter / Supporter Plus)
+app.post("/api/razorpay/create-order", async (req, res) => {
+  try {
+    const { plan = "supporter", uid = null, targetType = "self" } = req.body || {};
+    const amountInr = plan === "plus" ? 19900 : 9900; // paise: ₹199 or ₹99
+
+    if (!hasRealRazorpayKeys()) {
+      return res.status(503).json({
+        configured: false,
+        message: "Razorpay keys not configured yet. Add RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in Render Environment."
+      });
+    }
+
+    const receipt = `vh_${plan}_${Date.now()}`;
+    const authHeader = "Basic " + Buffer.from(`${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`).toString("base64");
+
+    const rpRes = await fetch("https://api.razorpay.com/v1/orders", {
+      method: "POST",
+      headers: {
+        "Authorization": authHeader,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        amount: amountInr,
+        currency: "INR",
+        receipt,
+        notes: { plan, uid: uid || "guest", targetType }
+      })
+    });
+
+    const data = await rpRes.json();
+    if (!rpRes.ok) {
+      return res.status(rpRes.status).json({ error: data.error?.description || "Order creation failed" });
+    }
+
+    res.json({
+      configured: true,
+      keyId: RAZORPAY_KEY_ID,
+      order: data
+    });
+  } catch (err) {
+    console.error("Razorpay order error:", err);
+    res.status(500).json({ error: "Server error creating Razorpay order" });
+  }
+});
+
+// Razorpay Webhook Verification
+app.post("/api/razorpay/webhook", (req, res) => {
+  try {
+    const signature = req.headers["x-razorpay-signature"];
+    if (!signature || RAZORPAY_WEBHOOK_SECRET.startsWith("REPLACE_")) {
+      return res.status(400).json({ error: "Missing webhook secret or signature" });
+    }
+
+    const rawBody = Buffer.isBuffer(req.body) ? req.body : Buffer.from(JSON.stringify(req.body || {}));
+    const expected = crypto
+      .createHmac("sha256", RAZORPAY_WEBHOOK_SECRET)
+      .update(rawBody)
+      .digest("hex");
+
+    const sigBuf = Buffer.from(String(signature));
+    const expBuf = Buffer.from(expected);
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+      return res.status(400).json({ error: "Invalid webhook signature" });
+    }
+
+    const event = JSON.parse(rawBody.toString("utf8"));
+    if (event.event === "payment.captured" || event.event === "order.paid") {
+      const notes = event.payload?.payment?.entity?.notes || {};
+      console.log("Verified Razorpay payment:", {
+        paymentId: event.payload?.payment?.entity?.id,
+        uid: notes.uid,
+        plan: notes.plan
+      });
+    }
+
+    res.json({ received: true });
+  } catch (err) {
+    console.error("Webhook error:", err);
+    res.status(500).json({ error: "Webhook processing failed" });
+  }
+});
+
+// PayPal Config Check Endpoint (Safe public client ID only)
+app.get("/api/paypal/config", (req, res) => {
+  res.json({
+    configured: !PAYPAL_CLIENT_ID.startsWith("REPLACE_"),
+    clientId: PAYPAL_CLIENT_ID.startsWith("REPLACE_") ? null : PAYPAL_CLIENT_ID
+  });
+});
+
+// Anonymous YouTube Search API
 app.get("/api/yt-search", async (req, res) => {
   try {
     const q = (req.query.q || "").trim();
@@ -82,7 +202,7 @@ io.on("connection", (socket) => {
 
   socket.on("create-room", (newRoom) => {
     if (!newRoom || !newRoom.topic) return;
-    const roomObj = {
+    rooms.unshift({
       id: newRoom.id || Date.now(),
       isPermanent: false,
       owner: newRoom.owner || "Guest",
@@ -94,8 +214,7 @@ io.on("connection", (socket) => {
       topic: newRoom.topic,
       maxUsers: Number(newRoom.maxUsers) || 0,
       members: []
-    };
-    rooms.unshift(roomObj);
+    });
     io.emit("rooms-updated", rooms);
   });
 
@@ -103,9 +222,7 @@ io.on("connection", (socket) => {
     const idStr = String(roomId);
     const room = rooms.find(r => String(r.id) === idStr);
     if (!room) return;
-
     removeMemberFromAllRooms(socket.id);
-
     room.members.push({
       socketId: socket.id,
       uid: user?.uid || null,
@@ -115,13 +232,11 @@ io.on("connection", (socket) => {
       likes: 0,
       ytVideo: null
     });
-
     socket.join(idStr);
     socket.to(idStr).emit("user-joined", socket.id);
     io.emit("rooms-updated", rooms);
   });
 
-  // Profile-linked YouTube streaming sync
   socket.on("yt-stream-update", ({ roomId, video }) => {
     const idStr = String(roomId);
     const room = rooms.find(r => String(r.id) === idStr);
@@ -134,7 +249,6 @@ io.on("connection", (socket) => {
     }
   });
 
-  // Real-time YouTube Play / Pause / Load / Stop Sync
   socket.on("yt-sync", ({ roomId, action, videoId, currentTime }) => {
     if (!roomId) return;
     socket.to(String(roomId)).emit("yt-sync", { action, videoId, currentTime });
