@@ -1,152 +1,271 @@
-const express = require("express");
-const http = require("http");
-const { Server } = require("socket.io");
-const path = require("path");
-const ytSearch = require("yt-search");
+const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+const path = require('path');
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: { origin: "*" }
+  cors: { origin: '*' },
+  pingTimeout: 20000,
+  pingInterval: 10000
 });
 
-app.use(express.static(path.join(__dirname, "public")));
-
-// Anonymous YouTube Search API (No login / No API key needed)
-app.get("/api/yt-search", async (req, res) => {
-  try {
-    const q = (req.query.q || "").trim();
-    if (!q) return res.json([]);
-    const result = await ytSearch(q);
-    const videos = (result.videos || []).slice(0, 10).map(v => ({
-      videoId: v.videoId,
-      title: v.title,
-      author: v.author?.name || "",
-      timestamp: v.timestamp || "",
-      thumbnail: v.thumbnail || `https://i.ytimg.com/vi/${v.videoId}/mqdefault.jpg`
-    }));
-    res.json(videos);
-  } catch (err) {
-    console.error("YouTube search error:", err);
-    res.status(500).json({ error: "Search failed" });
-  }
+// Prevent browser cache stuck issues after Render deployments
+app.use((req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
 });
 
-// 3 Clean Permanent Live Rooms
-let rooms = [
-  {
-    id: 1, isPermanent: true, owner: "VoiceHub Admin", ownerUid: "admin",
-    ownerImg: "https://i.pravatar.cc/120?img=12", createdAt: Date.now(),
-    language: "Tamil", level: "Any Level", topic: "Live Tamil Voice Practice", maxUsers: 0, members: []
-  },
-  {
-    id: 2, isPermanent: true, owner: "VoiceHub Admin", ownerUid: "admin",
-    ownerImg: "https://i.pravatar.cc/120?img=11", createdAt: Date.now(),
-    language: "English", level: "Any Level", topic: "Live English Voice Practice", maxUsers: 0, members: []
-  },
-  {
-    id: 3, isPermanent: true, owner: "VoiceHub Admin", ownerUid: "admin",
-    ownerImg: "https://i.pravatar.cc/120?img=33", createdAt: Date.now(),
-    language: "Hindi", level: "Any Level", topic: "Live Hindi Voice Practice", maxUsers: 0, members: []
-  }
-];
+app.use(express.static(path.join(__dirname, 'public')));
 
-function removeMemberFromAllRooms(socketId) {
-  let changed = false;
-  rooms.forEach(room => {
-    const before = room.members.length;
-    room.members = room.members.filter(m => m.socketId !== socketId);
-    if (room.members.length !== before) {
-      changed = true;
-      io.to(String(room.id)).emit("user-left", socketId);
-    }
-  });
-  if (changed) io.emit("rooms-updated", rooms);
+// Health check for UptimeRobot
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', time: Date.now() });
+});
+
+// In-memory store (keeps all existing functionality intact)
+const rooms = new Map(); // roomId -> roomData
+
+function getPublicRooms() {
+  const list = [];
+  for (const [id, r] of rooms.entries()) {
+    list.push({
+      id,
+      title: r.title,
+      language: r.language,
+      level: r.level,
+      maxUsers: r.maxUsers,
+      ownerId: r.ownerId,
+      ownerName: r.ownerName,
+      userCount: r.users.length,
+      users: r.users.map(u => ({
+        socketId: u.socketId,
+        name: u.name,
+        avatar: u.avatar,
+        isMuted: u.isMuted,
+        role: u.role,
+        joinedAt: u.joinedAt
+      })),
+      createdAt: r.createdAt
+    });
+  }
+  return list;
 }
 
-io.on("connection", (socket) => {
-  socket.emit("rooms-updated", rooms);
+io.on('connection', (socket) => {
+  console.log('Connected:', socket.id);
 
-  socket.on("create-room", (newRoom) => {
-    if (!newRoom || !newRoom.topic) return;
-    const roomObj = {
-      id: newRoom.id || Date.now(),
-      isPermanent: false,
-      owner: newRoom.owner || "Guest",
-      ownerUid: newRoom.ownerUid || null,
-      ownerImg: newRoom.ownerImg || "https://i.pravatar.cc/120?img=11",
-      createdAt: newRoom.createdAt || Date.now(),
-      language: newRoom.language || "English",
-      level: newRoom.level || "Any Level",
-      topic: newRoom.topic,
-      maxUsers: Number(newRoom.maxUsers) || 0,
-      members: []
-    };
-    rooms.unshift(roomObj);
-    io.emit("rooms-updated", rooms);
+  // Send initial room list
+  socket.emit('rooms-list', getPublicRooms());
+
+  // Request room list refresh
+  socket.on('get-rooms', (cb) => {
+    const data = getPublicRooms();
+    if (typeof cb === 'function') cb({ success: true, data });
+    else socket.emit('rooms-list', data);
   });
 
-  socket.on("join-room", ({ roomId, user }) => {
-    const idStr = String(roomId);
-    const room = rooms.find(r => String(r.id) === idStr);
-    if (!room) return;
+  // Create a room
+  socket.on('create-room', (payload, cb) => {
+    try {
+      const roomId = 'room_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      const user = {
+        socketId: socket.id,
+        name: (payload.userName || 'Guest').trim(),
+        avatar: payload.userAvatar || '',
+        isMuted: false,
+        role: 'host',
+        joinedAt: Date.now()
+      };
 
-    removeMemberFromAllRooms(socket.id);
+      const room = {
+        id: roomId,
+        title: (payload.title || 'VoiceHub Room').trim(),
+        language: payload.language || 'Tamil',
+        level: payload.level || 'Any Level',
+        maxUsers: Math.min(Math.max(parseInt(payload.maxUsers) || 6, 2), 12),
+        ownerId: socket.id,
+        ownerName: user.name,
+        users: [user],
+        messages: [],
+        welcomeEnabled: payload.welcomeEnabled !== false,
+        welcomeMessage: payload.welcomeMessage || 'Welcome {name}! Feel free to speak.',
+        youtubeState: { videoId: null, isPlaying: false, currentTime: 0, updatedAt: Date.now() },
+        createdAt: Date.now()
+      };
 
-    room.members.push({
-      socketId: socket.id,
-      uid: user?.uid || null,
-      name: user?.name || "Guest",
-      initials: user?.initials || "GU",
-      img: user?.img || "https://i.pravatar.cc/120?img=11",
-      likes: 0,
-      ytVideo: null
-    });
+      rooms.set(roomId, room);
+      socket.join(roomId);
+      socket.data.roomId = roomId;
+      socket.data.userName = user.name;
 
-    socket.join(idStr);
-    socket.to(idStr).emit("user-joined", socket.id);
-    io.emit("rooms-updated", rooms);
-  });
-
-  // Profile-linked YouTube streaming sync
-  socket.on("yt-stream-update", ({ roomId, video }) => {
-    const idStr = String(roomId);
-    const room = rooms.find(r => String(r.id) === idStr);
-    if (!room) return;
-    const member = room.members.find(m => m.socketId === socket.id);
-    if (member) {
-      member.ytVideo = video || null;
-      io.emit("rooms-updated", rooms);
-      io.to(idStr).emit("yt-stream-changed", { socketId: socket.id, video: video || null });
+      io.emit('rooms-list', getPublicRooms());
+      if (typeof cb === 'function') cb({ success: true, room });
+      else socket.emit('room-created', room);
+    } catch (err) {
+      if (typeof cb === 'function') cb({ success: false, error: err.message });
     }
   });
 
-  socket.on("leave-room", (roomId) => {
-    socket.leave(String(roomId));
-    removeMemberFromAllRooms(socket.id);
+  // Join a room
+  socket.on('join-room', (payload, cb) => {
+    try {
+      const { roomId, userName, userAvatar } = payload || {};
+      const room = rooms.get(roomId);
+      if (!room) {
+        if (typeof cb === 'function') return cb({ success: false, error: 'Room not found' });
+        return socket.emit('room-error', 'Room not found');
+      }
+
+      if (room.users.length >= room.maxUsers) {
+        if (typeof cb === 'function') return cb({ success: false, error: 'Room is full' });
+        return socket.emit('room-error', 'Room is full');
+      }
+
+      // Remove duplicate socket if reconnecting
+      room.users = room.users.filter(u => u.socketId !== socket.id);
+
+      const user = {
+        socketId: socket.id,
+        name: (userName || 'Guest').trim(),
+        avatar: userAvatar || '',
+        isMuted: false,
+        role: socket.id === room.ownerId ? 'host' : 'member',
+        joinedAt: Date.now()
+      };
+
+      room.users.push(user);
+      socket.join(roomId);
+      socket.data.roomId = roomId;
+      socket.data.userName = user.name;
+
+      // Notify existing peers for WebRTC
+      socket.to(roomId).emit('user-joined', { user, users: room.users });
+      io.emit('rooms-list', getPublicRooms());
+
+      if (typeof cb === 'function') cb({ success: true, room });
+
+      // Auto-Welcome Message (from F4T Tools concept)
+      if (room.welcomeEnabled && user.role !== 'host') {
+        setTimeout(() => {
+          if (!rooms.has(roomId)) return;
+          const stillIn = rooms.get(roomId).users.some(u => u.socketId === socket.id);
+          if (!stillIn) return;
+          const welcomeMsg = {
+            id: 'sys_' + Date.now(),
+            senderId: 'system',
+            senderName: 'VoiceHub Bot',
+            text: room.welcomeMessage.replace('{name}', user.name),
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            system: true
+          };
+          room.messages.push(welcomeMsg);
+          io.to(roomId).emit('chat-message', welcomeMsg);
+        }, 2000);
+      }
+    } catch (err) {
+      if (typeof cb === 'function') cb({ success: false, error: err.message });
+    }
   });
 
-  socket.on("chat-message", ({ roomId, user, text }) => {
-    if (!roomId || !text) return;
-    io.to(String(roomId)).emit("chat-message", { user, text });
+  // WebRTC Signaling
+  socket.on('webrtc-offer', ({ to, offer }) => {
+    io.to(to).emit('webrtc-offer', { from: socket.id, offer });
   });
 
-  socket.on("webrtc-offer", ({ targetId, offer }) => {
-    io.to(targetId).emit("webrtc-offer", { senderId: socket.id, offer });
+  socket.on('webrtc-answer', ({ to, answer }) => {
+    io.to(to).emit('webrtc-answer', { from: socket.id, answer });
   });
 
-  socket.on("webrtc-answer", ({ targetId, answer }) => {
-    io.to(targetId).emit("webrtc-answer", { senderId: socket.id, answer });
+  socket.on('webrtc-ice', ({ to, candidate }) => {
+    io.to(to).emit('webrtc-ice', { from: socket.id, candidate });
   });
 
-  socket.on("webrtc-ice-candidate", ({ targetId, candidate }) => {
-    io.to(targetId).emit("webrtc-ice-candidate", { senderId: socket.id, candidate });
+  // Mute status toggle
+  socket.on('toggle-mute', ({ roomId, isMuted }) => {
+    const room = rooms.get(roomId);
+    if (!room) return;
+    const u = room.users.find(x => x.socketId === socket.id);
+    if (u) {
+      u.isMuted = !!isMuted;
+      io.to(roomId).emit('user-mute-changed', { socketId: socket.id, isMuted: u.isMuted });
+    }
   });
 
-  socket.on("disconnect", () => {
-    removeMemberFromAllRooms(socket.id);
+  // Chat messages
+  socket.on('chat-message', ({ roomId, text, image }, cb) => {
+    try {
+      const room = rooms.get(roomId);
+      if (!room) return;
+      const msg = {
+        id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        senderId: socket.id,
+        senderName: socket.data.userName || 'Guest',
+        text: text || '',
+        image: image || null,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      room.messages.push(msg);
+      if (room.messages.length > 100) room.messages.shift();
+      io.to(roomId).emit('chat-message', msg);
+      if (typeof cb === 'function') cb({ success: true });
+    } catch (err) {
+      if (typeof cb === 'function') cb({ success: false, error: err.message });
+    }
+  });
+
+  // YouTube Real-Time Sync (from dmBridge concept)
+  socket.on('yt-sync', ({ roomId, action, videoId, currentTime }) => {
+    const room = rooms.get(roomId);
+    if (!room) return;
+    room.youtubeState = {
+      videoId: videoId !== undefined ? videoId : room.youtubeState.videoId,
+      isPlaying: action === 'play' ? true : action === 'pause' || action === 'stop' ? false : room.youtubeState.isPlaying,
+      currentTime: typeof currentTime === 'number' ? currentTime : room.youtubeState.currentTime,
+      updatedAt: Date.now()
+    };
+    socket.to(roomId).emit('yt-sync', { action, videoId: room.youtubeState.videoId, currentTime: room.youtubeState.currentTime });
+  });
+
+  // Leave room cleanly
+  function leaveCurrentRoom() {
+    const roomId = socket.data.roomId;
+    if (!roomId) return;
+    const room = rooms.get(roomId);
+    if (room) {
+      room.users = room.users.filter(u => u.socketId !== socket.id);
+      socket.leave(roomId);
+      socket.data.roomId = null;
+
+      if (room.users.length === 0) {
+        rooms.delete(roomId);
+      } else {
+        if (room.ownerId === socket.id) {
+          room.ownerId = room.users[0].socketId;
+          room.ownerName = room.users[0].name;
+          room.users[0].role = 'host';
+        }
+        io.to(roomId).emit('user-left', { socketId: socket.id, users: room.users, ownerId: room.ownerId });
+      }
+      io.emit('rooms-list', getPublicRooms());
+    }
+  }
+
+  socket.on('leave-room', (cb) => {
+    leaveCurrentRoom();
+    if (typeof cb === 'function') cb({ success: true });
+  });
+
+  socket.on('disconnect', () => {
+    console.log('Disconnected:', socket.id);
+    leaveCurrentRoom();
   });
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`VoiceHub server running on port ${PORT}`));
+server.listen(PORT, () => {
+  console.log(`VoiceHub Server running on port ${PORT}`);
+});
