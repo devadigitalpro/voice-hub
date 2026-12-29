@@ -11,7 +11,6 @@ const io = new Server(server, {
   cors: { origin: "*" }
 });
 
-// Cache-Control middleware
 app.use((req, res, next) => {
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.setHeader("Pragma", "no-cache");
@@ -19,46 +18,34 @@ app.use((req, res, next) => {
   next();
 });
 
-// Health Check endpoint
 app.get("/health", (req, res) => {
   res.json({ status: "ok", time: Date.now() });
 });
 
-// Raw body for Razorpay Webhook signature verification
 app.use("/api/razorpay/webhook", express.raw({ type: "application/json" }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 // ============================================================================
-// >>> RAZORPAY BACKEND CONFIG (Set these in Render Environment Variables) <<<
-// RAZORPAY_KEY_ID     = process.env.RAZORPAY_KEY_ID
-// RAZORPAY_KEY_SECRET  = process.env.RAZORPAY_KEY_SECRET
-// RAZORPAY_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET
+// >>> RAZORPAY ENV CONFIG (Set in Render Environment Variables) <<<
 // ============================================================================
 const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID || "REPLACE_WITH_RAZORPAY_KEY_ID_IN_ENV";
 const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || "REPLACE_WITH_RAZORPAY_KEY_SECRET_IN_ENV";
 const RAZORPAY_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || "REPLACE_WITH_RAZORPAY_WEBHOOK_SECRET_IN_ENV";
 
 // ============================================================================
-// >>> PAYPAL BACKEND CONFIG (Set these in Render Environment Variables) <<<
-// PAYPAL_CLIENT_ID     = process.env.PAYPAL_CLIENT_ID
-// PAYPAL_CLIENT_SECRET  = process.env.PAYPAL_CLIENT_SECRET
+// >>> PAYPAL ENV CONFIG (Set in Render Environment Variables) <<<
 // ============================================================================
 const PAYPAL_CLIENT_ID = process.env.PAYPAL_CLIENT_ID || "REPLACE_WITH_PAYPAL_CLIENT_ID_IN_ENV";
-const PAYPAL_CLIENT_SECRET = process.env.PAYPAL_CLIENT_SECRET || "REPLACE_WITH_PAYPAL_CLIENT_SECRET_IN_ENV";
 
 function hasRealRazorpayKeys() {
-  return (
-    !RAZORPAY_KEY_ID.startsWith("REPLACE_") &&
-    !RAZORPAY_KEY_SECRET.startsWith("REPLACE_")
-  );
+  return !RAZORPAY_KEY_ID.startsWith("REPLACE_") && !RAZORPAY_KEY_SECRET.startsWith("REPLACE_");
 }
 
-// Create Razorpay Order (30-Day Supporter / Supporter Plus)
 app.post("/api/razorpay/create-order", async (req, res) => {
   try {
     const { plan = "supporter", uid = null, targetType = "self" } = req.body || {};
-    const amountInr = plan === "plus" ? 19900 : 9900; // paise: ₹199 or ₹99
+    const amountInr = plan === "plus" ? 19900 : 9900;
 
     if (!hasRealRazorpayKeys()) {
       return res.status(503).json({
@@ -67,77 +54,46 @@ app.post("/api/razorpay/create-order", async (req, res) => {
       });
     }
 
-    const receipt = `vh_${plan}_${Date.now()}`;
     const authHeader = "Basic " + Buffer.from(`${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`).toString("base64");
-
     const rpRes = await fetch("https://api.razorpay.com/v1/orders", {
       method: "POST",
-      headers: {
-        "Authorization": authHeader,
-        "Content-Type": "application/json"
-      },
+      headers: { "Authorization": authHeader, "Content-Type": "application/json" },
       body: JSON.stringify({
         amount: amountInr,
         currency: "INR",
-        receipt,
+        receipt: `vh_${plan}_${Date.now()}`,
         notes: { plan, uid: uid || "guest", targetType }
       })
     });
 
     const data = await rpRes.json();
-    if (!rpRes.ok) {
-      return res.status(rpRes.status).json({ error: data.error?.description || "Order creation failed" });
-    }
-
-    res.json({
-      configured: true,
-      keyId: RAZORPAY_KEY_ID,
-      order: data
-    });
+    if (!rpRes.ok) return res.status(rpRes.status).json({ error: data.error?.description || "Order creation failed" });
+    res.json({ configured: true, keyId: RAZORPAY_KEY_ID, order: data });
   } catch (err) {
     console.error("Razorpay order error:", err);
     res.status(500).json({ error: "Server error creating Razorpay order" });
   }
 });
 
-// Razorpay Webhook Verification
 app.post("/api/razorpay/webhook", (req, res) => {
   try {
     const signature = req.headers["x-razorpay-signature"];
     if (!signature || RAZORPAY_WEBHOOK_SECRET.startsWith("REPLACE_")) {
       return res.status(400).json({ error: "Missing webhook secret or signature" });
     }
-
     const rawBody = Buffer.isBuffer(req.body) ? req.body : Buffer.from(JSON.stringify(req.body || {}));
-    const expected = crypto
-      .createHmac("sha256", RAZORPAY_WEBHOOK_SECRET)
-      .update(rawBody)
-      .digest("hex");
-
+    const expected = crypto.createHmac("sha256", RAZORPAY_WEBHOOK_SECRET).update(rawBody).digest("hex");
     const sigBuf = Buffer.from(String(signature));
     const expBuf = Buffer.from(expected);
     if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
       return res.status(400).json({ error: "Invalid webhook signature" });
     }
-
-    const event = JSON.parse(rawBody.toString("utf8"));
-    if (event.event === "payment.captured" || event.event === "order.paid") {
-      const notes = event.payload?.payment?.entity?.notes || {};
-      console.log("Verified Razorpay payment:", {
-        paymentId: event.payload?.payment?.entity?.id,
-        uid: notes.uid,
-        plan: notes.plan
-      });
-    }
-
     res.json({ received: true });
   } catch (err) {
-    console.error("Webhook error:", err);
     res.status(500).json({ error: "Webhook processing failed" });
   }
 });
 
-// PayPal Config Check Endpoint (Safe public client ID only)
 app.get("/api/paypal/config", (req, res) => {
   res.json({
     configured: !PAYPAL_CLIENT_ID.startsWith("REPLACE_"),
@@ -145,7 +101,6 @@ app.get("/api/paypal/config", (req, res) => {
   });
 });
 
-// Anonymous YouTube Search API
 app.get("/api/yt-search", async (req, res) => {
   try {
     const q = (req.query.q || "").trim();
@@ -160,29 +115,23 @@ app.get("/api/yt-search", async (req, res) => {
     }));
     res.json(videos);
   } catch (err) {
-    console.error("YouTube search error:", err);
     res.status(500).json({ error: "Search failed" });
   }
 });
 
-// 3 Clean Permanent Live Rooms
 let rooms = [
-  {
-    id: 1, isPermanent: true, owner: "VoiceHub Admin", ownerUid: "admin",
-    ownerImg: "https://i.pravatar.cc/120?img=12", createdAt: Date.now(),
-    language: "Tamil", level: "Any Level", topic: "Live Tamil Voice Practice", maxUsers: 0, members: []
-  },
-  {
-    id: 2, isPermanent: true, owner: "VoiceHub Admin", ownerUid: "admin",
-    ownerImg: "https://i.pravatar.cc/120?img=11", createdAt: Date.now(),
-    language: "English", level: "Any Level", topic: "Live English Voice Practice", maxUsers: 0, members: []
-  },
-  {
-    id: 3, isPermanent: true, owner: "VoiceHub Admin", ownerUid: "admin",
-    ownerImg: "https://i.pravatar.cc/120?img=33", createdAt: Date.now(),
-    language: "Hindi", level: "Any Level", topic: "Live Hindi Voice Practice", maxUsers: 0, members: []
-  }
+  { id: 1, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "https://i.pravatar.cc/120?img=12", createdAt: Date.now(), language: "Tamil", level: "Any Level", topic: "Live Tamil Voice Practice", maxUsers: 0, members: [], kickedUids: [], roles: {} },
+  { id: 2, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "https://i.pravatar.cc/120?img=11", createdAt: Date.now(), language: "English", level: "Any Level", topic: "Live English Voice Practice", maxUsers: 0, members: [], kickedUids: [], roles: {} },
+  { id: 3, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "https://i.pravatar.cc/120?img=33", createdAt: Date.now(), language: "Hindi", level: "Any Level", topic: "Live Hindi Voice Practice", maxUsers: 0, members: [], kickedUids: [], roles: {} }
 ];
+
+function canModerate(room, socketId) {
+  const actor = room.members.find(m => m.socketId === socketId);
+  if (!actor) return false;
+  if (actor.uid && actor.uid === room.ownerUid) return true;
+  const role = actor.uid ? room.roles?.[actor.uid] : null;
+  return role === "Owner" || role === "Co-Owner";
+}
 
 function removeMemberFromAllRooms(socketId) {
   let changed = false;
@@ -205,6 +154,7 @@ io.on("connection", (socket) => {
     rooms.unshift({
       id: newRoom.id || Date.now(),
       isPermanent: false,
+      locked: Boolean(newRoom.locked),
       owner: newRoom.owner || "Guest",
       ownerUid: newRoom.ownerUid || null,
       ownerImg: newRoom.ownerImg || "https://i.pravatar.cc/120?img=11",
@@ -213,8 +163,22 @@ io.on("connection", (socket) => {
       level: newRoom.level || "Any Level",
       topic: newRoom.topic,
       maxUsers: Number(newRoom.maxUsers) || 0,
-      members: []
+      members: [],
+      kickedUids: [],
+      roles: {}
     });
+    io.emit("rooms-updated", rooms);
+  });
+
+  socket.on("update-room", (updated) => {
+    const room = rooms.find(r => String(r.id) === String(updated?.id));
+    if (!room) return;
+    if (room.ownerUid && updated.actorUid !== room.ownerUid) return;
+    room.topic = updated.topic || room.topic;
+    room.language = updated.language || room.language;
+    room.level = updated.level || room.level;
+    room.maxUsers = Number(updated.maxUsers ?? room.maxUsers);
+    room.locked = Boolean(updated.locked);
     io.emit("rooms-updated", rooms);
   });
 
@@ -222,6 +186,19 @@ io.on("connection", (socket) => {
     const idStr = String(roomId);
     const room = rooms.find(r => String(r.id) === idStr);
     if (!room) return;
+    if (room.locked && user?.uid !== room.ownerUid) {
+      socket.emit("room-join-denied", { roomId: idStr, reason: "Room is locked." });
+      return;
+    }
+    if (user?.uid && room.kickedUids?.includes(user.uid)) {
+      socket.emit("room-join-denied", { roomId: idStr, reason: "You were removed from this room." });
+      return;
+    }
+    if (room.maxUsers > 0 && room.members.length >= room.maxUsers) {
+      socket.emit("room-join-denied", { roomId: idStr, reason: "Group is full." });
+      return;
+    }
+
     removeMemberFromAllRooms(socket.id);
     room.members.push({
       socketId: socket.id,
@@ -237,21 +214,38 @@ io.on("connection", (socket) => {
     io.emit("rooms-updated", rooms);
   });
 
+  socket.on("moderate-room", ({ roomId, action, targetUid, targetSocketId, role }) => {
+    const room = rooms.find(r => String(r.id) === String(roomId));
+    if (!room || !canModerate(room, socket.id)) return;
+
+    if (action === "role" && targetUid && ["Owner", "Co-Owner", "Guest"].includes(role)) {
+      room.roles = room.roles || {};
+      room.roles[targetUid] = role;
+      io.to(String(room.id)).emit("room-moderated", { action: "role", targetUid, role });
+    } else if (action === "kick") {
+      const target = room.members.find(m => (targetSocketId && m.socketId === targetSocketId) || (targetUid && m.uid === targetUid));
+      if (target) {
+        if (target.uid) room.kickedUids = Array.from(new Set([...(room.kickedUids || []), target.uid]));
+        room.members = room.members.filter(m => m.socketId !== target.socketId);
+        io.to(target.socketId).emit("kicked-from-room", { roomId: String(room.id) });
+        io.to(String(room.id)).emit("user-left", target.socketId);
+      }
+    }
+    io.emit("rooms-updated", rooms);
+  });
+
   socket.on("yt-stream-update", ({ roomId, video }) => {
-    const idStr = String(roomId);
-    const room = rooms.find(r => String(r.id) === idStr);
+    const room = rooms.find(r => String(r.id) === String(roomId));
     if (!room) return;
     const member = room.members.find(m => m.socketId === socket.id);
     if (member) {
       member.ytVideo = video || null;
       io.emit("rooms-updated", rooms);
-      io.to(idStr).emit("yt-stream-changed", { socketId: socket.id, video: video || null });
     }
   });
 
   socket.on("yt-sync", ({ roomId, action, videoId, currentTime }) => {
-    if (!roomId) return;
-    socket.to(String(roomId)).emit("yt-sync", { action, videoId, currentTime });
+    if (roomId) socket.to(String(roomId)).emit("yt-sync", { action, videoId, currentTime });
   });
 
   socket.on("leave-room", (roomId) => {
@@ -260,25 +254,13 @@ io.on("connection", (socket) => {
   });
 
   socket.on("chat-message", ({ roomId, user, text }) => {
-    if (!roomId || !text) return;
-    io.to(String(roomId)).emit("chat-message", { user, text });
+    if (roomId && text) io.to(String(roomId)).emit("chat-message", { user, text });
   });
 
-  socket.on("webrtc-offer", ({ targetId, offer }) => {
-    io.to(targetId).emit("webrtc-offer", { senderId: socket.id, offer });
-  });
-
-  socket.on("webrtc-answer", ({ targetId, answer }) => {
-    io.to(targetId).emit("webrtc-answer", { senderId: socket.id, answer });
-  });
-
-  socket.on("webrtc-ice-candidate", ({ targetId, candidate }) => {
-    io.to(targetId).emit("webrtc-ice-candidate", { senderId: socket.id, candidate });
-  });
-
-  socket.on("disconnect", () => {
-    removeMemberFromAllRooms(socket.id);
-  });
+  socket.on("webrtc-offer", ({ targetId, offer }) => io.to(targetId).emit("webrtc-offer", { senderId: socket.id, offer }));
+  socket.on("webrtc-answer", ({ targetId, answer }) => io.to(targetId).emit("webrtc-answer", { senderId: socket.id, answer }));
+  socket.on("webrtc-ice-candidate", ({ targetId, candidate }) => io.to(targetId).emit("webrtc-ice-candidate", { senderId: socket.id, candidate }));
+  socket.on("disconnect", () => removeMemberFromAllRooms(socket.id));
 });
 
 const PORT = process.env.PORT || 3000;
