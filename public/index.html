@@ -7,8 +7,6 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="liquid-bg"></div>
-
   <header class="navbar glass-surface">
     <div class="brand" onclick="minimizeToLobby()">
       <svg viewBox="0 0 32 32" width="28" height="28">
@@ -67,7 +65,18 @@
     </div>
 
     <div class="search-row">
-      <button type="button" id="settingsBtn" class="btn-settings glass-surface">⚙</button>
+      <button type="button" id="settingsBtn" class="btn-settings glass-surface" title="Search Scope">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+
+      <!-- Small Search Scope Popover (No Full-Screen Blur) -->
+      <div id="searchScopePopover" class="search-popover">
+        <div class="sp-title">Search Filter</div>
+        <label class="sp-opt"><input type="radio" name="searchScope" value="all" checked /> Topic + Users</label>
+        <label class="sp-opt"><input type="radio" name="searchScope" value="group" /> Group Topic Only</label>
+        <label class="sp-opt"><input type="radio" name="searchScope" value="users" /> Users Only</label>
+      </div>
+
       <div class="search-box glass-surface">
         <div id="searchChips" class="search-chips"></div>
         <input type="text" id="searchInput" placeholder="Search by Topic, Language, Level & User..." />
@@ -80,7 +89,7 @@
       </div>
     </div>
 
-    <div class="lang-bar-wrapper">
+    <div class="lang-bar-wrapper" id="langBarWrapper">
       <button type="button" id="expandLangsBtn" class="tab">▾ Expand</button>
       <div class="filter-tabs collapsed" id="filterTabs"></div>
     </div>
@@ -91,9 +100,8 @@
   <section class="room-fullscreen" id="roomView" style="display:none;">
     <div class="room-main-area">
       <div class="floating-controls glass-surface">
-        <!-- Mic starts OFF (muted-black) by default -->
         <button type="button" class="ctrl-icon-btn muted-black" id="micBtn" title="Mic OFF (Click to Unmute)" onclick="toggleMic()">
-          <svg id="micIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
         </button>
         <button type="button" class="ctrl-icon-btn" id="camBtn" title="Camera" onclick="promptMediaPermission('camera')">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
@@ -124,11 +132,21 @@
 
     <aside class="room-sidebar glass-surface">
       <div class="sidebar-top-tabs">
-        <button type="button" class="st-btn active" id="rtChatTab" onclick="switchRoomSidebar('chat')">Chat</button>
-        <button type="button" class="st-btn" id="rtFriendsTab" onclick="switchRoomSidebar('friends')">Friends</button>
-        <button type="button" class="st-btn" id="rtAppsTab" onclick="switchRoomSidebar('apps')">Apps</button>
-        <button type="button" class="st-btn" onclick="openActiveRoomPopover(event)">Info</button>
-        <button type="button" class="st-btn" onclick="minimizeToLobby()">Min</button>
+        <button type="button" class="st-btn active" id="rtChatTab" title="Chat" onclick="switchRoomSidebar('chat')">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </button>
+        <button type="button" class="st-btn" id="rtFriendsTab" title="Friends DM" onclick="switchRoomSidebar('friends')">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </button>
+        <button type="button" class="st-btn" id="rtAppsTab" title="Apps & Tools" onclick="switchRoomSidebar('apps')">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </button>
+        <button type="button" class="st-btn" title="Room Info" onclick="openActiveRoomPopover(event)">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button type="button" class="st-btn" title="Minimize" onclick="minimizeToLobby()">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
       </div>
 
       <div class="sidebar-room-info">
@@ -149,8 +167,17 @@
         </form>
       </div>
 
-      <div id="roomFriendsPane" style="display:none;flex-direction:column;flex:1;overflow-y:auto;padding:12px;">
-        <div id="roomFriendsList" class="social-list"></div>
+      <div id="roomFriendsPane" style="display:none;flex-direction:column;flex:1;overflow:hidden;padding:10px;">
+        <div id="roomFriendsList" class="social-list" style="max-height:150px;"></div>
+        <div id="roomDmBanner" class="dm-banner" style="display:none;margin-top:6px;">
+          <span id="roomDmPeerName">Friend Chat</span>
+          <button type="button" onclick="clearRoomDm()">Room</button>
+        </div>
+        <div id="roomDmMessages" class="social-chat-messages"></div>
+        <form id="roomDmForm" class="social-chat-form" style="display:none;">
+          <input type="text" id="roomDmInput" placeholder="Message friend..." required />
+          <button type="submit" class="btn-send">Send</button>
+        </form>
       </div>
 
       <div id="roomAppsPane" style="display:none;flex-direction:column;flex:1;overflow:hidden;padding:12px;">
@@ -158,13 +185,7 @@
           <div class="drawer-section-title">Apps</div>
           <div class="apps-grid">
             <button type="button" class="app-tile" onclick="openYoutubeSearch()"><div class="app-icon yt-icon">▶</div><span>YouTube</span></button>
-            <button type="button" class="app-tile" onclick="openRoomAppPanel('spotify')"><div class="app-icon sp-icon">♪</div><span>Spotify</span></button>
             <button type="button" class="app-tile" onclick="promptMediaPermission('screen')"><div class="app-icon sc-icon">❐</div><span>Screen Share</span></button>
-            <button type="button" class="app-tile" onclick="openRoomAppPanel('whiteboard')"><div class="app-icon wb-icon">✎</div><span>Whiteboard</span></button>
-            <button type="button" class="app-tile" onclick="openRoomAppPanel('document')"><div class="app-icon doc-icon">A</div><span>Document</span></button>
-            <button type="button" class="app-tile" onclick="openRoomAppPanel('streaming')"><div class="app-icon st-icon">◉</div><span>Streaming</span></button>
-            <button type="button" class="app-tile" onclick="openRoomAppPanel('games')"><div class="app-icon gm-icon">◈</div><span>Video Game</span></button>
-            <button type="button" class="app-tile" onclick="openRoomAppPanel('watchparty')"><div class="app-icon wp-icon">▶</div><span>Watch Party</span></button>
           </div>
           <div class="drawer-section-title">Tools</div>
           <div class="apps-grid">
@@ -264,10 +285,8 @@
       <form id="createRoomForm">
         <label>Topic</label><input type="text" id="roomTopic" required />
         <label>Language</label><select id="roomLang"></select>
-        <label>Level</label>
-        <select id="roomLevel"><option>Any Level</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select>
-        <label>Max Users</label>
-        <select id="roomMax"><option value="0">Unlimited</option><option value="2">2</option><option value="4">4</option><option value="6">6</option><option value="10">10</option><option value="15">15</option></select>
+        <label>Level</label><select id="roomLevel"><option>Any Level</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select>
+        <label>Max Users</label><select id="roomMax"><option value="0">Unlimited</option><option value="2">2</option><option value="4">4</option><option value="6">6</option><option value="10">10</option><option value="15">15</option></select>
         <div class="modal-actions">
           <button type="button" id="closeModalBtn" class="btn-glass">Cancel</button>
           <button type="submit" class="btn-primary" id="saveRoomBtn">Create Room</button>
@@ -279,8 +298,7 @@
   <div class="modal-overlay" id="settingsModal">
     <div class="modal glass-panel paper-modal">
       <h2>Settings</h2>
-      <label>Show Full Rooms</label>
-      <select id="showFullToggle"><option value="yes">Yes</option><option value="no">No</option></select>
+      <label>Show Full Rooms</label><select id="showFullToggle"><option value="yes">Yes</option><option value="no">No</option></select>
       <div class="modal-actions"><button type="button" class="btn-primary" onclick="closeSettings()">Done</button></div>
     </div>
   </div>
