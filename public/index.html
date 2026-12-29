@@ -18,7 +18,7 @@
     </div>
 
     <div class="nav-right">
-      <span id="conn-status" style="font-size:12px;font-weight:600;color:#f59e0b;">Connecting...</span>
+      <span id="conn-status" class="conn-pill" title="Connection status"><span class="conn-dot"></span><span id="connStatusText">Connecting…</span></span>
       <button type="button" id="loginBtn" class="btn-primary" style="padding:8px 14px;font-size:13px;">Sign in with Google</button>
       <div id="userPill" class="user-pill" style="display:none;">
         <img id="userAvatarImg" src="" alt="User" class="user-avatar-img" />
@@ -75,7 +75,8 @@
 
       <div class="search-box glass-surface">
         <div id="searchChips" class="search-chips"></div>
-        <input type="text" id="searchInput" placeholder="Search by Topic, Language, Level & User..." />
+        <input type="text" id="searchInput" placeholder="Search by Topic, Language, Level or User" aria-label="Search rooms" autocomplete="off" />
+        <button type="button" id="searchClearBtn" class="search-clear" title="Clear search" style="display:none;">✕</button>
         <button type="button" id="searchBtn" class="btn-search" title="Search">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </button>
@@ -89,12 +90,14 @@
     </div>
 
     <div class="lang-bar-wrapper collapsed-mode" id="langBarWrapper">
-      <button type="button" id="expandLangsBtn" class="tab expand-toggle-btn">
+      <button type="button" id="expandLangsBtn" class="tab expand-toggle-btn" aria-expanded="false" aria-controls="filterTabs">
         <span id="expandChevron" class="expand-chevron">▾</span>
         <span id="expandLabel">Expand</span>
       </button>
       <div class="filter-tabs collapsed" id="filterTabs"></div>
     </div>
+
+    <div class="search-result-info" id="searchResultInfo" style="display:none;"></div>
 
     <section class="rooms-grid cols-3" id="roomsContainer"></section>
   </main>
@@ -236,16 +239,23 @@
       <button type="button" id="closeSocialBtn" class="btn-close-sm">✕</button>
     </div>
     <div id="socialPeopleView" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
-      <div class="social-filter-row">
-        <label class="sf-opt"><input type="radio" name="socialFilter" value="all" checked /><span>👥 All</span></label>
-        <label class="sf-opt"><input type="radio" name="socialFilter" value="friends" /><span>♥ Friends</span></label>
-        <label class="sf-opt"><input type="radio" name="socialFilter" value="following" /><span>♡ Following</span></label>
+      <div id="socialSignedOut" class="social-signedout" style="display:none;">
+        <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="#7dd3fc" stroke-width="1.6"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <p>Sign in to follow friends, see who is online,<br />and join their rooms.</p>
+        <button type="button" id="socialSignInBtn" class="btn-primary">Sign in with Google</button>
       </div>
-      <div class="social-search-row">
-        <input type="text" id="socialSearchInput" placeholder="Search by Name" />
-        <button type="button" class="btn-followers-pill" onclick="toggleFollowersMode()">👥 Followers</button>
+      <div id="socialSignedIn" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+        <div class="social-filter-row">
+          <label class="sf-opt"><input type="radio" name="socialFilter" value="all" checked /><span>👥 All</span></label>
+          <label class="sf-opt"><input type="radio" name="socialFilter" value="friends" /><span>♥ Friends</span></label>
+          <label class="sf-opt"><input type="radio" name="socialFilter" value="following" /><span>♡ Following</span></label>
+        </div>
+        <div class="social-search-row">
+          <input type="text" id="socialSearchInput" placeholder="Search by Name" />
+          <button type="button" class="btn-followers-pill" onclick="toggleFollowersMode()">👥 Followers</button>
+        </div>
+        <div id="socialListContainer" class="social-list"></div>
       </div>
-      <div id="socialListContainer" class="social-list"></div>
     </div>
     <div id="socialChatView" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
       <div id="socialDmAvatarStrip" class="social-dm-strip" style="display:none;"></div>
