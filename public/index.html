@@ -21,10 +21,17 @@
 
   <header class="navbar glass-surface">
     <div class="brand" onclick="minimizeToLobby()">
-      <svg viewBox="0 0 32 32" width="28" height="28">
-        <defs><linearGradient id="vhD" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0a84ff"/></linearGradient></defs>
-        <rect x="2" y="2" width="28" height="28" rx="9" fill="url(#vhD)"/>
-        <path d="M10 8h5.5a6.5 6.5 0 0 1 0 16H10V8zm4 4v8h1.5a2.5 2.5 0 0 0 0-8H14z" fill="#070d18"/>
+      <svg viewBox="0 0 36 36" width="30" height="30" aria-label="VoiceHub Logo">
+        <defs>
+          <linearGradient id="vhBrandGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#0a84ff"/>
+          </linearGradient>
+        </defs>
+        <path d="M18 3C9.7 3 3 9.2 3 16.9c0 3.7 1.6 7.1 4.2 9.5-.4 2.2-1.4 4.1-2.5 5.4-.3.4 0 1 .5.9 2.7-.4 5.2-1.5 7.1-2.7 1.8.5 3.7.8 5.7.8 8.3 0 15-6.2 15-13.9C33 9.2 26.3 3 18 3z" fill="url(#vhBrandGrad)"/>
+        <rect x="11.5" y="13.5" width="3" height="7" rx="1.5" fill="#070d18"/>
+        <rect x="16.5" y="10" width="3" height="14" rx="1.5" fill="#070d18"/>
+        <rect x="21.5" y="13.5" width="3" height="7" rx="1.5" fill="#070d18"/>
       </svg>
       <span class="brand-name">VoiceHub</span>
     </div>
@@ -75,27 +82,30 @@
 
   <main class="container" id="lobbyView">
     <h1 class="main-title">Language Practice Community</h1>
+
+    <!-- Mobile 3-row layout / Desktop single row -->
     <div class="top-actions">
-      <button type="button" id="openModalBtn" class="btn-primary">+ Create a new group</button>
-      <button type="button" id="premiumBtn" class="btn-premium">Support Us / Premium</button>
-      <button type="button" class="btn-app-outline" onclick="openDocModal('app')">VoiceHub App</button>
-      <button type="button" class="btn-glass" onclick="openDocModal('privacy')">Privacy Policy</button>
-      <button type="button" class="btn-glass" onclick="openDocModal('contact')">Contact Us</button>
-      <button type="button" class="btn-glass" onclick="openDocModal('about')">About Us</button>
-      <button type="button" class="btn-glass" onclick="openDocModal('community')">Community</button>
+      <button type="button" id="openModalBtn" class="btn-primary ta-main">+ Create a new group</button>
+      <button type="button" id="premiumBtn" class="btn-premium ta-main">Support Us / Premium</button>
+      <button type="button" class="btn-app-outline ta-mid" onclick="openDocModal('app')">VoiceHub App</button>
+      <button type="button" class="btn-glass ta-mid" onclick="openDocModal('privacy')">Privacy Policy</button>
+      <button type="button" class="btn-glass ta-mid" onclick="openDocModal('contact')">Contact Us</button>
+      <button type="button" class="btn-glass ta-bot" onclick="openDocModal('about')">About Us</button>
+      <button type="button" class="btn-glass ta-bot" onclick="openDocModal('community')">Community</button>
     </div>
 
-    <!-- Search Row: Settings -> Search Box -> 3x/2x/1x (locked order on all devices) -->
     <div class="search-row">
-      <button type="button" id="settingsBtn" class="btn-settings glass-surface" title="Search Filter">⚙</button>
+      <button type="button" id="settingsBtn" class="btn-settings glass-surface" title="Search Filter">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
       <div id="searchScopePopover" class="search-popover">
-        <div class="sp-title">Search Filter <span style="font-weight:400;opacity:.75;">(Multi-select)</span></div>
+        <div class="sp-title">Search Filter</div>
         <div class="sp-grid">
-          <button type="button" class="sp-pill active" data-scope="language">Language</button>
-          <button type="button" class="sp-pill active" data-scope="level">Level</button>
-          <button type="button" class="sp-pill active" data-scope="topic">Topic</button>
-          <button type="button" class="sp-pill active" data-scope="users">User</button>
-          <button type="button" class="sp-pill sp-full active" data-scope="group">Group Info</button>
+          <button type="button" class="sp-pill" data-scope="language">Language</button>
+          <button type="button" class="sp-pill" data-scope="level">Level</button>
+          <button type="button" class="sp-pill" data-scope="topic">Topic</button>
+          <button type="button" class="sp-pill" data-scope="users">User</button>
+          <button type="button" class="sp-pill sp-full" data-scope="group">Group Info</button>
         </div>
         <button type="button" id="spAllBtn" class="sp-all-btn active">Search All</button>
       </div>
@@ -103,7 +113,6 @@
       <div class="search-box glass-surface">
         <div id="searchChips" class="search-chips"></div>
         <input type="text" id="searchInput" placeholder="Search Topic, Language, Level or User" aria-label="Search rooms" autocomplete="off" />
-        <button type="button" id="searchClearBtn" class="search-clear" title="Clear search" style="display:none;">✕</button>
         <button type="button" id="searchBtn" class="btn-search" title="Search">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </button>
@@ -251,7 +260,7 @@
     </aside>
   </section>
 
-  <!-- Restored Scroll To Top / Bottom FAB + Social FAB -->
+  <!-- Scroll To Top / Bottom FAB + Social FAB -->
   <div class="floating-fab-group" id="lobbyFabs">
     <div class="fab-wrap">
       <span class="fab-tooltip" id="scrollTooltip">Scroll To Bottom</span>
@@ -288,17 +297,6 @@
       <div class="ucb-actions">
         <button type="button" id="unfollowConfirmYes" class="btn-ucb-yes">Unfollow</button>
         <button type="button" id="unfollowConfirmNo" class="btn-ucb-no">Cancel</button>
-      </div>
-    </div>
-
-    <div id="friendRoomPreviewBar" class="room-preview-bar" style="display:none;">
-      <div class="rpb-info">
-        <strong id="rpbTitle">Room Topic</strong>
-        <span id="rpbMeta">Language • 0 users</span>
-      </div>
-      <div class="ucb-actions">
-        <button type="button" id="rpbJoinBtn" class="btn-rpb-join">Join</button>
-        <button type="button" id="rpbCloseBtn" class="btn-ucb-no">✕</button>
       </div>
     </div>
 
@@ -340,6 +338,25 @@
     </div>
   </aside>
 
+  <!-- Centered Friend Room Preview Modal -->
+  <div class="modal-overlay" id="roomPreviewModal">
+    <div class="modal glass-panel paper-modal preview-room-modal">
+      <div class="prm-head">
+        <div class="prm-title-wrap">
+          <span id="prmLogo"></span>
+          <div>
+            <strong id="prmLang">Language</strong>
+            <span id="prmLevel" class="card-level">Any Level</span>
+          </div>
+        </div>
+        <button type="button" class="btn-close-sm" onclick="closeRoomPreviewModal()">✕</button>
+      </div>
+      <div id="prmTopic" class="prm-topic">Room Topic</div>
+      <div id="prmMembers" class="prm-members"></div>
+      <button type="button" id="prmJoinBtn" class="btn-primary" style="width:100%;margin-top:12px;">Join and talk now</button>
+    </div>
+  </div>
+
   <div id="roomInfoPopover" class="room-info-popover"></div>
   <div id="userProfilePopover" class="user-profile-popover"></div>
 
@@ -351,7 +368,8 @@
     <div class="modal glass-panel paper-modal create-modal-compact">
       <div class="cm-head">
         <h2 id="createModalTitle">Create Group</h2>
-        <div class="cm-mic-mini">
+        <div class="cm-mic-mini" title="Microphone Access">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" class="cm-mic-icon"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3z"/><path d="M19 11a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V20H8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-2.08A7 7 0 0 0 19 11z"/></svg>
           <button type="button" class="mic-perm-btn active" data-mic-perm="all">All</button>
           <button type="button" class="mic-perm-btn" data-mic-perm="roles">Roles</button>
           <button type="button" class="mic-perm-btn" data-mic-perm="owner">Muted</button>
@@ -394,7 +412,6 @@
           </div>
         </div>
 
-        <!-- Bottom Action Bar: Lock icon left of Cancel -->
         <div class="cm-bottom-bar">
           <button type="button" id="roomLockToggleBtn" class="mini-lock-btn unlocked" title="Private Group Lock" aria-pressed="false">
             <span id="lockIconSpan" class="lock-big-icon">🔓</span>
@@ -429,20 +446,20 @@
     </div>
   </div>
 
-  <!-- 4-Step Self-Ban Request Modal -->
+  <!-- Clean Self-Ban Request Modal (OTP kept local/demo for later) -->
   <div class="modal-overlay" id="selfBanModal">
     <div class="modal glass-panel paper-modal selfban-modal">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
         <h2 style="font-size:18px;">Self-Ban Request</h2>
         <button type="button" class="btn-close-sm" onclick="closeSelfBanModal()">✕</button>
       </div>
       <div class="sb-step">
         <div class="sb-num">1</div>
         <div class="sb-body">
-          <strong>Confirm that you understand the following</strong>
+          <strong>Confirm that you understand</strong>
           <div class="sb-warn-box">
-            1. Your account cannot be unbanned until the self-ban duration ends.<br />
-            2. No one, including administrators, can unban your account early.
+            • Your account cannot be unbanned until the chosen duration ends.<br />
+            • No one, including admins, can unban your account early.
           </div>
           <label class="sb-agree-row"><input type="checkbox" id="sbAgreeCheck" /><span>I have read and agree</span></label>
         </div>
@@ -450,7 +467,7 @@
       <div class="sb-step">
         <div class="sb-num">2</div>
         <div class="sb-body">
-          <strong>Choose how long you want to self-ban your account</strong>
+          <strong>Choose duration</strong>
           <div class="sb-days-row">
             <label><input type="radio" name="sbDays" value="1" /> 1 day</label>
             <label><input type="radio" name="sbDays" value="2" /> 2 days</label>
@@ -462,19 +479,15 @@
           </div>
         </div>
       </div>
-      <div class="sb-step">
+      <div class="sb-step" style="margin-bottom:0;">
         <div class="sb-num">3</div>
         <div class="sb-body">
-          <strong>Send a confirmation code to your email address</strong>
-          <button type="button" id="sbSendCodeBtn" class="sb-send-btn">Click here to send the code</button>
+          <strong>Verification code (email setup later)</strong>
+          <div style="display:flex;gap:6px;">
+            <button type="button" id="sbSendCodeBtn" class="sb-send-btn" style="flex:1;">Generate code</button>
+            <input type="text" id="sbCodeInput" placeholder="6-digit code" maxlength="6" style="width:120px;" />
+          </div>
           <div id="sbCodeStatus" class="sb-status"></div>
-        </div>
-      </div>
-      <div class="sb-step" style="margin-bottom:0;">
-        <div class="sb-num">4</div>
-        <div class="sb-body">
-          <strong>Enter confirmation code</strong>
-          <input type="text" id="sbCodeInput" placeholder="Enter confirmation code" maxlength="6" />
         </div>
       </div>
       <div class="modal-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
