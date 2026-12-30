@@ -189,16 +189,19 @@
         </button>
       </div>
 
-      <div class="sidebar-room-info" id="roomInfoBox">
-        <div class="info-label">Room Info <span id="myRoleBadge" class="role-pill">Guest</span></div>
-        <h3 id="activeRoomTitle">Room Topic</h3>
-        <span id="activeRoomMeta">Language • Level</span>
+      <div class="sidebar-room-info compact-room-info" id="roomInfoBox">
+        <span class="mini-room-dot"></span>
+        <div class="mini-room-text">
+          <strong id="activeRoomTitle">Room Topic</strong>
+          <span id="activeRoomMeta">Language • Level</span>
+        </div>
+        <span id="myRoleBadge" class="role-pill">Guest</span>
       </div>
 
       <div id="roomChatPane" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
         <div id="pmBar" class="pm-bar" style="display:none;">
           <img id="pmBarAvatar" alt="" />
-          <div class="pm-bar-text"><span>Send private message to:</span><strong id="pmBarName">@Friend</strong></div>
+          <div class="pm-bar-text"><span>Private message to:</span><strong id="pmBarName">@Friend</strong></div>
           <button type="button" class="pm-bar-menu" id="pmBarMenuBtn" title="Actions">⚙</button>
           <button type="button" id="pmBarCloseBtn" title="Close private chat">✕</button>
         </div>
@@ -222,13 +225,8 @@
 
       <div id="roomFriendsPane" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
         <div class="rs-subtabs">
-          <button type="button" class="rs-subtab active" data-room-social-tab="people" title="People">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          </button>
-          <button type="button" class="rs-subtab" data-room-social-tab="chats" title="Chats">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            <span class="tab-badge" id="pmUnreadBadge" style="display:none;">0</span>
-          </button>
+          <button type="button" class="rs-subtab active" data-room-social-tab="people" title="People">People</button>
+          <button type="button" class="rs-subtab" data-room-social-tab="chats" title="Chats">Chats <span class="tab-badge" id="pmUnreadBadge" style="display:none;">0</span></button>
         </div>
         <div id="roomSocialPeople">
           <div class="social-filter-row">
@@ -236,9 +234,7 @@
             <label class="sf-opt"><input type="radio" name="roomSocialFilter" value="friends" /><span>Friends</span></label>
             <label class="sf-opt"><input type="radio" name="roomSocialFilter" value="following" /><span>Following</span></label>
           </div>
-          <div class="social-search-row">
-            <input type="text" id="roomSocialSearch" placeholder="Search by Name" />
-          </div>
+          <div class="social-search-row"><input type="text" id="roomSocialSearch" placeholder="Search by Name" /></div>
           <div id="roomSocialList" class="social-list thin-scroll"></div>
         </div>
         <div id="roomSocialChats" class="social-list thin-scroll" style="display:none;"></div>
@@ -287,7 +283,6 @@
             <button type="button" id="rsSwitchAccountBtn" class="rs-outline-btn">Switch Account</button>
             <button type="button" id="rsSupporterBtn" class="rs-outline-btn">Supporter Settings</button>
           </div>
-          <div class="rs-section-title">General Settings</div>
           <div class="rs-tabs">
             <button type="button" class="rs-tab active" data-rs-tab="group">Group</button>
             <button type="button" class="rs-tab" data-rs-tab="room">Room</button>
@@ -299,56 +294,33 @@
             <div class="rs-row"><span>Capacity</span><strong id="rsRoomCap">—</strong></div>
             <div class="rs-row"><span>Members</span><strong id="rsRoomMembers">0</strong></div>
             <div id="rsOwnerControls">
-              <div class="rs-section-title small">Owner Controls</div>
               <label class="rs-label">Microphone Access</label>
-              <select id="rsMicPerm" class="rs-select">
-                <option value="all">All members</option>
-                <option value="roles">Owner / Co-Owner only</option>
-                <option value="owner">Owner only (Mute all)</option>
-              </select>
+              <select id="rsMicPerm" class="rs-select"><option value="all">All members</option><option value="roles">Owner / Co-Owner only</option><option value="owner">Owner only (Mute all)</option></select>
               <label class="rs-label">Camera Access</label>
-              <select id="rsCamPerm" class="rs-select">
-                <option value="all">All members</option>
-                <option value="roles">Owner / Co-Owner only</option>
-                <option value="owner">Owner only</option>
-              </select>
+              <select id="rsCamPerm" class="rs-select"><option value="all">All members</option><option value="roles">Owner / Co-Owner only</option><option value="owner">Owner only</option></select>
               <button type="button" class="btn-primary rs-wide-btn" onclick="saveRoomPermissions()">Apply Permissions</button>
               <button type="button" class="btn-glass rs-wide-btn" onclick="if(currentRoomId) openEditGroupModal(currentRoomId)">Edit Title / Limit / Lock</button>
-              <div class="rs-section-title small">Participants</div>
               <button type="button" class="btn-glass rs-wide-btn" onclick="openModerationTab('mod')">Mod List</button>
               <button type="button" class="btn-glass rs-wide-btn" onclick="openModerationTab('kick')">Kick List</button>
             </div>
           </div>
           <div class="rs-tab-body" id="rsRoomTab" style="display:none;">
-            <div class="rs-section-title small">Chat-box Settings</div>
             <div class="rs-toggle-row"><span>Joining message</span><label class="tgl"><input type="checkbox" id="setJoinMsg" checked /><span class="tgl-slider"></span></label></div>
             <div class="rs-toggle-row"><span>Leaving message</span><label class="tgl"><input type="checkbox" id="setLeaveMsg" checked /><span class="tgl-slider"></span></label></div>
             <div class="rs-toggle-row"><span>System message</span><label class="tgl"><input type="checkbox" id="setSystemMsg" checked /><span class="tgl-slider"></span></label></div>
-            <div class="rs-section-title small">Sound Settings</div>
-            <div class="rs-toggle-row"><span>My Voice <small>(hear myself)</small></span><label class="tgl"><input type="checkbox" id="setMyVoice" /><span class="tgl-slider"></span></label></div>
+            <div class="rs-toggle-row"><span>My Voice</span><label class="tgl"><input type="checkbox" id="setMyVoice" /><span class="tgl-slider"></span></label></div>
             <div class="rs-toggle-row"><span>Participant's Voice</span><label class="tgl"><input type="checkbox" id="setPartVoice" checked /><span class="tgl-slider"></span></label></div>
             <div class="rs-toggle-row"><span>Joining Sound</span><label class="tgl"><input type="checkbox" id="setJoinSound" checked /><span class="tgl-slider"></span></label></div>
             <div class="rs-toggle-row"><span>Leaving Sound</span><label class="tgl"><input type="checkbox" id="setLeaveSound" checked /><span class="tgl-slider"></span></label></div>
-            <div class="rs-section-title small">Stage</div>
             <button type="button" class="btn-glass rs-wide-btn" onclick="openLayoutModal()">Participant List Layout</button>
           </div>
           <div class="rs-tab-body" id="rsDeviceTab" style="display:none;">
-            <div class="rs-section-title small">Audio Devices</div>
-            <label class="rs-label">Microphone</label>
-            <select id="rsMicDevice" class="rs-select"></select>
-            <label class="rs-label">Speaker</label>
-            <select id="rsSpkDevice" class="rs-select"></select>
-            <div class="rs-section-title small">Audio Processing</div>
+            <label class="rs-label">Microphone</label><select id="rsMicDevice" class="rs-select"></select>
+            <label class="rs-label">Speaker</label><select id="rsSpkDevice" class="rs-select"></select>
             <div class="rs-toggle-row"><span>Echo Removal (AEC)</span><label class="tgl"><input type="checkbox" id="setAec" checked /><span class="tgl-slider"></span></label></div>
             <div class="rs-toggle-row"><span>Noise Suppression (Krisp)</span><label class="tgl"><input type="checkbox" id="setKrisp" checked /><span class="tgl-slider"></span></label></div>
             <div class="rs-toggle-row"><span>Auto Volume (AGC)</span><label class="tgl"><input type="checkbox" id="setAgc" /><span class="tgl-slider"></span></label></div>
-            <label class="rs-label">Sample Rate</label>
-            <select id="rsSampleRate" class="rs-select">
-              <option value="16000">16 KHz</option>
-              <option value="44100">44.1 KHz</option>
-              <option value="48000" selected>48 KHz</option>
-            </select>
-            <label class="rs-label">Quality</label>
+            <select id="rsSampleRate" class="rs-select"><option value="16000">16 KHz</option><option value="44100">44.1 KHz</option><option value="48000" selected>48 KHz</option></select>
             <div class="limit-mode-row">
               <button type="button" class="limit-mode-btn" data-mm-quality="low">Low</button>
               <button type="button" class="limit-mode-btn active" data-mm-quality="medium">Medium</button>
@@ -358,7 +330,7 @@
             <button type="button" class="btn-glass rs-wide-btn" id="testSpeakerBtn">Test Speaker</button>
             <button type="button" class="btn-glass rs-wide-btn" id="refreshDevicesBtn">Refresh Devices</button>
           </div>
-          <div class="rs-version">Version <strong>6.1</strong> build 1 <button type="button" id="clearCacheBtn" class="rs-outline-btn">⟳ Clear Cache</button></div>
+          <div class="rs-version">Version <strong>6.1</strong> <button type="button" id="clearCacheBtn" class="rs-outline-btn">⟳ Clear Cache</button></div>
         </div>
       </div>
     </aside>
@@ -368,92 +340,35 @@
   <div id="statusPopover" class="status-popover"></div>
 
   <div class="floating-fab-group" id="lobbyFabs">
-    <div class="fab-wrap">
-      <span class="fab-tooltip" id="scrollTooltip">Scroll To Bottom</span>
-      <button type="button" id="scrollFabBtn" class="fab-btn" aria-label="Scroll">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-      </button>
-    </div>
-    <div class="fab-wrap">
-      <span class="fab-tooltip">Social</span>
-      <button type="button" id="socialFabBtn" class="fab-btn" aria-label="Social">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><circle cx="12" cy="5.5" r="2.6"/><circle cx="6.2" cy="16.5" r="2.6"/><circle cx="17.8" cy="16.5" r="2.6"/><path d="M10.8 7.5L7.4 14.5M13.2 7.5L16.6 14.5M8.8 16.5h6.4" stroke="currentColor" stroke-width="2" fill="none"/></svg>
-      </button>
-    </div>
+    <div class="fab-wrap"><span class="fab-tooltip" id="scrollTooltip">Scroll To Bottom</span><button type="button" id="scrollFabBtn" class="fab-btn" aria-label="Scroll"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg></button></div>
+    <div class="fab-wrap"><span class="fab-tooltip">Social</span><button type="button" id="socialFabBtn" class="fab-btn" aria-label="Social"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><circle cx="12" cy="5.5" r="2.6"/><circle cx="6.2" cy="16.5" r="2.6"/><circle cx="17.8" cy="16.5" r="2.6"/><path d="M10.8 7.5L7.4 14.5M13.2 7.5L16.6 14.5M8.8 16.5h6.4" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div>
   </div>
 
   <aside id="socialPanel" class="social-panel glass-surface">
     <div class="social-header">
       <div class="social-header-left">
-        <button type="button" class="social-tab active" data-tab="people" title="People">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        </button>
-        <button type="button" class="social-tab" data-tab="chat" title="Chat List">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          <span id="socialUnreadDot" class="tab-unread-dot" style="display:none;"></span>
-        </button>
+        <button type="button" class="social-tab active" data-tab="people" title="People">👥</button>
+        <button type="button" class="social-tab" data-tab="chat" title="Chat List">💬 <span id="socialUnreadDot" class="tab-unread-dot" style="display:none;"></span></button>
         <div id="socialOpenAvatars" class="social-open-avatars"></div>
       </div>
       <button type="button" id="closeSocialBtn" class="btn-close-sm" title="Close">✕</button>
     </div>
-
-    <div id="unfollowConfirmBar" class="unfollow-confirm-bar" style="display:none;">
-      <span id="unfollowConfirmText">⚠️ Unfollow this user?</span>
-      <div class="ucb-actions">
-        <button type="button" id="unfollowConfirmYes" class="btn-ucb-yes">Unfollow</button>
-        <button type="button" id="unfollowConfirmNo" class="btn-ucb-no">Cancel</button>
-      </div>
-    </div>
-
-    <div id="friendRoomPreviewBar" class="room-preview-bar" style="display:none;">
-      <div class="rpb-info"><strong id="rpbTitle">Room Topic</strong><span id="rpbMeta">Language • 0 users</span></div>
-      <div class="ucb-actions"><button type="button" id="rpbJoinBtn" class="btn-rpb-join">Join</button><button type="button" id="rpbCloseBtn" class="btn-ucb-no">✕</button></div>
-    </div>
-
+    <div id="unfollowConfirmBar" class="unfollow-confirm-bar" style="display:none;"><span id="unfollowConfirmText">⚠️ Unfollow?</span><div class="ucb-actions"><button type="button" id="unfollowConfirmYes" class="btn-ucb-yes">Unfollow</button><button type="button" id="unfollowConfirmNo" class="btn-ucb-no">Cancel</button></div></div>
     <div id="socialPeopleView" class="social-view">
-      <div id="socialSignedOut" class="social-signedout" style="display:none;">
-        <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="#7dd3fc" stroke-width="1.6"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        <p>Sign in to follow friends, see who is online,<br />and join their rooms.</p>
-        <button type="button" id="socialSignInBtn" class="btn-primary">Sign in</button>
-      </div>
+      <div id="socialSignedOut" class="social-signedout" style="display:none;"><p>Sign in to follow friends.</p><button type="button" id="socialSignInBtn" class="btn-primary">Sign in</button></div>
       <div id="socialSignedIn" class="social-view">
-        <div class="social-filter-row">
-          <label class="sf-opt"><input type="radio" name="socialFilter" value="all" checked /><span>All</span></label>
-          <label class="sf-opt"><input type="radio" name="socialFilter" value="friends" /><span>Friends</span></label>
-          <label class="sf-opt"><input type="radio" name="socialFilter" value="following" /><span>Following</span></label>
-        </div>
-        <div class="social-search-row">
-          <input type="text" id="socialSearchInput" placeholder="Search by Name" />
-          <button type="button" class="btn-followers-pill" onclick="toggleFollowersMode()">Followers</button>
-        </div>
+        <div class="social-filter-row"><label class="sf-opt"><input type="radio" name="socialFilter" value="all" checked /><span>All</span></label><label class="sf-opt"><input type="radio" name="socialFilter" value="friends" /><span>Friends</span></label><label class="sf-opt"><input type="radio" name="socialFilter" value="following" /><span>Following</span></label></div>
+        <div class="social-search-row"><input type="text" id="socialSearchInput" placeholder="Search by Name" /><button type="button" class="btn-followers-pill" onclick="toggleFollowersMode()">Followers</button></div>
         <div id="socialListContainer" class="social-list thin-scroll"></div>
       </div>
     </div>
-
-    <div id="socialChatListView" class="social-view" style="display:none;">
-      <div class="social-search-row">
-        <input type="text" id="socialChatSearchInput" placeholder="Search by Name" />
-        <button type="button" class="btn-followers-pill" onclick="markAllDmsRead()">Mark as read</button>
-      </div>
-      <div id="socialChatListContainer" class="social-list thin-scroll"></div>
-    </div>
-
-    <div id="socialDmView" class="social-view" style="display:none;">
-      <div class="dm-retention-note">Old messages auto-delete after 7 days. Double-click top avatar to close.</div>
-      <div id="socialChatContent" class="social-chat-messages thin-scroll"></div>
-      <form id="socialChatForm" class="social-chat-form">
-        <input type="text" id="socialChatInput" placeholder="Type a message..." required />
-        <button type="submit" class="btn-send">➤</button>
-      </form>
-    </div>
+    <div id="socialChatListView" class="social-view" style="display:none;"><div class="social-search-row"><input type="text" id="socialChatSearchInput" placeholder="Search by Name" /><button type="button" class="btn-followers-pill" onclick="markAllDmsRead()">Mark as read</button></div><div id="socialChatListContainer" class="social-list thin-scroll"></div></div>
+    <div id="socialDmView" class="social-view" style="display:none;"><div id="socialChatContent" class="social-chat-messages thin-scroll"></div><form id="socialChatForm" class="social-chat-form"><input type="text" id="socialChatInput" placeholder="Type a message..." required /><button type="submit" class="btn-send">➤</button></form></div>
   </aside>
 
   <div class="modal-overlay" id="roomPreviewModal">
     <div class="modal glass-panel paper-modal preview-room-modal">
-      <div class="prm-head">
-        <div class="prm-title-wrap"><span id="prmLogo"></span><div><strong id="prmLang">Language</strong><span id="prmLevel" class="card-level">Any Level</span></div></div>
-        <button type="button" class="btn-close-sm" onclick="closeRoomPreviewModal()">✕</button>
-      </div>
+      <div class="prm-head"><div class="prm-title-wrap"><span id="prmLogo"></span><div><strong id="prmLang">Language</strong><span id="prmLevel" class="card-level">Any Level</span></div></div><button type="button" class="btn-close-sm" onclick="closeRoomPreviewModal()">✕</button></div>
       <div id="prmTopic" class="prm-topic">Room Topic</div>
       <div id="prmMembers" class="prm-members"></div>
       <button type="button" id="prmJoinBtn" class="btn-primary" style="width:100%;margin-top:12px;">Join and talk now</button>
@@ -464,171 +379,46 @@
   <div id="userProfilePopover" class="user-profile-popover"></div>
 
   <div class="modal-overlay" id="docModal"><div class="modal glass-panel paper-modal"><h2 id="docModalTitle">Document</h2><div id="docModalBody" style="font-size:13.5px;color:#cbd5e1;line-height:1.7;"></div><div class="modal-actions"><button type="button" class="btn-primary" onclick="closeDocModal()">Close</button></div></div></div>
-  <div class="modal-overlay" id="premiumModal"><div class="modal glass-panel paper-modal"><h2 style="color:#fde047;">Support Us / Premium</h2><div class="plan-grid"><button type="button" class="plan-card active" id="planSupporterBtn" onclick="selectPlan('supporter')"><strong>Supporter (30d)</strong><span>₹99 / $5</span></button><button type="button" class="plan-card" id="planPlusBtn" onclick="selectPlan('plus')"><strong>Supporter Plus (30d)</strong><span>₹199 / $10</span></button></div><div class="gateway-actions"><button type="button" class="btn-razorpay" onclick="startRazorpayCheckout()">Razorpay (₹)</button><button type="button" class="btn-paypal" onclick="startPaypalCheckout()">PayPal ($)</button></div><div id="paymentStatusBox" class="payment-status-box">Ready. Add keys in Render Environment.</div><div class="modal-actions"><button type="button" class="btn-glass" onclick="closePremiumModal()">Close</button></div></div></div>
+  <div class="modal-overlay" id="premiumModal"><div class="modal glass-panel paper-modal"><h2 style="color:#fde047;">Support Us / Premium</h2><div class="plan-grid"><button type="button" class="plan-card active" id="planSupporterBtn" onclick="selectPlan('supporter')"><strong>Supporter (30d)</strong><span>₹99 / $5</span></button><button type="button" class="plan-card" id="planPlusBtn" onclick="selectPlan('plus')"><strong>Supporter Plus (30d)</strong><span>₹199 / $10</span></button></div><div class="gateway-actions"><button type="button" class="btn-razorpay" onclick="startRazorpayCheckout()">Razorpay (₹)</button><button type="button" class="btn-paypal" onclick="startPaypalCheckout()">PayPal ($)</button></div><div id="paymentStatusBox" class="payment-status-box">Ready.</div><div class="modal-actions"><button type="button" class="btn-glass" onclick="closePremiumModal()">Close</button></div></div></div>
 
   <div class="modal-overlay" id="createModal">
     <div class="modal glass-panel paper-modal create-modal-compact">
       <div class="cm-head">
-        <h2 id="createModalTitle">Create Group</h2>
-        <div class="cm-mic-mini" title="Microphone Access">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" class="cm-mic-icon"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3z"/><path d="M19 11a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V20H8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-2.08A7 7 0 0 0 19 11z"/></svg>
+        <h2 id="createModalTitle">Create a New Group</h2>
+        <div class="cm-mic-mini">
           <button type="button" class="mic-perm-btn active" data-mic-perm="all">All</button>
           <button type="button" class="mic-perm-btn" data-mic-perm="roles">Roles</button>
           <button type="button" class="mic-perm-btn" data-mic-perm="owner">Muted</button>
         </div>
       </div>
       <form id="createRoomForm">
-        <div class="cm-grid-2">
-          <div><label>Topic</label><input type="text" id="roomTopic" placeholder="Optional topic..." /></div>
-          <div>
-            <label>Maximum People</label>
-            <div class="cm-limit-inline">
-              <select id="roomMaxMode"><option value="unlimited">Unlimited</option><option value="limited">Limited</option></select>
-              <div id="limitStepperBox" class="stepper-mini" style="display:none;">
-                <button type="button" id="limitMinusBtn">−</button>
-                <span id="limitValueText">2</span>
-                <button type="button" id="limitPlusBtn">+</button>
-              </div>
-            </div>
-          </div>
+        <label>Topic (Optional)</label><input type="text" id="roomTopic" placeholder="e.g., Daily English Speaking" />
+        <label>Language <span class="hint-inline">(max 2)</span></label>
+        <div style="position:relative;">
+          <div id="roomLangBox" class="lang-box-compact"><div id="roomLangChips" class="lang-chips-box"></div><span class="lang-caret">▾</span></div>
+          <div id="roomLangListBox" class="lang-scroll-list thin-scroll" style="display:none;"></div>
         </div>
-        <div class="cm-grid-2">
-          <div style="position:relative;">
-            <label>Language <span class="hint-inline">(max 2)</span></label>
-            <div id="roomLangBox" class="lang-box-compact" title="Click to add language"><div id="roomLangChips" class="lang-chips-box"></div><span class="lang-caret">▾</span></div>
-            <div id="roomLangListBox" class="lang-scroll-list thin-scroll" style="display:none;"></div>
-          </div>
-          <div><label>Level</label><select id="roomLevel"><option>Any Level</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></div>
+        <label>Level</label><select id="roomLevel"><option>Any Level</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select>
+        <label>Max Users</label>
+        <div class="cm-limit-inline">
+          <select id="roomMaxMode"><option value="unlimited">Unlimited</option><option value="limited">Limited</option></select>
+          <div id="limitStepperBox" class="stepper-mini" style="display:none;"><button type="button" id="limitMinusBtn">−</button><span id="limitValueText">2</span><button type="button" id="limitPlusBtn">+</button></div>
         </div>
         <div class="cm-bottom-bar">
-          <button type="button" id="roomLockToggleBtn" class="mini-lock-btn unlocked" title="Private Group Lock" aria-pressed="false">
-            <span id="lockIconSpan" class="lock-big-icon">🔓</span>
-            <span id="lockLabelSpan" class="lock-small-txt">Private</span>
-          </button>
-          <div class="cm-bottom-btns">
-            <button type="button" id="closeModalBtn" class="btn-glass">Cancel</button>
-            <button type="submit" class="btn-primary" id="saveRoomBtn">Create Group</button>
-          </div>
+          <button type="button" id="roomLockToggleBtn" class="mini-lock-btn unlocked" aria-pressed="false"><span id="lockIconSpan" class="lock-big-icon">🔓</span><span id="lockLabelSpan" class="lock-small-txt">Private</span></button>
+          <div class="cm-bottom-btns"><button type="button" id="closeModalBtn" class="btn-glass">Cancel</button><button type="submit" class="btn-primary" id="saveRoomBtn">Create Room</button></div>
         </div>
       </form>
     </div>
   </div>
 
-  <div class="modal-overlay" id="settingsModal">
-    <div class="modal glass-panel paper-modal">
-      <h2>Theme &amp; Settings</h2>
-      <div class="setting-toggle-row">
-        <div><strong>Ice-Blue Light Theme</strong><div class="setting-sub">Clean light mode keeping your blue theme</div></div>
-        <label class="switch"><input type="checkbox" id="lightThemeToggle" /><span class="slider"></span></label>
-      </div>
-      <label>Show Full Rooms</label>
-      <select id="showFullToggle"><option value="yes">Yes</option><option value="no">No</option></select>
-      <div class="modal-actions"><button type="button" class="btn-primary" onclick="closeSettings()">Done</button></div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="selfBanModal">
-    <div class="modal glass-panel paper-modal selfban-modal">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <h2 style="font-size:18px;">Self-Ban Request</h2>
-        <button type="button" class="btn-close-sm" onclick="closeSelfBanModal()">✕</button>
-      </div>
-      <div class="sb-step">
-        <div class="sb-num">1</div>
-        <div class="sb-body">
-          <strong>Confirm that you understand</strong>
-          <div class="sb-warn-box">• Your account cannot be unbanned until the chosen duration ends.<br />• No one, including admins, can unban your account early.</div>
-          <label class="sb-agree-row"><input type="checkbox" id="sbAgreeCheck" /><span>I have read and agree</span></label>
-        </div>
-      </div>
-      <div class="sb-step">
-        <div class="sb-num">2</div>
-        <div class="sb-body">
-          <strong>Choose duration</strong>
-          <div class="sb-days-row">
-            <label><input type="radio" name="sbDays" value="1" /> 1 day</label>
-            <label><input type="radio" name="sbDays" value="2" /> 2 days</label>
-            <label><input type="radio" name="sbDays" value="3" /> 3 days</label>
-            <label><input type="radio" name="sbDays" value="4" /> 4 days</label>
-            <label><input type="radio" name="sbDays" value="5" /> 5 days</label>
-            <label><input type="radio" name="sbDays" value="6" /> 6 days</label>
-            <label><input type="radio" name="sbDays" value="7" checked /> 7 days</label>
-          </div>
-        </div>
-      </div>
-      <div class="sb-step" style="margin-bottom:0;">
-        <div class="sb-num">3</div>
-        <div class="sb-body">
-          <strong>Verification code (email setup later)</strong>
-          <div style="display:flex;gap:6px;">
-            <button type="button" id="sbSendCodeBtn" class="sb-send-btn" style="flex:1;">Generate code</button>
-            <input type="text" id="sbCodeInput" placeholder="6-digit code" maxlength="6" style="width:120px;" />
-          </div>
-          <div id="sbCodeStatus" class="sb-status"></div>
-        </div>
-      </div>
-      <div class="modal-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <button type="button" class="btn-glass" onclick="closeSelfBanModal()">Cancel</button>
-        <button type="button" id="sbSubmitBtn" class="btn-primary">Send Self-Ban Request</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="layoutModal">
-    <div class="modal glass-panel paper-modal layout-modal">
-      <div class="rm-head"><h2>Participant List Layout</h2><button type="button" class="btn-close-sm" onclick="closeLayoutModal()">✕</button></div>
-      <div class="layout-preview"><div class="lp-stage"><div class="lp-topbar"><i></i><i></i><i></i></div><div class="lp-spot"></div><div class="lp-strip"><i></i><i></i><i></i><i></i><i></i></div></div></div>
-      <div class="rs-section-title">Settings</div>
-      <div class="rs-label gold">Position:</div>
-      <div class="sb-days-row" id="layoutPosRow">
-        <label><input type="radio" name="layoutPos" value="bottom" checked /> Bottom</label>
-        <label><input type="radio" name="layoutPos" value="left" /> Left</label>
-        <label><input type="radio" name="layoutPos" value="auto" /> Auto</label>
-      </div>
-      <div class="rs-label gold">Arrangement:</div>
-      <div class="sb-days-row" id="layoutArrRow">
-        <label><input type="radio" name="layoutArr" value="single" checked /> Single</label>
-        <label><input type="radio" name="layoutArr" value="multi" /> Multi</label>
-        <label><input type="radio" name="layoutArr" value="auto" /> Auto</label>
-      </div>
-      <div class="modal-actions" style="justify-content:center;"><button type="button" class="btn-primary" id="applyLayoutBtn">Apply Layout</button></div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="blockConfirmModal">
-    <div class="modal glass-panel paper-modal" style="max-width:430px;">
-      <div class="rm-warn-title">⚠ Do you want to block "<span id="blockConfirmName"></span>"?</div>
-      <div class="rm-note"><strong>Note:</strong><div>- This device only.</div></div>
-      <div class="modal-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <button type="button" class="btn-glass" id="blockCancelBtn">Cancel</button>
-        <button type="button" class="btn-primary" id="blockOkBtn">OK</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="verifiedModal">
-    <div class="modal glass-panel paper-modal verified-modal">
-      <div class="rm-head"><span></span><button type="button" class="btn-close-sm red" onclick="closeModalById('verifiedModal')">✕</button></div>
-      <h2 class="vm-title">This feature is only available for <span>VERIFIED</span> accounts.</h2>
-      <p class="vm-sub">15 followers or Supporter required.</p>
-      <div class="vm-progress"><i id="vmFollowersBar"></i></div>
-      <small id="vmFollowersText">0 / 15 followers</small>
-      <button type="button" class="btn-premium vm-upgrade" id="verifiedUpgradeBtn">★ Support Us / Premium</button>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="roomConfirmModal">
-    <div class="modal glass-panel paper-modal" style="max-width:400px;text-align:center;">
-      <h2 id="roomConfirmTitle" style="font-size:17px;">Are you sure?</h2>
-      <p id="roomConfirmBody" style="font-size:13px;color:#cbd5e1;margin-top:8px;line-height:1.6;"></p>
-      <div class="modal-actions" style="justify-content:center;">
-        <button type="button" class="btn-glass" id="roomConfirmCancelBtn">Cancel</button>
-        <button type="button" class="btn-danger" id="roomConfirmOkBtn">Confirm</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="logoutModal"><div class="modal glass-panel paper-modal" style="text-align:center;"><h2>Confirm Logout</h2><div class="modal-actions" style="justify-content:center;"><button type="button" id="cancelLogoutBtn" class="btn-glass">Cancel</button><button type="button" id="confirmLogoutBtn" class="btn-danger">Logout</button></div></div></div>
+  <div class="modal-overlay" id="settingsModal"><div class="modal glass-panel paper-modal"><h2>Theme &amp; Settings</h2><div class="setting-toggle-row"><div><strong>Ice-Blue Light Theme</strong></div><label class="switch"><input type="checkbox" id="lightThemeToggle" /><span class="slider"></span></label></div><label>Show Full Rooms</label><select id="showFullToggle"><option value="yes">Yes</option><option value="no">No</option></select><div class="modal-actions"><button type="button" class="btn-primary" onclick="closeSettings()">Done</button></div></div></div>
+  <div class="modal-overlay" id="selfBanModal"><div class="modal glass-panel paper-modal selfban-modal"><h2>Self-Ban Request</h2><div class="sb-warn-box">• Account cannot be unbanned until duration ends.</div><label class="sb-agree-row"><input type="checkbox" id="sbAgreeCheck" /><span>I agree</span></label><div class="sb-days-row"><label><input type="radio" name="sbDays" value="1" /> 1d</label><label><input type="radio" name="sbDays" value="3" /> 3d</label><label><input type="radio" name="sbDays" value="5" /> 5d</label><label><input type="radio" name="sbDays" value="7" checked /> 7d</label></div><div style="display:flex;gap:6px;margin-top:8px;"><button type="button" id="sbSendCodeBtn" class="sb-send-btn">Generate code</button><input type="text" id="sbCodeInput" placeholder="Code" maxlength="6" style="width:110px;" /></div><div id="sbCodeStatus" class="sb-status"></div><div class="modal-actions"><button type="button" class="btn-glass" onclick="closeSelfBanModal()">Cancel</button><button type="button" id="sbSubmitBtn" class="btn-primary">Confirm</button></div></div></div>
+  <div class="modal-overlay" id="layoutModal"><div class="modal glass-panel paper-modal"><h2>Participant List Layout</h2><div class="sb-days-row"><label><input type="radio" name="layoutPos" value="bottom" checked /> Bottom</label><label><input type="radio" name="layoutPos" value="left" /> Left</label><label><input type="radio" name="layoutPos" value="auto" /> Auto</label></div><div class="sb-days-row" style="margin-top:8px;"><label><input type="radio" name="layoutArr" value="single" checked /> Single</label><label><input type="radio" name="layoutArr" value="multi" /> Multi</label><label><input type="radio" name="layoutArr" value="auto" /> Auto</label></div><div class="modal-actions"><button type="button" class="btn-primary" id="applyLayoutBtn">Apply</button></div></div></div>
+  <div class="modal-overlay" id="blockConfirmModal"><div class="modal glass-panel paper-modal"><div class="rm-warn-title">Block "<span id="blockConfirmName"></span>"?</div><div class="modal-actions"><button type="button" class="btn-glass" id="blockCancelBtn">Cancel</button><button type="button" class="btn-primary" id="blockOkBtn">OK</button></div></div></div>
+  <div class="modal-overlay" id="verifiedModal"><div class="modal glass-panel paper-modal"><h2>Verified Only</h2><div class="vm-progress"><i id="vmFollowersBar"></i></div><small id="vmFollowersText">0 / 15</small><button type="button" class="btn-premium vm-upgrade" id="verifiedUpgradeBtn">Support Us</button></div></div>
+  <div class="modal-overlay" id="roomConfirmModal"><div class="modal glass-panel paper-modal"><h2 id="roomConfirmTitle">Confirm</h2><p id="roomConfirmBody"></p><div class="modal-actions"><button type="button" class="btn-glass" id="roomConfirmCancelBtn">Cancel</button><button type="button" class="btn-danger" id="roomConfirmOkBtn">Confirm</button></div></div></div>
+  <div class="modal-overlay" id="logoutModal"><div class="modal glass-panel paper-modal"><h2>Logout?</h2><div class="modal-actions"><button type="button" id="cancelLogoutBtn" class="btn-glass">Cancel</button><button type="button" id="confirmLogoutBtn" class="btn-danger">Logout</button></div></div></div>
 
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
