@@ -15,6 +15,9 @@ const ALL_LANGUAGES = [
 ];
 const avatarColors = ["#e11d48","#0d9488","#9333ea","#d97706","#2563eb","#059669"];
 
+const SVG_PHONE = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`;
+const SVG_UNFOLLOW = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="18" y1="8" x2="23" y2="13"/><line x1="23" y1="8" x2="18" y2="13"/></svg>`;
+
 let rooms = [
   { id: 1, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "https://i.pravatar.cc/120?img=12", createdAt: Date.now(), language: "Tamil", level: "Any Level", topic: "Live Tamil Voice Practice", maxUsers: 0, members: [], kickedUids: [], roles: {} },
   { id: 2, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "https://i.pravatar.cc/120?img=11", createdAt: Date.now(), language: "English", level: "Any Level", topic: "Live English Voice Practice", maxUsers: 0, members: [], kickedUids: [], roles: {} },
@@ -30,10 +33,14 @@ try {
 let isLangExpanded = false, selectedLang = "All", searchChips = [], searchQuery = "", searchScope = "all", showFullRooms = true, selectedPlan = "supporter";
 let editingRoomId = null;
 let magicMicEnabled = false, magicCamEnabled = false, ipShieldEnabled = true;
+
+// Social state: opened friend tabs live in the single top header
+let socialView = "people"; // "people" | "chat-list" | "dm"
+let openDmTabs = []; // [{ uid, name, img }]
 let activeDmPeer = null, roomDmPeer = null, showingFollowersMode = false;
 
 let currentUser = { uid: null, name: "Guest", email: "", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
-let myFollowing = [], myFollowers = [], allUsersCache = [], onlineUsersMap = {}, socialFilter = "all", socialSearch = "", friendsChatMsgs = [];
+let myFollowing = [], myFollowers = [], allUsersCache = [], onlineUsersMap = {}, socialFilter = "all", socialSearch = "", socialChatSearch = "", friendsChatMsgs = [];
 let lastReadDmAt = 0, unsubscribeFriendsChat = null, unsubscribeUsersPresence = null;
 
 let currentRoomId = null, activeSpotlightKey = null, myYtVideo = null;
@@ -44,7 +51,6 @@ const peerConnections = {}, remoteVideoStreams = {};
 let ytSearchResults = [];
 const $ = (id) => document.getElementById(id);
 
-// ===== Small helpers =====
 function escapeHtml(v) {
   return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -133,14 +139,11 @@ async function toggleMic() {
       startVolumeMeter(localStream);
       Object.values(peerConnections).forEach(pc => localStream.getTracks().forEach(t => pc.addTrack(t, localStream)));
       isMicOn = true;
-    } catch (e) {
-      isMicOn = false;
-    }
+    } catch (e) { isMicOn = false; }
     syncMicUi();
     return;
   }
-  isMicOn = !isMicOn;
-  syncMicUi();
+  isMicOn = !isMicOn; syncMicUi();
 }
 function promptMediaPermission(kind) {
   const bar = $("inlinePermBar"), txt = $("inlinePermText"), btn = $("inlinePermAllowBtn");
@@ -249,15 +252,84 @@ async function toggleMagicMic() { magicMicEnabled = !magicMicEnabled; $("magicMi
 function toggleMagicCamera() { magicCamEnabled = !magicCamEnabled; $("magicCamTile")?.classList.toggle("active", magicCamEnabled); if ($("spotlightLiveVideo")) $("spotlightLiveVideo").style.filter = magicCamEnabled ? "contrast(1.12) saturate(1.2)" : "none"; }
 function toggleIpShield() { ipShieldEnabled = !ipShieldEnabled; $("ipShieldTile")?.classList.toggle("active", ipShieldEnabled); }
 
+// ===== Time & Social Helpers =====
 function isUserOnline(uid) { const t = onlineUsersMap[uid]; return typeof t === "number" && (Date.now() - t) < 120000; }
 function getMutualFriends() { return myFollowing.filter(f => myFollowers.includes(f.uid)); }
 function updateProfileStats() { $("pdFollowers").textContent = myFollowers.length; $("pdFriends").textContent = getMutualFriends().length; $("pdFollowing").textContent = myFollowing.length; }
 function toggleFollowersMode() { showingFollowersMode = !showingFollowersMode; document.querySelector(".btn-followers-pill")?.classList.toggle("active", showingFollowersMode); renderSocialList(); }
 
+function formatRelativeTime(ms) {
+  if (!ms) return "";
+  const diff = Math.max(0, Date.now() - ms);
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+function formatDmDateLabel(ms) {
+  if (!ms) return "Today";
+  const d = new Date(ms), now = new Date();
+  if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) return "Today";
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.getFullYear() === y.getFullYear() && d.getMonth() === y.getMonth() && d.getDate() === y.getDate()) return "Yesterday";
+  return d.toLocaleDateString([], { day: "2-digit", month: "short", year: "numeric" });
+}
+function getLastMsgWith(peerUid) {
+  const list = friendsChatMsgs.filter(m => (m.uid === currentUser.uid && m.toUid === peerUid) || (m.uid === peerUid && m.toUid === currentUser.uid));
+  return list.length ? list[list.length - 1] : null;
+}
+
 function updateSocialUnreadDot() {
   if (!currentUser.uid) { if ($("socialUnreadDot")) $("socialUnreadDot").style.display = "none"; return; }
   const hasUnread = friendsChatMsgs.some(m => m.uid !== currentUser.uid && (!m.toUid || m.toUid === currentUser.uid) && (m.createdAt?.toMillis ? m.createdAt.toMillis() : 0) > lastReadDmAt);
   if ($("socialUnreadDot")) $("socialUnreadDot").style.display = hasUnread ? "block" : "none";
+}
+function markAllDmsRead() {
+  lastReadDmAt = Date.now();
+  updateSocialUnreadDot();
+  renderSocialChatList();
+  renderSocialList();
+}
+
+function renderOpenDmTabs() {
+  const wrap = $("socialOpenAvatars"); if (!wrap) return;
+  wrap.innerHTML = openDmTabs.map(p => {
+    const active = socialView === "dm" && activeDmPeer?.uid === p.uid ? "active" : "";
+    return `<button type="button" class="social-open-tab ${active}" data-open-tab-uid="${escapeHtml(p.uid)}" title="${escapeHtml(p.name)} (double-click to close)"><img src="${escapeHtml(p.img || 'https://i.pravatar.cc/100?img=11')}" onerror="this.src='https://i.pravatar.cc/100?img=11'"/>${isUserOnline(p.uid) ? `<span class="online-dot" style="width:9px;height:9px;" aria-hidden="true"></span>` : ""}</button>`;
+  }).join("");
+}
+
+function setSocialView(view) {
+  socialView = view;
+  document.querySelectorAll(".social-tab").forEach(t => t.classList.toggle("active", (view === "people" && t.dataset.tab === "people") || (view === "chat-list" && t.dataset.tab === "chat")));
+  if ($("socialPeopleView")) $("socialPeopleView").style.display = view === "people" ? "flex" : "none";
+  if ($("socialChatListView")) $("socialChatListView").style.display = view === "chat-list" ? "flex" : "none";
+  if ($("socialDmView")) $("socialDmView").style.display = view === "dm" ? "flex" : "none";
+  renderOpenDmTabs();
+  if (view === "people") renderSocialList();
+  else if (view === "chat-list") renderSocialChatList();
+  else if (view === "dm") renderSocialDm();
+}
+
+function openFriendDm(uid, name, img) {
+  const found = allUsersCache.find(u => u.uid === uid) || myFollowing.find(f => f.uid === uid) || {};
+  const peer = { uid, name: name || found.name || "Friend", img: img || found.img || "https://i.pravatar.cc/100?img=11" };
+  if (!openDmTabs.some(x => x.uid === uid)) openDmTabs.push(peer);
+  activeDmPeer = peer;
+  lastReadDmAt = Date.now();
+  updateSocialUnreadDot();
+  setSocialView("dm");
+}
+function closeDmTab(uid) {
+  openDmTabs = openDmTabs.filter(x => x.uid !== uid);
+  if (activeDmPeer?.uid === uid) {
+    activeDmPeer = openDmTabs.length ? openDmTabs[openDmTabs.length - 1] : null;
+    setSocialView(activeDmPeer ? "dm" : "chat-list");
+  } else {
+    renderOpenDmTabs();
+  }
 }
 
 function renderSocialList() {
@@ -266,8 +338,7 @@ function renderSocialList() {
   if (!currentUser.uid) {
     if (signedOut) signedOut.style.display = "flex";
     if (signedIn) signedIn.style.display = "none";
-    el.innerHTML = "";
-    return;
+    el.innerHTML = ""; return;
   }
   if (signedOut) signedOut.style.display = "none";
   if (signedIn) signedIn.style.display = "flex";
@@ -277,12 +348,8 @@ function renderSocialList() {
     : socialFilter === "friends" ? mutual : socialFilter === "following" ? myFollowing.filter(f => !myFollowers.includes(f.uid)) : myFollowing;
   if (socialSearch) list = list.filter(u => (u.name || "").toLowerCase().includes(socialSearch));
   if (!list.length) {
-    const hints = {
-      friends: "No friends yet. Friends = two people following each other.",
-      following: "No users here yet. Open a room and follow people.",
-      followers: "No followers yet. They appear when people follow you."
-    };
-    el.innerHTML = `<div class="chat-msg system">${showingFollowersMode ? hints.followers : hints[socialFilter] || "No users here yet."}</div>`;
+    const hints = { friends: "No friends yet.", following: "No users followed yet.", followers: "No followers yet." };
+    el.innerHTML = `<div class="chat-msg system">${showingFollowersMode ? hints.followers : hints[socialFilter] || "No users found."}</div>`;
     return;
   }
   el.innerHTML = list.map(f => {
@@ -291,54 +358,55 @@ function renderSocialList() {
     const isLocked = uRoom && uRoom.locked && uRoom.ownerUid !== currentUser.uid;
     const inMyRoom = uRoom && currentRoomId && String(uRoom.id) === String(currentRoomId);
     const online = isUserOnline(f.uid);
-    const sub = uRoom ? `In: ${escapeHtml(uRoom.topic)}` : (online ? "Online" : "Offline");
+    const sub = uRoom ? `In: ${escapeHtml(uRoom.topic)}` : "";
     const hasUnread = friendsChatMsgs.some(m => m.uid === f.uid && (m.createdAt?.toMillis ? m.createdAt.toMillis() : 0) > lastReadDmAt);
     const followBack = showingFollowersMode && !myFollowing.some(x => x.uid === f.uid);
     return `
       <div class="social-item">
-        <div class="social-item-left" data-open-dm="${escapeHtml(f.uid)}" data-open-name="${escapeHtml(f.name || "")}">
+        <div class="social-item-left" data-open-dm="${escapeHtml(f.uid)}" data-open-name="${escapeHtml(f.name || "")}" data-open-img="${escapeHtml(f.img || "")}">
           <div class="avatar-status-wrap"><img src="${escapeHtml(f.img || 'https://i.pravatar.cc/100?img=11')}" onerror="this.src='https://i.pravatar.cc/100?img=11'"/>${online ? `<span class="online-dot" aria-hidden="true"></span>` : ""}</div>
-          <div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name || f.uid)}</span><span class="social-item-sub">${sub}</span></div>
+          <div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name || f.uid)}</span>${sub ? `<span class="social-item-sub">${sub}</span>` : ""}</div>
           ${hasUnread ? `<span class="row-unread-dot" aria-hidden="true"></span>` : ""}
         </div>
-        <div style="display:flex;align-items:center;gap:6px;">
+        <div class="social-actions">
           ${followBack ? `<button type="button" class="btn-follow-back" data-follow-back="${escapeHtml(f.uid)}">Follow back</button>` : ""}
-          ${uRoom && !inMyRoom ? `<button type="button" class="btn-jump-room ${isFull || isLocked ? "blocked" : ""}" title="${isLocked ? "Room locked" : isFull ? "Group full" : `Join ${escapeHtml(uRoom.topic)}`}" data-jump-room="${escapeHtml(f.uid)}">📞</button>` : ""}
+          ${uRoom && !inMyRoom ? `<button type="button" class="btn-icon-clean ${isFull || isLocked ? "blocked" : ""}" title="${isLocked ? "Room locked" : isFull ? "Group full" : `Join ${escapeHtml(uRoom.topic)}`}" data-jump-room="${escapeHtml(f.uid)}">${SVG_PHONE}</button>` : ""}
           ${inMyRoom ? `<span class="with-you-tag">With you</span>` : ""}
-          ${!showingFollowersMode ? `<button type="button" class="btn-heart-break" title="Unfollow" data-unfollow="${escapeHtml(f.uid)}">💔</button>` : ""}
+          ${!showingFollowersMode ? `<button type="button" class="btn-icon-clean unfollow" title="Unfollow" data-unfollow="${escapeHtml(f.uid)}">${SVG_UNFOLLOW}</button>` : ""}
         </div>
       </div>`;
   }).join("");
 }
 
-function openFriendDm(uid, name) {
-  activeDmPeer = { uid, name }; lastReadDmAt = Date.now(); updateSocialUnreadDot();
-  document.querySelectorAll(".social-tab").forEach(t => t.classList.toggle("active", t.dataset.tab === "chat"));
-  $("socialPeopleView").style.display = "none"; $("socialChatView").style.display = "flex"; renderSocialChat();
-}
-function renderRoomFriends() {
-  const mutual = getMutualFriends(), strip = $("roomFriendActiveStrip"), list = $("roomFriendsList");
-  if (!currentUser.uid) { if (strip) strip.innerHTML = ""; if (list) list.innerHTML = `<div class="chat-msg system">Sign in with Google to see your friends here.</div>`; return; }
-  if (!mutual.length) { if (strip) strip.innerHTML = ""; if (list) list.innerHTML = `<div class="chat-msg system">Mutual follow required for friends.</div>`; return; }
-  if (strip) strip.innerHTML = mutual.map(f => `<button type="button" class="friend-chip-btn ${roomDmPeer?.uid === f.uid ? "active" : ""}" data-dm-uid="${escapeHtml(f.uid)}" data-dm-name="${escapeHtml(f.name || "")}"><img src="${escapeHtml(f.img)}"/><span>${escapeHtml(f.name)}</span></button>`).join("");
-  if (list) list.innerHTML = mutual.map(f => {
-    const uRoom = findUserRoom(f.uid);
-    const sub = uRoom ? `In: ${escapeHtml(uRoom.topic)}` : (isUserOnline(f.uid) ? "Online" : "Offline");
-    return `<div class="social-item"><div class="social-item-left" data-dm-uid="${escapeHtml(f.uid)}" data-dm-name="${escapeHtml(f.name || "")}"><div class="avatar-status-wrap"><img src="${escapeHtml(f.img)}"/>${isUserOnline(f.uid) ? `<span class="online-dot" aria-hidden="true"></span>` : ""}</div><div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name)}</span><span class="social-item-sub">${sub}</span></div></div></div>`;
+function renderSocialChatList() {
+  const el = $("socialChatListContainer"); if (!el) return;
+  if (!currentUser.uid) { el.innerHTML = `<div class="chat-msg system">Sign in with Google to view chats.</div>`; return; }
+  const mutual = getMutualFriends();
+  let list = mutual.slice();
+  if (socialChatSearch) list = list.filter(u => (u.name || "").toLowerCase().includes(socialChatSearch));
+  if (!list.length) { el.innerHTML = `<div class="chat-msg system">No conversations yet.</div>`; return; }
+  list.sort((a, b) => {
+    const la = getLastMsgWith(a.uid), lb = getLastMsgWith(b.uid);
+    const ta = la?.createdAt?.toMillis ? la.createdAt.toMillis() : 0;
+    const tb = lb?.createdAt?.toMillis ? lb.createdAt.toMillis() : 0;
+    return tb - ta;
+  });
+  el.innerHTML = list.map(f => {
+    const last = getLastMsgWith(f.uid);
+    const ms = last?.createdAt?.toMillis ? last.createdAt.toMillis() : 0;
+    const preview = last ? `${last.uid === currentUser.uid ? "You: " : ""}${escapeHtml(last.text)} · ${formatRelativeTime(ms)}` : "";
+    const unread = last && last.uid !== currentUser.uid && ms > lastReadDmAt;
+    return `
+      <div class="social-item">
+        <div class="social-item-left" data-open-dm="${escapeHtml(f.uid)}" data-open-name="${escapeHtml(f.name || "")}" data-open-img="${escapeHtml(f.img || "")}">
+          <div class="avatar-status-wrap"><img src="${escapeHtml(f.img || 'https://i.pravatar.cc/100?img=11')}" onerror="this.src='https://i.pravatar.cc/100?img=11'"/>${isUserOnline(f.uid) ? `<span class="online-dot" aria-hidden="true"></span>` : ""}</div>
+          <div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name)}</span>${preview ? `<span class="social-item-sub">${preview}</span>` : ""}</div>
+        </div>
+        ${unread ? `<span class="row-unread-dot" aria-hidden="true"></span>` : ""}
+      </div>`;
   }).join("");
 }
-function selectRoomDm(uid, name) { roomDmPeer = { uid, name }; $("roomDmBanner").style.display = "flex"; $("roomDmPeerName").textContent = `Chat: ${name}`; $("roomDmForm").style.display = "flex"; renderRoomFriends(); renderRoomDm(); }
-function clearRoomDm() { roomDmPeer = null; $("roomDmBanner").style.display = "none"; $("roomDmForm").style.display = "none"; $("roomDmMessages").innerHTML = ""; renderRoomFriends(); }
 
-function formatDmDateLabel(ms) {
-  if (!ms) return "Today";
-  const d = new Date(ms), now = new Date();
-  const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
-  if (sameDay) return "Today";
-  const y = new Date(now); y.setDate(now.getDate() - 1);
-  if (d.getFullYear() === y.getFullYear() && d.getMonth() === y.getMonth() && d.getDate() === y.getDate()) return "Yesterday";
-  return d.toLocaleDateString([], { day: "2-digit", month: "short", year: "numeric" });
-}
 function renderDmBubbles(box, msgs, emptyText) {
   if (!box) return;
   if (!msgs.length) { box.innerHTML = `<div class="chat-msg system">${escapeHtml(emptyText)}</div>`; return; }
@@ -354,28 +422,30 @@ function renderDmBubbles(box, msgs, emptyText) {
   box.innerHTML = html;
   box.scrollTop = box.scrollHeight;
 }
+function renderSocialDm() {
+  const box = $("socialChatContent"); if (!box) return;
+  if (!currentUser.uid || !activeDmPeer) { box.innerHTML = `<div class="chat-msg system">Select a friend to start chatting.</div>`; return; }
+  const msgs = friendsChatMsgs.filter(m => (m.uid === currentUser.uid && m.toUid === activeDmPeer.uid) || (m.uid === activeDmPeer.uid && m.toUid === currentUser.uid));
+  renderDmBubbles(box, msgs, `Say "Hi!" to ${activeDmPeer.name}`);
+}
+
+function renderRoomFriends() {
+  const mutual = getMutualFriends(), strip = $("roomFriendActiveStrip"), list = $("roomFriendsList");
+  if (!currentUser.uid) { if (strip) strip.innerHTML = ""; if (list) list.innerHTML = `<div class="chat-msg system">Sign in with Google to see your friends here.</div>`; return; }
+  if (!mutual.length) { if (strip) strip.innerHTML = ""; if (list) list.innerHTML = `<div class="chat-msg system">Mutual follow required for friends.</div>`; return; }
+  if (strip) strip.innerHTML = mutual.map(f => `<button type="button" class="friend-chip-btn ${roomDmPeer?.uid === f.uid ? "active" : ""}" data-dm-uid="${escapeHtml(f.uid)}" data-dm-name="${escapeHtml(f.name || "")}"><img src="${escapeHtml(f.img)}"/><span>${escapeHtml(f.name)}</span></button>`).join("");
+  if (list) list.innerHTML = mutual.map(f => {
+    const uRoom = findUserRoom(f.uid);
+    const sub = uRoom ? `In: ${escapeHtml(uRoom.topic)}` : "";
+    return `<div class="social-item"><div class="social-item-left" data-dm-uid="${escapeHtml(f.uid)}" data-dm-name="${escapeHtml(f.name || "")}"><div class="avatar-status-wrap"><img src="${escapeHtml(f.img)}"/>${isUserOnline(f.uid) ? `<span class="online-dot" aria-hidden="true"></span>` : ""}</div><div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name)}</span>${sub ? `<span class="social-item-sub">${sub}</span>` : ""}</div></div></div>`;
+  }).join("");
+}
+function selectRoomDm(uid, name) { roomDmPeer = { uid, name }; $("roomDmBanner").style.display = "flex"; $("roomDmPeerName").textContent = `Chat: ${name}`; $("roomDmForm").style.display = "flex"; renderRoomFriends(); renderRoomDm(); }
+function clearRoomDm() { roomDmPeer = null; $("roomDmBanner").style.display = "none"; $("roomDmForm").style.display = "none"; $("roomDmMessages").innerHTML = ""; renderRoomFriends(); }
 function renderRoomDm() {
   if (!roomDmPeer || !currentUser.uid) return;
   const msgs = friendsChatMsgs.filter(m => (m.uid === currentUser.uid && m.toUid === roomDmPeer.uid) || (m.uid === roomDmPeer.uid && m.toUid === currentUser.uid));
   renderDmBubbles($("roomDmMessages"), msgs, `Say hi to ${roomDmPeer.name}!`);
-}
-
-function renderSocialDmStrip() {
-  const strip = $("socialDmAvatarStrip"); if (!strip) return;
-  const mutual = getMutualFriends();
-  if (!currentUser.uid || !mutual.length) { strip.style.display = "none"; strip.innerHTML = ""; return; }
-  strip.style.display = "flex"; const activeId = activeDmPeer?.uid || mutual[0]?.uid;
-  strip.innerHTML = mutual.map(f => `<button type="button" class="social-dm-avatar-btn ${activeId === f.uid ? "active" : ""}" title="${escapeHtml(f.name)}" data-dm-uid="${escapeHtml(f.uid)}" data-dm-name="${escapeHtml(f.name || "")}"><img src="${escapeHtml(f.img)}"/>${isUserOnline(f.uid) ? `<span class="online-dot" aria-hidden="true"></span>` : ""}</button>`).join("");
-}
-function renderSocialChat() {
-  renderSocialDmStrip();
-  const mutual = getMutualFriends(), form = $("socialChatForm"), bar = $("socialDmPeerBar"), box = $("socialChatContent");
-  if (!currentUser.uid) { form.style.display = "none"; bar.style.display = "none"; box.innerHTML = `<div class="chat-msg system">Sign in with Google to chat with your friends.</div>`; return; }
-  if (!mutual.length) { form.style.display = "none"; bar.style.display = "none"; box.innerHTML = `<div class="chat-msg system">Mutual follow required for friends.</div>`; return; }
-  form.style.display = "flex"; const peer = activeDmPeer || mutual[0]; bar.style.display = "flex";
-  bar.innerHTML = `<span>${escapeHtml(peer.name)}</span><button type="button" onclick="activeDmPeer=null;renderSocialChat();">All</button>`;
-  const msgs = friendsChatMsgs.filter(m => (m.uid === currentUser.uid && m.toUid === peer.uid) || (m.uid === peer.uid && m.toUid === currentUser.uid));
-  renderDmBubbles(box, msgs, `Say "Hi!" to ${peer.name}`);
 }
 
 async function followUser(m) {
@@ -385,7 +455,7 @@ async function followUser(m) {
     await db.collection("users").doc(currentUser.uid).set({ following: myFollowing }, { merge: true });
     await db.collection("users").doc(m.uid).set({ followers: firebase.firestore.FieldValue.arrayUnion(currentUser.uid) }, { merge: true });
   } catch (err) { console.error("Follow failed:", err.message); }
-  updateProfileStats(); renderSocialList(); renderRoomFriends(); renderSocialChat();
+  updateProfileStats(); renderSocialList(); renderRoomFriends(); renderSocialChatList();
 }
 async function unfollowUser(uid) {
   if (!currentUser.uid || !db) return;
@@ -394,25 +464,25 @@ async function unfollowUser(uid) {
     await db.collection("users").doc(currentUser.uid).set({ following: myFollowing }, { merge: true });
     await db.collection("users").doc(uid).set({ followers: firebase.firestore.FieldValue.arrayRemove(currentUser.uid) }, { merge: true });
   } catch (err) { console.error("Unfollow failed:", err.message); }
-  updateProfileStats(); renderSocialList(); renderRoomFriends(); renderSocialChat();
+  updateProfileStats(); renderSocialList(); renderRoomFriends(); renderSocialChatList();
 }
 
+// ===== Language Bar & Persistent Search =====
 function getLanguagePopularity(lang) {
   return rooms.reduce((acc, r) => acc + (r.language === lang ? 1 + (r.members?.length || 0) : 0), 0);
-}
-function syncExpandToggleUi() {
-  $("langBarWrapper")?.classList.toggle("collapsed-mode", !isLangExpanded);
-  $("filterTabs")?.classList.toggle("collapsed", !isLangExpanded);
-  $("expandChevron")?.classList.toggle("rotated", isLangExpanded);
-  $("expandLangsBtn")?.classList.toggle("open", isLangExpanded);
-  $("expandLangsBtn")?.setAttribute("aria-expanded", String(isLangExpanded));
-  if ($("expandLabel")) $("expandLabel").textContent = isLangExpanded ? "Collapse" : "Expand";
 }
 function buildLanguageUI() {
   const tabs = $("filterTabs"), sel = $("roomLang");
   if (!tabs || !sel) return;
   tabs.innerHTML = ""; sel.innerHTML = "";
-  syncExpandToggleUi();
+  tabs.classList.toggle("collapsed", !isLangExpanded);
+
+  const toggleBtn = document.createElement("button");
+  toggleBtn.type = "button";
+  toggleBtn.className = `tab expand-toggle-btn ${isLangExpanded ? "open" : ""}`;
+  toggleBtn.innerHTML = `<span class="expand-chevron ${isLangExpanded ? "rotated" : ""}">▾</span> ${isLangExpanded ? "Collapse" : "Expand"}`;
+  toggleBtn.onclick = () => { isLangExpanded = !isLangExpanded; buildLanguageUI(); };
+  tabs.appendChild(toggleBtn);
 
   const hasSearch = searchChips.length > 0 || (searchQuery || "").trim().length > 0;
   const recentCount = sessionRecentRoomIds.filter(id => rooms.some(r => String(r.id) === id)).length;
@@ -426,15 +496,16 @@ function buildLanguageUI() {
   if (hasSearch) {
     const searchTab = document.createElement("button");
     searchTab.type = "button"; searchTab.className = `tab ${selectedLang === "Search" ? "active" : ""}`;
-    searchTab.textContent = `Search (${getFilteredRooms().length})`;
+    searchTab.textContent = `Search (${getSearchMatchedRooms().length})`;
     searchTab.onclick = () => selectLanguage("Search");
     tabs.appendChild(searchTab);
   }
 
+  // Clicking "All" does NOT clear search query/chips; only X / Reset clears search.
   const allTab = document.createElement("button");
-  allTab.type = "button"; allTab.className = `tab ${selectedLang === "All" && !hasSearch ? "active" : ""}`;
+  allTab.type = "button"; allTab.className = `tab ${selectedLang === "All" ? "active" : ""}`;
   allTab.textContent = `All (${rooms.length})`;
-  allTab.onclick = () => { searchChips = []; searchQuery = ""; if ($("searchInput")) $("searchInput").value = ""; toggleSearchClear(); renderSearchChips(); selectLanguage("All"); };
+  allTab.onclick = () => selectLanguage("All");
   tabs.appendChild(allTab);
 
   const sortedLangs = [...ALL_LANGUAGES].sort((a, b) => getLanguagePopularity(b) - getLanguagePopularity(a));
@@ -448,25 +519,31 @@ function buildLanguageUI() {
 }
 function selectLanguage(l) { selectedLang = l; buildLanguageUI(); renderRooms(); }
 
-function getFilteredRooms() {
+function getSearchMatchedRooms() {
   const terms = [...searchChips, (searchQuery || "").trim()].filter(Boolean).map(x => x.toLowerCase());
   return rooms.filter(r => {
     const full = r.maxUsers > 0 && r.members.length >= r.maxUsers;
     if (!showFullRooms && full) return false;
-    if (selectedLang === "Recent") return sessionRecentRoomIds.includes(String(r.id));
-    const langMatch = selectedLang === "All" || selectedLang === "Search" || r.language === selectedLang;
-    if (!terms.length) return langMatch;
+    if (!terms.length) return true;
     const hay = searchScope === "group"
       ? `${r.topic} ${r.level}`.toLowerCase()
       : searchScope === "users"
         ? r.members.map(m => m.name).join(" ").toLowerCase()
         : `${r.topic} ${r.language} ${r.level} ${r.owner} ${r.members.map(m => m.name).join(" ")}`.toLowerCase();
-    return langMatch && terms.every(t => hay.includes(t));
+    return terms.every(t => hay.includes(t));
   });
 }
+
+function getFilteredRooms() {
+  if (selectedLang === "Recent") return rooms.filter(r => sessionRecentRoomIds.includes(String(r.id)));
+  if (selectedLang === "Search") return getSearchMatchedRooms();
+  if (selectedLang === "All") return rooms.filter(r => showFullRooms || !(r.maxUsers > 0 && r.members.length >= r.maxUsers));
+  return rooms.filter(r => r.language === selectedLang && (showFullRooms || !(r.maxUsers > 0 && r.members.length >= r.maxUsers)));
+}
+
 function toggleSearchClear() {
   const input = $("searchInput"), clear = $("searchClearBtn");
-  if (clear) clear.style.display = input && input.value ? "flex" : "none";
+  if (clear) clear.style.display = (input && input.value) || searchChips.length ? "flex" : "none";
 }
 function resetAllSearch() {
   searchChips = []; searchQuery = "";
@@ -477,7 +554,7 @@ function resetAllSearch() {
 function updateSearchResultInfo(shown, total) {
   const info = $("searchResultInfo"); if (!info) return;
   const terms = [...searchChips, (searchQuery || "").trim()].filter(Boolean);
-  const hasFilters = terms.length > 0 || (selectedLang !== "All" && selectedLang !== "Search");
+  const hasFilters = terms.length > 0 || selectedLang !== "All";
   if (!hasFilters) { info.style.display = "none"; info.innerHTML = ""; return; }
   const bits = [`${shown} of ${total} rooms shown`];
   if (terms.length) bits.push(`search: “${escapeHtml(terms.join(", "))}”`);
@@ -497,14 +574,10 @@ function renderRooms() {
   });
   updateSearchResultInfo(list.length, rooms.length);
   if (!list.length) {
-    const hasFilters = searchChips.length > 0 || !!(searchQuery || "").trim() || (selectedLang !== "All" && selectedLang !== "Search");
     const wrap = document.createElement("div"); wrap.className = "no-rooms-box";
-    wrap.innerHTML = `<p>No rooms found${selectedLang !== "All" && selectedLang !== "Search" && selectedLang !== "Recent" ? ` in ${escapeHtml(selectedLang)}` : ""}.</p>`;
-    const btn = document.createElement("button"); btn.type = "button";
-    if (hasFilters) { btn.className = "btn-glass"; btn.textContent = "Clear search & filters"; btn.onclick = resetAllSearch; }
-    else { btn.className = "btn-primary"; btn.textContent = "+ Create a new group"; btn.onclick = () => $("openModalBtn")?.click(); }
-    wrap.appendChild(btn); box.appendChild(wrap);
-    return;
+    wrap.innerHTML = `<p>No rooms found.</p>`;
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "btn-glass"; btn.textContent = "Clear search & filters"; btn.onclick = resetAllSearch;
+    wrap.appendChild(btn); box.appendChild(wrap); return;
   }
   list.forEach(r => {
     const full = r.maxUsers > 0 && r.members.length >= r.maxUsers, mine = currentUser.uid && r.ownerUid === currentUser.uid, locked = Boolean(r.locked);
@@ -571,12 +644,8 @@ function createPeerConnection(id) {
   };
   peerConnections[id] = pc; return pc;
 }
-
 function teardownPeerConnections() {
-  Object.keys(peerConnections).forEach(id => {
-    try { peerConnections[id].close(); } catch (e) {}
-    delete peerConnections[id];
-  });
+  Object.keys(peerConnections).forEach(id => { try { peerConnections[id].close(); } catch (e) {} delete peerConnections[id]; });
   document.querySelectorAll("audio[id^='audio-']").forEach(el => el.remove());
 }
 
@@ -584,11 +653,7 @@ async function joinRoom(id) {
   const r = rooms.find(x => String(x.id) === String(id)); if (!r) return;
   if (String(currentRoomId) === String(id)) return;
   if (r.locked && currentUser.uid !== r.ownerUid) { alert("Room is locked."); return; }
-  if (currentRoomId) {
-    socket?.emit("leave-room", currentRoomId);
-    teardownPeerConnections();
-    stopCamera(); stopScreenShare(); stopMyYoutubeStream();
-  }
+  if (currentRoomId) { socket?.emit("leave-room", currentRoomId); teardownPeerConnections(); stopCamera(); stopScreenShare(); stopMyYoutubeStream(); }
   pushSessionRecentRoom(id);
   currentRoomId = String(id); isMicOn = true; syncMicUi(); clearRoomDm();
   $("socialPanel")?.classList.remove("open");
@@ -602,8 +667,7 @@ function minimizeToLobby() { if (!currentRoomId) return; $("roomView").style.dis
 function restoreRoomView() { $("minimizedRoomBar").style.display = "none"; $("lobbyView").style.display = "none"; $("roomView").style.display = "flex"; $("lobbyFabs").style.display = "none"; $("socialPanel")?.classList.remove("open"); }
 function leaveRoomCompletely() {
   if (currentRoomId) socket?.emit("leave-room", currentRoomId);
-  stopCamera(); stopScreenShare(); stopMyYoutubeStream();
-  teardownPeerConnections();
+  stopCamera(); stopScreenShare(); stopMyYoutubeStream(); teardownPeerConnections();
   if (meterAnim) cancelAnimationFrame(meterAnim);
   if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
   localStream?.getTracks().forEach(t => t.stop()); localStream = null; currentRoomId = null;
@@ -617,7 +681,7 @@ function switchRoomSidebar(tab) {
   $("roomAppsPane").style.display = tab === "apps" ? "flex" : "none";
   if (tab === "friends") renderRoomFriends();
 }
-function openSocialFromMenu() { if (currentRoomId) return; $("profileDropdown").classList.remove("open"); $("socialPanel").classList.add("open"); renderSocialList(); renderSocialChat(); }
+function openSocialFromMenu() { if (currentRoomId) return; $("profileDropdown").classList.remove("open"); $("socialPanel").classList.add("open"); setSocialView(socialView); }
 function openSettings() { $("profileDropdown").classList.remove("open"); $("settingsModal").classList.add("show"); }
 function closeSettings() { showFullRooms = $("showFullToggle").value === "yes"; $("settingsModal").classList.remove("show"); renderRooms(); }
 function openPremiumModal() { $("profileDropdown").classList.remove("open"); $("premiumModal").classList.add("show"); }
@@ -643,24 +707,34 @@ document.addEventListener("DOMContentLoaded", () => {
   $("openModalBtn")?.addEventListener("click", () => { editingRoomId = null; $("createModalTitle").textContent = "Create a New Group"; $("saveRoomBtn").textContent = "Create Room"; $("createRoomForm").reset(); $("createModal").classList.add("show"); });
   $("closeModalBtn")?.addEventListener("click", () => $("createModal").classList.remove("show"));
   $("settingsBtn")?.addEventListener("click", e => { e.stopPropagation(); $("searchScopePopover").classList.toggle("open"); });
-  document.querySelectorAll('input[name="searchScope"]').forEach(r => r.addEventListener("change", e => { searchScope = e.target.value; renderRooms(); }));
+  document.querySelectorAll('input[name="searchScope"]').forEach(r => r.addEventListener("change", e => { searchScope = e.target.value; buildLanguageUI(); renderRooms(); }));
   $("searchInput")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addChip(e.target.value); } });
-  $("searchInput")?.addEventListener("input", e => { searchQuery = e.target.value.toLowerCase(); toggleSearchClear(); buildLanguageUI(); renderRooms(); });
-  $("searchClearBtn")?.addEventListener("click", () => { if ($("searchInput")) $("searchInput").value = ""; searchQuery = ""; toggleSearchClear(); buildLanguageUI(); renderRooms(); $("searchInput")?.focus(); });
-  $("searchBtn")?.addEventListener("click", () => { const v = ($("searchInput")?.value || "").trim(); if (v) addChip(v); else resetAllSearch(); });
+  $("searchInput")?.addEventListener("input", e => { searchQuery = e.target.value.toLowerCase(); if (searchQuery) selectedLang = "Search"; toggleSearchClear(); buildLanguageUI(); renderRooms(); });
+  $("searchClearBtn")?.addEventListener("click", resetAllSearch);
+  $("searchBtn")?.addEventListener("click", () => { const v = ($("searchInput")?.value || "").trim(); if (v) { addChip(v); selectedLang = "Search"; buildLanguageUI(); renderRooms(); } else resetAllSearch(); });
   document.querySelectorAll(".grid-btn").forEach(b => b.addEventListener("click", () => { document.querySelectorAll(".grid-btn").forEach(x => x.classList.remove("active")); b.classList.add("active"); $("roomsContainer").className = `rooms-grid cols-${b.dataset.cols}`; }));
-  $("expandLangsBtn")?.addEventListener("click", () => { isLangExpanded = !isLangExpanded; syncExpandToggleUi(); });
   $("scrollFabBtn")?.addEventListener("click", () => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }));
-  $("socialFabBtn")?.addEventListener("click", () => { if (currentRoomId) return; const open = $("socialPanel").classList.toggle("open"); if (open) { lastReadDmAt = Date.now(); updateSocialUnreadDot(); renderSocialList(); renderSocialChat(); } });
+  $("socialFabBtn")?.addEventListener("click", () => { if (currentRoomId) return; const open = $("socialPanel").classList.toggle("open"); if (open) setSocialView(socialView); });
   $("closeSocialBtn")?.addEventListener("click", () => $("socialPanel").classList.remove("open"));
-  document.querySelectorAll(".social-tab").forEach(t => t.addEventListener("click", () => { document.querySelectorAll(".social-tab").forEach(x => x.classList.remove("active")); t.classList.add("active"); const p = t.dataset.tab === "people"; $("socialPeopleView").style.display = p ? "flex" : "none"; $("socialChatView").style.display = p ? "none" : "flex"; if (!p) { lastReadDmAt = Date.now(); updateSocialUnreadDot(); renderSocialChat(); } }));
+  document.querySelectorAll(".social-tab").forEach(t => t.addEventListener("click", () => setSocialView(t.dataset.tab === "people" ? "people" : "chat-list")));
   document.querySelectorAll('input[name="socialFilter"]').forEach(r => r.addEventListener("change", e => { showingFollowersMode = false; document.querySelector(".btn-followers-pill")?.classList.remove("active"); socialFilter = e.target.value; renderSocialList(); }));
   $("socialSearchInput")?.addEventListener("input", e => { socialSearch = e.target.value.toLowerCase(); renderSocialList(); });
+  $("socialChatSearchInput")?.addEventListener("input", e => { socialChatSearch = e.target.value.toLowerCase(); renderSocialChatList(); });
+
+  $("socialOpenAvatars")?.addEventListener("click", e => {
+    const btn = e.target.closest("[data-open-tab-uid]"); if (!btn) return;
+    const p = openDmTabs.find(x => x.uid === btn.dataset.openTabUid);
+    if (p) { activeDmPeer = p; setSocialView("dm"); }
+  });
+  $("socialOpenAvatars")?.addEventListener("dblclick", e => {
+    const btn = e.target.closest("[data-open-tab-uid]"); if (!btn) return;
+    closeDmTab(btn.dataset.openTabUid);
+  });
 
   $("socialSignInBtn")?.addEventListener("click", () => auth?.signInWithPopup(provider));
   $("socialListContainer")?.addEventListener("click", async e => {
     const openDm = e.target.closest("[data-open-dm]");
-    if (openDm) { openFriendDm(openDm.dataset.openDm, openDm.dataset.openName || ""); return; }
+    if (openDm) { openFriendDm(openDm.dataset.openDm, openDm.dataset.openName || "", openDm.dataset.openImg || ""); return; }
     const jump = e.target.closest("[data-jump-room]");
     if (jump) { jumpToFriendRoom(jump.dataset.jumpRoom); return; }
     const fb = e.target.closest("[data-follow-back]");
@@ -674,17 +748,19 @@ document.addEventListener("DOMContentLoaded", () => {
     if (unf) {
       if (!unf.classList.contains("confirm")) {
         unf.classList.add("confirm"); unf.textContent = "Sure?"; unf.title = "Click again to confirm";
-        setTimeout(() => { unf.classList.remove("confirm"); unf.textContent = "💔"; unf.title = "Unfollow"; }, 2600);
+        setTimeout(() => { unf.classList.remove("confirm"); unf.innerHTML = SVG_UNFOLLOW; unf.title = "Unfollow"; }, 2600);
         return;
       }
       await unfollowUser(unf.dataset.unfollow);
     }
   });
-  ["roomFriendActiveStrip", "roomFriendsList", "socialDmAvatarStrip"].forEach(id => $(id)?.addEventListener("click", e => {
+  $("socialChatListContainer")?.addEventListener("click", e => {
+    const openDm = e.target.closest("[data-open-dm]");
+    if (openDm) openFriendDm(openDm.dataset.openDm, openDm.dataset.openName || "", openDm.dataset.openImg || "");
+  });
+  ["roomFriendActiveStrip", "roomFriendsList"].forEach(id => $(id)?.addEventListener("click", e => {
     const el = e.target.closest("[data-dm-uid]");
-    if (!el) return;
-    if (el.closest("#socialDmAvatarStrip")) openFriendDm(el.dataset.dmUid, el.dataset.dmName || "");
-    else selectRoomDm(el.dataset.dmUid, el.dataset.dmName || "");
+    if (el) selectRoomDm(el.dataset.dmUid, el.dataset.dmName || "");
   }));
 
   $("createRoomForm")?.addEventListener("submit", e => {
@@ -706,7 +782,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("chatForm")?.addEventListener("submit", e => { e.preventDefault(); const t = $("chatInput").value.trim(); if (!t || !currentRoomId) return; socket?.emit("chat-message", { roomId: currentRoomId, user: currentUser.name, text: (activeDmPeer ? `[DM→${activeDmPeer.name}] ` : "") + t }); $("chatInput").value = ""; });
   $("roomDmForm")?.addEventListener("submit", async e => { e.preventDefault(); const t = $("roomDmInput").value.trim(); if (!t || !roomDmPeer || !currentUser.uid || !db) return; await db.collection("friendsChat").add({ uid: currentUser.uid, toUid: roomDmPeer.uid, user: currentUser.name, text: t, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); $("roomDmInput").value = ""; });
-  $("socialChatForm")?.addEventListener("submit", async e => { e.preventDefault(); const t = $("socialChatInput").value.trim(); if (!t || !currentUser.uid || !db) return; const peer = activeDmPeer || getMutualFriends()[0]; if (!peer) return; await db.collection("friendsChat").add({ uid: currentUser.uid, toUid: peer.uid, user: currentUser.name, text: t, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); $("socialChatInput").value = ""; });
+  $("socialChatForm")?.addEventListener("submit", async e => { e.preventDefault(); const t = $("socialChatInput").value.trim(); if (!t || !currentUser.uid || !db || !activeDmPeer) return; await db.collection("friendsChat").add({ uid: currentUser.uid, toUid: activeDmPeer.uid, user: currentUser.name, text: t, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); $("socialChatInput").value = ""; });
   $("ytSearchForm")?.addEventListener("submit", async e => {
     e.preventDefault();
     const q = ($("ytSearchInput")?.value || "").trim(); if (!q) return;
@@ -720,10 +796,8 @@ document.addEventListener("DOMContentLoaded", () => {
       : `<div class="chat-msg system">No videos found.</div>`;
   });
   $("ytResultsList")?.addEventListener("click", e => {
-    const btn = e.target.closest("[data-yt-idx]");
-    if (!btn) return;
-    const v = ytSearchResults[Number(btn.dataset.ytIdx)];
-    if (v) playYoutubeAsStream(v);
+    const btn = e.target.closest("[data-yt-idx]"); if (!btn) return;
+    const v = ytSearchResults[Number(btn.dataset.ytIdx)]; if (v) playYoutubeAsStream(v);
   });
 
   $("loginBtn")?.addEventListener("click", () => auth?.signInWithPopup(provider));
@@ -745,9 +819,9 @@ document.addEventListener("DOMContentLoaded", () => {
       $("pdAvatar").src = currentUser.img; $("pdUserId").textContent = u.uid.slice(0, 12).toUpperCase(); $("pdName").textContent = "Name: " + currentUser.name; $("pdEmail").textContent = "Email: " + currentUser.email;
       await db.collection("users").doc(u.uid).set({ uid: u.uid, name: currentUser.name, email: currentUser.email, img: currentUser.img, lastSeen: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
       const d = (await db.collection("users").doc(u.uid).get()).data() || {};
-      myFollowing = d.following || []; myFollowers = d.followers || []; updateProfileStats(); renderSocialList(); renderRoomFriends(); renderSocialChat();
-      unsubscribeFriendsChat?.(); unsubscribeFriendsChat = db.collection("friendsChat").orderBy("createdAt", "asc").limitToLast(80).onSnapshot(s => { friendsChatMsgs = s.docs.map(x => x.data()); updateSocialUnreadDot(); renderSocialChat(); renderRoomDm(); renderSocialList(); });
-      unsubscribeUsersPresence?.(); unsubscribeUsersPresence = db.collection("users").limit(100).onSnapshot(s => { allUsersCache = []; onlineUsersMap = {}; s.forEach(x => { const v = x.data(); allUsersCache.push({ uid: x.id, name: v.name || "User", img: v.img || "https://i.pravatar.cc/100?img=11" }); if (v.lastSeen?.toMillis) onlineUsersMap[x.id] = v.lastSeen.toMillis(); }); renderSocialList(); renderRoomFriends(); renderSocialDmStrip(); });
+      myFollowing = d.following || []; myFollowers = d.followers || []; updateProfileStats(); renderSocialList(); renderRoomFriends(); renderSocialChatList();
+      unsubscribeFriendsChat?.(); unsubscribeFriendsChat = db.collection("friendsChat").orderBy("createdAt", "asc").limitToLast(80).onSnapshot(s => { friendsChatMsgs = s.docs.map(x => x.data()); updateSocialUnreadDot(); renderSocialChatList(); renderSocialDm(); renderRoomDm(); renderSocialList(); });
+      unsubscribeUsersPresence?.(); unsubscribeUsersPresence = db.collection("users").limit(100).onSnapshot(s => { allUsersCache = []; onlineUsersMap = {}; s.forEach(x => { const v = x.data(); allUsersCache.push({ uid: x.id, name: v.name || "User", img: v.img || "https://i.pravatar.cc/100?img=11" }); if (v.lastSeen?.toMillis) onlineUsersMap[x.id] = v.lastSeen.toMillis(); }); renderSocialList(); renderRoomFriends(); renderSocialChatList(); renderOpenDmTabs(); });
     } else {
       currentUser = { uid: null, name: "Guest", email: "", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
       $("loginBtn").style.display = "inline-block"; $("userPill").style.display = "none";
