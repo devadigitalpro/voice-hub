@@ -16,6 +16,12 @@ const ALL_LANGUAGES = [
 const ALL_SCOPES = ["language", "level", "topic", "users", "group"];
 const avatarColors = ["#e11d48","#0d9488","#9333ea","#d97706","#2563eb","#059669"];
 
+// Brand Logo SVG & Professional Studio Mic SVGs
+const VH_LOGO_SVG = `<svg viewBox="0 0 36 36" width="24" height="24" aria-hidden="true"><defs><linearGradient id="vhC" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0a84ff"/></linearGradient></defs><path d="M18 3C9.7 3 3 9.2 3 16.9c0 3.7 1.6 7.1 4.2 9.5-.4 2.2-1.4 4.1-2.5 5.4-.3.4 0 1 .5.9 2.7-.4 5.2-1.5 7.1-2.7 1.8.5 3.7.8 5.7.8 8.3 0 15-6.2 15-13.9C33 9.2 26.3 3 18 3z" fill="url(#vhC)"/><rect x="11.5" y="13.5" width="3" height="7" rx="1.5" fill="#070d18"/><rect x="16.5" y="10" width="3" height="14" rx="1.5" fill="#070d18"/><rect x="21.5" y="13.5" width="3" height="7" rx="1.5" fill="#070d18"/></svg>`;
+const SVG_STUDIO_MIC = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm-1.2-8.2h2.4v.9h-2.4zm0 1.8h2.4v.9h-2.4zm0 1.8h2.4v.9h-2.4z"/><path d="M19 11a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V20H8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-2.08A7 7 0 0 0 19 11z"/></svg>`;
+const SVG_STUDIO_MIC_OFF = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3z" opacity=".45"/><path d="M19 11a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V20H8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-2.08A7 7 0 0 0 19 11z" opacity=".45"/><line x1="3" y1="3" x2="21" y2="21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+const SVG_GEAR = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
+const SVG_EDIT = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
 const SVG_PHONE = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`;
 const SVG_UNFOLLOW = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="18" y1="8" x2="23" y2="13"/><line x1="23" y1="8" x2="18" y2="13"/></svg>`;
 
@@ -33,10 +39,11 @@ let favLangs = [];
 try { const f = JSON.parse(localStorage.getItem("vh_fav_langs") || "[]"); if (Array.isArray(f)) favLangs = f.map(String); } catch (e) {}
 
 let isLangExpanded = false, selectedLang = "All", searchChips = [], searchQuery = "";
-let selectedSearchScopes = new Set(ALL_SCOPES); // Multi-select search scopes
+let searchAllMode = true;
+let selectedSearchScopes = new Set();
 let showFullRooms = true, selectedPlan = "supporter";
 let editingRoomId = null, modalSelectedLangs = ["English"], modalLimitMode = "unlimited", modalLimitCount = 2, modalMicPerm = "all", modalLocked = false;
-let pendingUnfollowUid = null, previewRoomId = null, isRoomMinimized = false;
+let pendingUnfollowUid = null, isRoomMinimized = false;
 let magicMicEnabled = false, magicCamEnabled = false, ipShieldEnabled = true;
 let generatedSelfBanOtp = null;
 
@@ -81,10 +88,10 @@ function setScrollArrow(isUp) {
   if (tip) tip.textContent = isUp ? "Scroll To Top" : "Scroll To Bottom";
 }
 function syncSearchScopeUi() {
+  $("spAllBtn")?.classList.toggle("active", searchAllMode);
   document.querySelectorAll("#searchScopePopover .sp-pill").forEach(btn => {
-    btn.classList.toggle("active", selectedSearchScopes.has(btn.dataset.scope));
+    btn.classList.toggle("active", !searchAllMode && selectedSearchScopes.has(btn.dataset.scope));
   });
-  $("spAllBtn")?.classList.toggle("active", selectedSearchScopes.size === ALL_SCOPES.length);
 }
 
 let auth = null, db = null, provider = null, socket = null;
@@ -122,14 +129,22 @@ function sortPinnedFirst(list) {
 }
 
 function findUserRoom(uid) { return rooms.find(r => Array.isArray(r.members) && r.members.some(m => m.uid === uid)); }
-function showFriendRoomPreview(uid) {
+function openRoomPreviewModal(uid) {
   const room = findUserRoom(uid); if (!room) { alert("User is not in an active room."); return; }
-  previewRoomId = room.id;
-  if ($("rpbTitle")) $("rpbTitle").textContent = room.topic;
-  if ($("rpbMeta")) $("rpbMeta").textContent = `${room.language} • ${room.members.length} user${room.members.length === 1 ? "" : "s"}`;
-  if ($("friendRoomPreviewBar")) $("friendRoomPreviewBar").style.display = "flex";
+  $("prmLogo").innerHTML = VH_LOGO_SVG;
+  $("prmLang").textContent = room.language;
+  $("prmLevel").textContent = room.level;
+  $("prmTopic").textContent = room.topic;
+  $("prmMembers").innerHTML = room.members.slice(0, 8).map(m => `<div class="member-slot"><img src="${escapeHtml(m.img)}" class="avatar-img-circle" style="width:46px;height:46px;" onerror="this.src='https://i.pravatar.cc/120?img=11'"/><span class="member-name-mini">${escapeHtml(m.name)}</span></div>`).join("") || `<span class="unlimited-pill">No members yet</span>`;
+  $("prmJoinBtn").onclick = () => {
+    closeRoomPreviewModal();
+    $("socialPanel")?.classList.remove("open");
+    syncBodyScrollLock();
+    joinRoom(room.id);
+  };
+  $("roomPreviewModal")?.classList.add("show");
 }
-function hideFriendRoomPreview() { previewRoomId = null; if ($("friendRoomPreviewBar")) $("friendRoomPreviewBar").style.display = "none"; }
+function closeRoomPreviewModal() { $("roomPreviewModal")?.classList.remove("show"); }
 
 const DOCS = {
   app: ["VoiceHub App", "Install from browser menu (Add to Home Screen)."],
@@ -240,9 +255,9 @@ function addChip(v) {
   const t = (v || "").trim(); if (!t) return;
   if (!searchChips.includes(t)) searchChips.push(t);
   if ($("searchInput")) $("searchInput").value = "";
-  searchQuery = ""; toggleSearchClear(); renderSearchChips(); buildLanguageUI(); renderRooms();
+  searchQuery = ""; renderSearchChips(); buildLanguageUI(); renderRooms();
 }
-function removeChip(i) { searchChips.splice(i, 1); toggleSearchClear(); renderSearchChips(); buildLanguageUI(); renderRooms(); }
+function removeChip(i) { searchChips.splice(i, 1); renderSearchChips(); buildLanguageUI(); renderRooms(); }
 
 function openMemberProfilePopover(e, m) {
   e.stopPropagation();
@@ -263,10 +278,16 @@ function openMemberProfilePopover(e, m) {
   $("popFBtn").onclick = async () => { await followUser(m); $("popFBtn").textContent = "Following"; };
 }
 function popClose() { $("userProfilePopover")?.classList.remove("open"); }
+
+let openRoomPopId = null;
 function openRoomPopover(e, id) {
   e.stopPropagation();
-  const r = rooms.find(x => String(x.id) === String(id)); if (!r) return;
   const pop = $("roomInfoPopover");
+  if (pop.classList.contains("open") && openRoomPopId === String(id)) {
+    pop.classList.remove("open"); openRoomPopId = null; return;
+  }
+  const r = rooms.find(x => String(x.id) === String(id)); if (!r) return;
+  openRoomPopId = String(id);
   pop.innerHTML = `<div class="rip-header"><img src="${escapeHtml(r.ownerImg)}" class="rip-avatar" onerror="this.src='https://i.pravatar.cc/120?img=11'"/><div><strong>${escapeHtml(r.owner)}</strong><div style="font-size:11px;color:#7dd3fc;">Owner</div></div></div><div class="rip-row"><span>Language:</span><strong>${escapeHtml(r.language)}</strong></div><div class="rip-row"><span>Level:</span><strong>${escapeHtml(r.level)}</strong></div><div class="rip-row"><span>Capacity:</span><strong>${r.maxUsers || "Unlimited"}</strong></div><div class="rip-row"><span>Members:</span><strong>${r.members.length}</strong></div><div class="rip-row"><span>Status:</span><strong>${r.locked ? "Locked" : "Open"}</strong></div>`;
   pop.style.visibility = "hidden"; pop.classList.add("open");
   const pr = pop.getBoundingClientRect(); pop.style.visibility = "visible";
@@ -403,7 +424,7 @@ function renderSocialList() {
         </div>
         <div class="social-actions">
           ${followBack ? `<button type="button" class="btn-follow-back" data-follow-back="${escapeHtml(f.uid)}">Follow back</button>` : ""}
-          ${uRoom && !inMyRoom ? `<button type="button" class="btn-icon-clean ${isFull || isLocked ? "blocked" : ""}" title="Preview ${escapeHtml(uRoom.topic)}" data-preview-room="${escapeHtml(f.uid)}">${SVG_PHONE}</button>` : ""}
+          ${uRoom && !inMyRoom ? `<button type="button" class="btn-icon-clean ${isFull || isLocked ? "blocked" : ""}" title="View ${escapeHtml(uRoom.topic)}" data-preview-room="${escapeHtml(f.uid)}">${SVG_PHONE}</button>` : ""}
           ${inMyRoom ? `<span class="with-you-tag">With you</span>` : ""}
           ${!showingFollowersMode ? `<button type="button" class="btn-icon-clean unfollow" title="Unfollow" data-unfollow="${escapeHtml(f.uid)}" data-unfollow-name="${escapeHtml(f.name || "")}">${SVG_UNFOLLOW}</button>` : ""}
         </div>
@@ -413,7 +434,7 @@ function renderSocialList() {
 
 function renderSocialChatList() {
   const el = $("socialChatListContainer"); if (!el) return;
-  if (!currentUser.uid) { el.innerHTML = `<div class="chat-msg system">Sign in with Google to view chats.</div>`; return; }
+  if (!currentUser.uid) { el.innerHTML = `<div class="chat-msg system">Sign in to view chats.</div>`; return; }
   let list = getMutualFriends();
   if (socialChatSearch) list = list.filter(u => (u.name || "").toLowerCase().includes(socialChatSearch));
   if (!list.length) { el.innerHTML = `<div class="chat-msg system">No conversations yet.</div>`; return; }
@@ -538,10 +559,9 @@ function buildLanguageUI() {
 }
 function selectLanguage(l) { selectedLang = l; buildLanguageUI(); renderRooms(); }
 
-// Multi-select search matching across selectedSearchScopes
 function getSearchMatchedRooms() {
   const terms = [...searchChips, (searchQuery || "").trim()].filter(Boolean).map(x => x.toLowerCase());
-  const scopes = selectedSearchScopes.size ? Array.from(selectedSearchScopes) : ALL_SCOPES;
+  const scopes = (searchAllMode || !selectedSearchScopes.size) ? ALL_SCOPES : Array.from(selectedSearchScopes);
   return rooms.filter(r => {
     const full = r.maxUsers > 0 && r.members.length >= r.maxUsers;
     if (!showFullRooms && full) return false;
@@ -562,8 +582,7 @@ function getFilteredRooms() {
   if (selectedLang === "All") return rooms.filter(r => showFullRooms || !(r.maxUsers > 0 && r.members.length >= r.maxUsers));
   return rooms.filter(r => String(r.language).toLowerCase().includes(selectedLang.toLowerCase()) && (showFullRooms || !(r.maxUsers > 0 && r.members.length >= r.maxUsers)));
 }
-function toggleSearchClear() { const input = $("searchInput"), clear = $("searchClearBtn"); if (clear) clear.style.display = (input && input.value) || searchChips.length ? "flex" : "none"; }
-function resetAllSearch() { searchChips = []; searchQuery = ""; if ($("searchInput")) $("searchInput").value = ""; toggleSearchClear(); renderSearchChips(); selectLanguage("All"); }
+function resetAllSearch() { searchChips = []; searchQuery = ""; if ($("searchInput")) $("searchInput").value = ""; renderSearchChips(); selectLanguage("All"); }
 function updateSearchResultInfo(shown, total) {
   const info = $("searchResultInfo"); if (!info) return;
   const terms = [...searchChips, (searchQuery || "").trim()].filter(Boolean);
@@ -597,15 +616,15 @@ function renderRooms() {
     if (!r.maxUsers && !r.members.length) av = `<div class="unlimited-pill">Unlimited spots open</div>`;
     else if (r.maxUsers > 0) for (let i = visibleMembers.length; i < Math.min(r.maxUsers, 10); i++) av += `<div class="avatar-empty"></div>`;
 
-    const micBadge = r.micPerm === "owner" ? `<span class="badge-mute" title="Muted for members">🔇</span>`
-      : r.micPerm === "roles" ? `<span class="badge-dots" title="Role-based mic"><i></i><i></i><i class="off"></i></span>`
-      : `<span class="badge-mic-all" title="All can speak">🎙</span>`;
+    const micBadge = r.micPerm === "owner" ? `<span class="badge-mic-svg muted" title="Muted for members">${SVG_STUDIO_MIC_OFF}</span>`
+      : r.micPerm === "roles" ? `<span class="badge-mic-svg roles" title="Role-based mic">${SVG_STUDIO_MIC}</span><span class="badge-bars"><i></i><i></i><i class="off"></i></span>`
+      : `<span class="badge-mic-svg all" title="All can speak">${SVG_STUDIO_MIC}</span>`;
     const overflowBadge = overflowCount > 0 ? `<button type="button" class="badge-overflow" onclick="event.stopPropagation();alert('${r.members.length} users inside this room.');">+${overflowCount}</button>` : "";
 
     const card = document.createElement("div"); card.className = `room-card ${mine ? "my-room" : ""} ${full ? "is-full" : ""} ${locked ? "is-locked" : ""}`;
     const btnText = locked && !mine ? "Room locked" : full ? "This group is full." : (r.micPerm === "owner" ? "Join and chat now" : "Join and talk now");
     const disabled = (locked && !mine) || full;
-    card.innerHTML = `<div><div class="card-header"><div class="card-title-group"><div class="mini-ring"></div><div><span class="card-lang">${escapeHtml(r.language)}</span><span class="card-level">${escapeHtml(r.level)}</span><span class="card-status-icons">${micBadge}${overflowBadge}</span>${mine ? `<span class="card-badge-you">Yours</span>` : ""}</div></div><div>${mine ? `<button type="button" class="card-edit-btn" onclick="openEditGroupModal('${r.id}')">✎</button>` : ""}<button type="button" class="card-gear-btn" onclick="openRoomPopover(event,'${r.id}')">⚙</button></div></div><div class="card-topic">${escapeHtml(r.topic)}</div><div class="avatars-row">${av}</div></div><button type="button" class="btn-join-dashed" ${disabled ? "disabled" : `onclick="joinRoom('${r.id}')"`}>${btnText}</button>`;
+    card.innerHTML = `<div><div class="card-header"><div class="card-title-group"><span class="card-logo-wrap">${VH_LOGO_SVG}</span><div><span class="card-lang">${escapeHtml(r.language)}</span><span class="card-level">${escapeHtml(r.level)}</span><span class="card-status-icons">${micBadge}${overflowBadge}</span>${mine ? `<span class="card-badge-you">Yours</span>` : ""}</div></div><div class="card-actions-right">${mine ? `<button type="button" class="card-edit-btn" title="Edit Room" onclick="openEditGroupModal('${r.id}')">${SVG_EDIT}</button>` : ""}<button type="button" class="card-gear-btn" title="Room Info" onclick="openRoomPopover(event,'${r.id}')">${SVG_GEAR}</button></div></div><div class="card-topic">${escapeHtml(r.topic)}</div><div class="avatars-row">${av}</div></div><button type="button" class="btn-join-dashed" ${disabled ? "disabled" : `onclick="joinRoom('${r.id}')"`}>${btnText}</button>`;
     box.appendChild(card);
   });
 }
@@ -724,8 +743,11 @@ async function startPaypalCheckout() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  // Restore Scroll To Top / Bottom FAB behavior
-  window.addEventListener("scroll", () => setScrollArrow((window.innerHeight + window.scrollY) >= (document.body.offsetHeight - 120)));
+  window.addEventListener("scroll", () => {
+    setScrollArrow((window.innerHeight + window.scrollY) >= (document.body.offsetHeight - 120));
+    $("roomInfoPopover")?.classList.remove("open");
+    openRoomPopId = null;
+  });
   if ($("scrollFabBtn")) {
     setScrollArrow(false);
     $("scrollFabBtn").addEventListener("click", () => {
@@ -752,13 +774,16 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!txt || txt === "—") return;
     try { await navigator.clipboard.writeText(txt); }
     catch (e) { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
-    const btn = $("copyIdBtn"); if (btn) { btn.textContent = "Copied!"; setTimeout(() => { btn.textContent = "Copy ID"; }, 1800); }
+    const btn = $("copyIdBtn");
+    if (btn) {
+      btn.textContent = "✓ Copied"; btn.classList.add("copied");
+      setTimeout(() => { btn.textContent = "Copy ID"; btn.classList.remove("copied"); }, 1800);
+    }
   });
 
   $("sbSendCodeBtn")?.addEventListener("click", () => {
-    if (!currentUser.email) { $("sbCodeStatus").textContent = "No email found on account."; return; }
     generatedSelfBanOtp = String(Math.floor(100000 + Math.random() * 900000));
-    $("sbCodeStatus").textContent = `Test code sent to ${currentUser.email}: ${generatedSelfBanOtp}`;
+    $("sbCodeStatus").textContent = `Demo code: ${generatedSelfBanOtp}`;
   });
   $("sbSubmitBtn")?.addEventListener("click", async () => {
     if (!$("sbAgreeCheck")?.checked) { alert("Please confirm and agree to the rules first."); return; }
@@ -768,12 +793,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (currentUser.uid && db) {
       await db.collection("users").doc(currentUser.uid).set({ selfBanUntil: Date.now() + days * 24 * 60 * 60 * 1000, selfBanDays: days, selfBanEmail: currentUser.email }, { merge: true });
     }
-    closeSelfBanModal(); alert(`Self-ban request submitted for ${days} day${days === 1 ? "" : "s"}.`); auth?.signOut();
+    closeSelfBanModal(); alert(`Self-ban request saved for ${days} day${days === 1 ? "" : "s"}.`); auth?.signOut();
   });
 
   syncSearchScopeUi(); renderModalLangChips(); renderModalLangList(); syncLimitUi(); syncMicPermUi(); syncLockUi(); buildLanguageUI(); renderRooms();
 
-  // Clicking anywhere on Language box toggles the scrollable list
   $("roomLangBox")?.addEventListener("click", e => {
     if (e.target.closest("[data-rm-lang]")) return;
     const box = $("roomLangListBox"); if (box) box.style.display = box.style.display === "none" ? "flex" : "none";
@@ -798,8 +822,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("unfollowConfirmYes")?.addEventListener("click", async () => { const uid = pendingUnfollowUid; hideUnfollowConfirm(); if (uid) await unfollowUser(uid); });
   $("unfollowConfirmNo")?.addEventListener("click", hideUnfollowConfirm);
-  $("rpbJoinBtn")?.addEventListener("click", () => { const id = previewRoomId; hideFriendRoomPreview(); if (id) { $("socialPanel")?.classList.remove("open"); syncBodyScrollLock(); joinRoom(id); } });
-  $("rpbCloseBtn")?.addEventListener("click", hideFriendRoomPreview);
 
   $("premiumBtn")?.addEventListener("click", openPremiumModal);
   $("openModalBtn")?.addEventListener("click", () => {
@@ -809,25 +831,24 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   $("closeModalBtn")?.addEventListener("click", () => $("createModal").classList.remove("show"));
 
-  // Multi-Select Search Filter Popover
+  // Exclusive Search All vs Multi-select individual pills
   $("settingsBtn")?.addEventListener("click", e => { e.stopPropagation(); $("searchScopePopover").classList.toggle("open"); });
   document.querySelectorAll("#searchScopePopover .sp-pill").forEach(btn => btn.addEventListener("click", () => {
     const s = btn.dataset.scope;
-    if (selectedSearchScopes.has(s)) {
-      if (selectedSearchScopes.size > 1) selectedSearchScopes.delete(s);
-    } else {
-      selectedSearchScopes.add(s);
-    }
+    searchAllMode = false;
+    if (selectedSearchScopes.has(s)) selectedSearchScopes.delete(s);
+    else selectedSearchScopes.add(s);
+    if (selectedSearchScopes.size === 0) searchAllMode = true;
     syncSearchScopeUi(); buildLanguageUI(); renderRooms();
   }));
   $("spAllBtn")?.addEventListener("click", () => {
-    selectedSearchScopes = new Set(ALL_SCOPES);
+    searchAllMode = true;
+    selectedSearchScopes.clear();
     syncSearchScopeUi(); buildLanguageUI(); renderRooms();
   });
 
   $("searchInput")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addChip(e.target.value); selectedLang = "Search"; buildLanguageUI(); renderRooms(); } });
-  $("searchInput")?.addEventListener("input", e => { searchQuery = e.target.value.toLowerCase(); if (searchQuery) selectedLang = "Search"; toggleSearchClear(); buildLanguageUI(); renderRooms(); });
-  $("searchClearBtn")?.addEventListener("click", resetAllSearch);
+  $("searchInput")?.addEventListener("input", e => { searchQuery = e.target.value.toLowerCase(); if (searchQuery) selectedLang = "Search"; buildLanguageUI(); renderRooms(); });
   $("searchBtn")?.addEventListener("click", () => { const v = ($("searchInput")?.value || "").trim(); if (v) { addChip(v); selectedLang = "Search"; buildLanguageUI(); renderRooms(); } else resetAllSearch(); });
   document.querySelectorAll(".grid-btn").forEach(b => b.addEventListener("click", () => { document.querySelectorAll(".grid-btn").forEach(x => x.classList.remove("active")); b.classList.add("active"); $("roomsContainer").className = `rooms-grid cols-${b.dataset.cols}`; }));
 
@@ -836,9 +857,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const open = $("socialPanel").classList.toggle("open"); syncBodyScrollLock();
     if (open) setSocialView(socialView);
   });
-  $("socialBackdrop")?.addEventListener("click", () => { hideUnfollowConfirm(); hideFriendRoomPreview(); $("socialPanel").classList.remove("open"); syncBodyScrollLock(); });
-  $("closeSocialBtn")?.addEventListener("click", () => { hideUnfollowConfirm(); hideFriendRoomPreview(); $("socialPanel").classList.remove("open"); syncBodyScrollLock(); });
-  document.querySelectorAll(".social-tab").forEach(t => t.addEventListener("click", () => { hideUnfollowConfirm(); hideFriendRoomPreview(); setSocialView(t.dataset.tab === "people" ? "people" : "chat-list"); }));
+  $("socialBackdrop")?.addEventListener("click", () => { hideUnfollowConfirm(); $("socialPanel").classList.remove("open"); syncBodyScrollLock(); });
+  $("closeSocialBtn")?.addEventListener("click", () => { hideUnfollowConfirm(); $("socialPanel").classList.remove("open"); syncBodyScrollLock(); });
+  document.querySelectorAll(".social-tab").forEach(t => t.addEventListener("click", () => { hideUnfollowConfirm(); setSocialView(t.dataset.tab === "people" ? "people" : "chat-list"); }));
   document.querySelectorAll('input[name="socialFilter"]').forEach(r => r.addEventListener("change", e => { showingFollowersMode = false; document.querySelector(".btn-followers-pill")?.classList.remove("active"); socialFilter = e.target.value; renderSocialList(); }));
   $("socialSearchInput")?.addEventListener("input", e => { socialSearch = e.target.value.toLowerCase(); renderSocialList(); });
   $("socialChatSearchInput")?.addEventListener("input", e => { socialChatSearch = e.target.value.toLowerCase(); renderSocialChatList(); });
@@ -855,7 +876,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const handleSocialRowClick = async (e) => {
     const pin = e.target.closest("[data-pin-uid]"); if (pin) { togglePinFriend(pin.dataset.pinUid); return; }
     const openDm = e.target.closest("[data-open-dm]"); if (openDm) { openFriendDm(openDm.dataset.openDm, openDm.dataset.openName || "", openDm.dataset.openImg || ""); return; }
-    const prev = e.target.closest("[data-preview-room]"); if (prev) { showFriendRoomPreview(prev.dataset.previewRoom); return; }
+    const prev = e.target.closest("[data-preview-room]"); if (prev) { openRoomPreviewModal(prev.dataset.previewRoom); return; }
     const fb = e.target.closest("[data-follow-back]"); if (fb) { const uid = fb.dataset.followBack; const p = allUsersCache.find(u => u.uid === uid) || myFollowing.find(f => f.uid === uid); if (p) await followUser({ uid: p.uid, name: p.name, img: p.img }); return; }
     const unf = e.target.closest("[data-unfollow]"); if (unf) showUnfollowConfirm(unf.dataset.unfollow, unf.dataset.unfollowName || "");
   };
@@ -899,7 +920,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("click", e => {
     if (!$("profileDropdown")?.contains(e.target) && !$("userPill")?.contains(e.target)) syncProfileDropdownState(false);
     if (!e.target.closest("#settingsBtn") && !e.target.closest("#searchScopePopover")) $("searchScopePopover")?.classList.remove("open");
-    if (!e.target.closest(".card-gear-btn")) $("roomInfoPopover")?.classList.remove("open");
+    if (!e.target.closest(".card-gear-btn")) { $("roomInfoPopover")?.classList.remove("open"); openRoomPopId = null; }
     if (!e.target.closest(".member-slot") && !e.target.closest(".strip-gear")) $("userProfilePopover")?.classList.remove("open");
     if (!e.target.closest("#roomLangBox") && !e.target.closest("#roomLangListBox")) { if ($("roomLangListBox")) $("roomLangListBox").style.display = "none"; }
   });
