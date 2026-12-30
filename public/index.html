@@ -7,6 +7,15 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- Exact Original Liquid Mesh Background + Subtle Dotted Overlay -->
+  <div class="liquid-bg">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+    <div class="blob blob-4"></div>
+  </div>
+  <div class="noise-overlay"></div>
+
   <header class="navbar glass-surface">
     <div class="brand" onclick="minimizeToLobby()">
       <svg viewBox="0 0 32 32" width="28" height="28">
@@ -73,21 +82,27 @@
       <button type="button" class="btn-glass" onclick="openDocModal('community')">Community</button>
     </div>
 
+    <!-- Search Row: Settings -> Search Box -> 3x/2x/1x (kept in exact order on mobile) -->
     <div class="search-row">
-      <button type="button" id="settingsBtn" class="btn-settings glass-surface" title="Search Scope">⚙</button>
+      <button type="button" id="settingsBtn" class="btn-settings glass-surface" title="Search Filter">⚙</button>
       <div id="searchScopePopover" class="search-popover">
         <div class="sp-title">Search Filter</div>
-        <label class="sp-opt"><input type="radio" name="searchScope" value="all" checked /> Topic + Users</label>
-        <label class="sp-opt"><input type="radio" name="searchScope" value="group" /> Group Topic Only</label>
-        <label class="sp-opt"><input type="radio" name="searchScope" value="users" /> Users Only</label>
+        <div class="sp-grid">
+          <button type="button" class="sp-pill" data-scope="language">Language</button>
+          <button type="button" class="sp-pill" data-scope="level">Level</button>
+          <button type="button" class="sp-pill" data-scope="topic">Topic</button>
+          <button type="button" class="sp-pill" data-scope="users">User</button>
+          <button type="button" class="sp-pill sp-full" data-scope="group">Group Info</button>
+        </div>
+        <button type="button" class="sp-all-btn active" data-scope="all">Search All</button>
       </div>
 
       <div class="search-box glass-surface">
         <div id="searchChips" class="search-chips"></div>
-        <input type="text" id="searchInput" placeholder="Search by Topic, Language, Level or User" aria-label="Search rooms" autocomplete="off" />
+        <input type="text" id="searchInput" placeholder="Search Topic, Language, Level or User" aria-label="Search rooms" autocomplete="off" />
         <button type="button" id="searchClearBtn" class="search-clear" title="Clear search" style="display:none;">✕</button>
         <button type="button" id="searchBtn" class="btn-search" title="Search">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </button>
       </div>
 
@@ -233,13 +248,8 @@
     </aside>
   </section>
 
+  <!-- Only Social FAB (Scroll button removed) -->
   <div class="floating-fab-group" id="lobbyFabs">
-    <div class="fab-wrap">
-      <span class="fab-tooltip" id="scrollTooltip">Scroll To Bottom</span>
-      <button type="button" id="scrollFabBtn" class="fab-btn" aria-label="Scroll">
-        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-      </button>
-    </div>
     <div class="fab-wrap">
       <span class="fab-tooltip">Social</span>
       <button type="button" id="socialFabBtn" class="fab-btn" aria-label="Social">
@@ -265,7 +275,7 @@
     </div>
 
     <div id="unfollowConfirmBar" class="unfollow-confirm-bar" style="display:none;">
-      <span id="unfollowConfirmText">Unfollow this user?</span>
+      <span id="unfollowConfirmText">⚠️ Unfollow this user?</span>
       <div class="ucb-actions">
         <button type="button" id="unfollowConfirmYes" class="btn-ucb-yes">Unfollow</button>
         <button type="button" id="unfollowConfirmNo" class="btn-ucb-no">Cancel</button>
@@ -327,50 +337,65 @@
   <div class="modal-overlay" id="docModal"><div class="modal glass-panel paper-modal"><h2 id="docModalTitle">Document</h2><div id="docModalBody" style="font-size:13.5px;color:#cbd5e1;line-height:1.7;"></div><div class="modal-actions"><button type="button" class="btn-primary" onclick="closeDocModal()">Close</button></div></div></div>
   <div class="modal-overlay" id="premiumModal"><div class="modal glass-panel paper-modal"><h2 style="color:#fde047;">Support Us / Premium</h2><div class="plan-grid"><button type="button" class="plan-card active" id="planSupporterBtn" onclick="selectPlan('supporter')"><strong>Supporter (30d)</strong><span>₹99 / $5</span></button><button type="button" class="plan-card" id="planPlusBtn" onclick="selectPlan('plus')"><strong>Supporter Plus (30d)</strong><span>₹199 / $10</span></button></div><div class="gateway-actions"><button type="button" class="btn-razorpay" onclick="startRazorpayCheckout()">Razorpay (₹)</button><button type="button" class="btn-paypal" onclick="startPaypalCheckout()">PayPal ($)</button></div><div id="paymentStatusBox" class="payment-status-box">Ready. Add keys in Render Environment.</div><div class="modal-actions"><button type="button" class="btn-glass" onclick="closePremiumModal()">Close</button></div></div></div>
 
-  <!-- Create / Edit Group Modal -->
+  <!-- Compact 2x2 Create / Edit Group Modal -->
   <div class="modal-overlay" id="createModal">
-    <div class="modal glass-panel paper-modal">
-      <h2 id="createModalTitle">Create a New Group</h2>
+    <div class="modal glass-panel paper-modal create-modal-compact">
+      <div class="cm-head">
+        <h2 id="createModalTitle">Create Group</h2>
+        <div class="cm-mini-tools">
+          <button type="button" id="roomLockToggleBtn" class="mini-lock-btn unlocked" title="Private Group Lock" aria-pressed="false">
+            <span id="lockIconSpan">🔓</span>
+            <span id="lockLabelSpan">Private</span>
+          </button>
+        </div>
+      </div>
       <form id="createRoomForm">
-        <label>Topic (Optional)</label>
-        <input type="text" id="roomTopic" placeholder="e.g., Daily English Speaking" />
-
-        <label>Language <span class="hint-inline">(Choose up to 2 · star to favorite)</span></label>
-        <div id="roomLangChips" class="lang-chips-box"></div>
-        <button type="button" id="toggleLangListBtn" class="lang-picker-trigger">+ Add language</button>
-        <div id="roomLangListBox" class="lang-scroll-list thin-scroll" style="display:none;"></div>
-
-        <label>Level</label>
-        <select id="roomLevel"><option>Any Level</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select>
-
-        <label>Participant Limit</label>
-        <div class="limit-mode-row">
-          <button type="button" id="limitUnlimitedBtn" class="limit-mode-btn active">Unlimited</button>
-          <button type="button" id="limitLimitedBtn" class="limit-mode-btn">Limited</button>
+        <div class="cm-grid-2">
+          <div>
+            <label>Topic</label>
+            <input type="text" id="roomTopic" placeholder="Optional topic..." />
+          </div>
+          <div>
+            <label>Maximum People</label>
+            <div class="cm-limit-inline">
+              <select id="roomMaxMode">
+                <option value="unlimited">Unlimited</option>
+                <option value="limited">Limited</option>
+              </select>
+              <div id="limitStepperBox" class="stepper-mini" style="display:none;">
+                <button type="button" id="limitMinusBtn">−</button>
+                <span id="limitValueText">2</span>
+                <button type="button" id="limitPlusBtn">+</button>
+              </div>
+            </div>
+          </div>
         </div>
-        <div id="limitStepperBox" class="stepper-box" style="display:none;">
-          <button type="button" id="limitMinusBtn" class="stepper-btn">−</button>
-          <span id="limitValueText" class="stepper-val">2 Users</span>
-          <button type="button" id="limitPlusBtn" class="stepper-btn">+</button>
+
+        <div class="cm-grid-2">
+          <div style="position:relative;">
+            <label>Language <span class="hint-inline">(max 2)</span></label>
+            <div id="roomLangBox" class="lang-box-compact">
+              <div id="roomLangChips" class="lang-chips-box"></div>
+              <button type="button" id="toggleLangListBtn" class="lang-add-mini">+</button>
+            </div>
+            <div id="roomLangListBox" class="lang-scroll-list thin-scroll" style="display:none;"></div>
+          </div>
+          <div>
+            <label>Level</label>
+            <select id="roomLevel"><option>Any Level</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select>
+          </div>
         </div>
 
-        <label>Microphone Access</label>
-        <div class="mic-perm-row">
+        <div class="cm-mic-row">
+          <span class="cm-mic-label">Mic:</span>
           <button type="button" class="mic-perm-btn active" data-mic-perm="all">All</button>
           <button type="button" class="mic-perm-btn" data-mic-perm="roles">Roles</button>
           <button type="button" class="mic-perm-btn" data-mic-perm="owner">Muted</button>
         </div>
 
-        <div class="lock-action-row">
-          <button type="button" id="roomLockToggleBtn" class="lock-toggle-btn unlocked" aria-pressed="false">
-            <span id="lockIconSpan">🔓</span>
-            <span id="lockLabelSpan">Room Open (Click to Lock)</span>
-          </button>
-        </div>
-
-        <div class="modal-actions">
+        <div class="modal-actions cm-actions">
           <button type="button" id="closeModalBtn" class="btn-glass">Cancel</button>
-          <button type="submit" class="btn-primary" id="saveRoomBtn">Create Room</button>
+          <button type="submit" class="btn-primary" id="saveRoomBtn">Create Group</button>
         </div>
       </form>
     </div>
@@ -403,7 +428,6 @@
         <h2 style="font-size:18px;">Self-Ban Request</h2>
         <button type="button" class="btn-close-sm" onclick="closeSelfBanModal()">✕</button>
       </div>
-
       <div class="sb-step">
         <div class="sb-num">1</div>
         <div class="sb-body">
@@ -412,18 +436,14 @@
             1. Your account cannot be unbanned until the self-ban duration ends.<br />
             2. No one, including administrators, can unban your account early.
           </div>
-          <label class="sb-agree-row">
-            <input type="checkbox" id="sbAgreeCheck" />
-            <span>I have read and agree</span>
-          </label>
+          <label class="sb-agree-row"><input type="checkbox" id="sbAgreeCheck" /><span>I have read and agree</span></label>
         </div>
       </div>
-
       <div class="sb-step">
         <div class="sb-num">2</div>
         <div class="sb-body">
           <strong>Choose how long you want to self-ban your account</strong>
-          <div class="sb-days-row" id="sbDaysRow">
+          <div class="sb-days-row">
             <label><input type="radio" name="sbDays" value="1" /> 1 day</label>
             <label><input type="radio" name="sbDays" value="2" /> 2 days</label>
             <label><input type="radio" name="sbDays" value="3" /> 3 days</label>
@@ -434,7 +454,6 @@
           </div>
         </div>
       </div>
-
       <div class="sb-step">
         <div class="sb-num">3</div>
         <div class="sb-body">
@@ -443,7 +462,6 @@
           <div id="sbCodeStatus" class="sb-status"></div>
         </div>
       </div>
-
       <div class="sb-step" style="margin-bottom:0;">
         <div class="sb-num">4</div>
         <div class="sb-body">
@@ -451,7 +469,6 @@
           <input type="text" id="sbCodeInput" placeholder="Enter confirmation code" maxlength="6" />
         </div>
       </div>
-
       <div class="modal-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <button type="button" class="btn-glass" onclick="closeSelfBanModal()">Cancel</button>
         <button type="button" id="sbSubmitBtn" class="btn-primary">Send Self-Ban Request</button>
