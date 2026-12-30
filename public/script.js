@@ -31,12 +31,12 @@ try {
 } catch (e) {}
 
 let isLangExpanded = false, selectedLang = "All", searchChips = [], searchQuery = "", searchScope = "all", showFullRooms = true, selectedPlan = "supporter";
-let editingRoomId = null;
+let editingRoomId = null, modalSelectedLangs = ["English"];
+let pendingUnfollowUid = null;
 let magicMicEnabled = false, magicCamEnabled = false, ipShieldEnabled = true;
 
-// Social state: opened friend tabs live in the single top header
-let socialView = "people"; // "people" | "chat-list" | "dm"
-let openDmTabs = []; // [{ uid, name, img }]
+let socialView = "people";
+let openDmTabs = [];
 let activeDmPeer = null, roomDmPeer = null, showingFollowersMode = false;
 
 let currentUser = { uid: null, name: "Guest", email: "", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
@@ -71,7 +71,6 @@ try {
     db = firebase.firestore();
   }
 } catch (e) {}
-
 try {
   if (typeof io !== "undefined") {
     socket = io({ reconnection: true, reconnectionDelay: 2000, reconnectionDelayMax: 8000 });
@@ -112,12 +111,7 @@ const DOCS = {
   about: ["About Us", "Language practice rooms for India & global users."],
   community: ["Community", "Be respectful; use Mod/Block/Kick tools when needed."]
 };
-function openDocModal(k) {
-  const [t, b] = DOCS[k] || DOCS.about;
-  $("docModalTitle").textContent = t;
-  $("docModalBody").innerHTML = `<p>${b}</p>`;
-  $("docModal").classList.add("show");
-}
+function openDocModal(k) { const [t, b] = DOCS[k] || DOCS.about; $("docModalTitle").textContent = t; $("docModalBody").innerHTML = `<p>${b}</p>`; $("docModal").classList.add("show"); }
 function closeDocModal() { $("docModal").classList.remove("show"); }
 
 async function requestSelfBan7Days() {
@@ -140,8 +134,7 @@ async function toggleMic() {
       Object.values(peerConnections).forEach(pc => localStream.getTracks().forEach(t => pc.addTrack(t, localStream)));
       isMicOn = true;
     } catch (e) { isMicOn = false; }
-    syncMicUi();
-    return;
+    syncMicUi(); return;
   }
   isMicOn = !isMicOn; syncMicUi();
 }
@@ -173,10 +166,22 @@ async function toggleScreenShare() {
 }
 function stopScreenShare() { screenStream?.getTracks().forEach(t => t.stop()); screenStream = null; isScreenSharing = false; $("shareBtn")?.classList.remove("active"); }
 
+// ===== Multi-Language Chips in Create / Edit Group Modal (max 2) =====
+function renderModalLangChips() {
+  const box = $("roomLangChips"); if (!box) return;
+  box.innerHTML = modalSelectedLangs.map((l, i) => `<span class="lang-chip">${escapeHtml(l)}<button type="button" data-rm-lang="${i}">×</button></span>`).join("");
+}
+function initModalLangPicker() {
+  const picker = $("roomLangPicker"); if (!picker) return;
+  picker.innerHTML = `<option value="">+ Add language (max 2)</option>` + ALL_LANGUAGES.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join("");
+}
 function openEditGroupModal(id) {
   const r = rooms.find(x => String(x.id) === String(id)); if (!r) return;
   editingRoomId = r.id; $("createModalTitle").textContent = "Edit Group"; $("saveRoomBtn").textContent = "Save Changes";
-  $("roomTopic").value = r.topic; $("roomLang").value = r.language; $("roomLevel").value = r.level; $("roomMax").value = String(r.maxUsers || 0);
+  $("roomTopic").value = r.topic;
+  modalSelectedLangs = String(r.language || "English").split("+").map(s => s.trim()).filter(Boolean).slice(0, 2);
+  renderModalLangChips();
+  $("roomLevel").value = r.level; $("roomMax").value = String(r.maxUsers || 0);
   $("roomLockedCheck").checked = Boolean(r.locked); $("createModal").classList.add("show");
 }
 
@@ -188,11 +193,9 @@ function addChip(v) {
   const t = (v || "").trim(); if (!t) return;
   if (!searchChips.includes(t)) searchChips.push(t);
   if ($("searchInput")) $("searchInput").value = "";
-  searchQuery = "";
-  toggleSearchClear();
-  renderSearchChips(); buildLanguageUI(); renderRooms();
+  searchQuery = ""; toggleSearchClear(); renderSearchChips(); buildLanguageUI(); renderRooms();
 }
-function removeChip(i) { searchChips.splice(i, 1); renderSearchChips(); buildLanguageUI(); renderRooms(); }
+function removeChip(i) { searchChips.splice(i, 1); toggleSearchClear(); renderSearchChips(); buildLanguageUI(); renderRooms(); }
 
 function openMemberProfilePopover(e, m) {
   e.stopPropagation();
@@ -252,6 +255,17 @@ async function toggleMagicMic() { magicMicEnabled = !magicMicEnabled; $("magicMi
 function toggleMagicCamera() { magicCamEnabled = !magicCamEnabled; $("magicCamTile")?.classList.toggle("active", magicCamEnabled); if ($("spotlightLiveVideo")) $("spotlightLiveVideo").style.filter = magicCamEnabled ? "contrast(1.12) saturate(1.2)" : "none"; }
 function toggleIpShield() { ipShieldEnabled = !ipShieldEnabled; $("ipShieldTile")?.classList.toggle("active", ipShieldEnabled); }
 
+// ===== Inline Unfollow Confirm Bar =====
+function showUnfollowConfirm(uid, name) {
+  pendingUnfollowUid = uid;
+  if ($("unfollowConfirmText")) $("unfollowConfirmText").textContent = `Unfollow ${name || "this user"}?`;
+  if ($("unfollowConfirmBar")) $("unfollowConfirmBar").style.display = "flex";
+}
+function hideUnfollowConfirm() {
+  pendingUnfollowUid = null;
+  if ($("unfollowConfirmBar")) $("unfollowConfirmBar").style.display = "none";
+}
+
 // ===== Time & Social Helpers =====
 function isUserOnline(uid) { const t = onlineUsersMap[uid]; return typeof t === "number" && (Date.now() - t) < 120000; }
 function getMutualFriends() { return myFollowing.filter(f => myFollowers.includes(f.uid)); }
@@ -286,12 +300,7 @@ function updateSocialUnreadDot() {
   const hasUnread = friendsChatMsgs.some(m => m.uid !== currentUser.uid && (!m.toUid || m.toUid === currentUser.uid) && (m.createdAt?.toMillis ? m.createdAt.toMillis() : 0) > lastReadDmAt);
   if ($("socialUnreadDot")) $("socialUnreadDot").style.display = hasUnread ? "block" : "none";
 }
-function markAllDmsRead() {
-  lastReadDmAt = Date.now();
-  updateSocialUnreadDot();
-  renderSocialChatList();
-  renderSocialList();
-}
+function markAllDmsRead() { lastReadDmAt = Date.now(); updateSocialUnreadDot(); renderSocialChatList(); renderSocialList(); }
 
 function renderOpenDmTabs() {
   const wrap = $("socialOpenAvatars"); if (!wrap) return;
@@ -335,23 +344,14 @@ function closeDmTab(uid) {
 function renderSocialList() {
   const el = $("socialListContainer"); if (!el) return;
   const signedOut = $("socialSignedOut"), signedIn = $("socialSignedIn");
-  if (!currentUser.uid) {
-    if (signedOut) signedOut.style.display = "flex";
-    if (signedIn) signedIn.style.display = "none";
-    el.innerHTML = ""; return;
-  }
-  if (signedOut) signedOut.style.display = "none";
-  if (signedIn) signedIn.style.display = "flex";
+  if (!currentUser.uid) { if (signedOut) signedOut.style.display = "flex"; if (signedIn) signedIn.style.display = "none"; el.innerHTML = ""; return; }
+  if (signedOut) signedOut.style.display = "none"; if (signedIn) signedIn.style.display = "flex";
   const mutual = getMutualFriends();
   let list = showingFollowersMode
     ? allUsersCache.filter(u => myFollowers.includes(u.uid))
     : socialFilter === "friends" ? mutual : socialFilter === "following" ? myFollowing.filter(f => !myFollowers.includes(f.uid)) : myFollowing;
   if (socialSearch) list = list.filter(u => (u.name || "").toLowerCase().includes(socialSearch));
-  if (!list.length) {
-    const hints = { friends: "No friends yet.", following: "No users followed yet.", followers: "No followers yet." };
-    el.innerHTML = `<div class="chat-msg system">${showingFollowersMode ? hints.followers : hints[socialFilter] || "No users found."}</div>`;
-    return;
-  }
+  if (!list.length) { el.innerHTML = `<div class="chat-msg system">No users found.</div>`; return; }
   el.innerHTML = list.map(f => {
     const uRoom = findUserRoom(f.uid);
     const isFull = uRoom && uRoom.maxUsers > 0 && uRoom.members.length >= uRoom.maxUsers;
@@ -372,7 +372,7 @@ function renderSocialList() {
           ${followBack ? `<button type="button" class="btn-follow-back" data-follow-back="${escapeHtml(f.uid)}">Follow back</button>` : ""}
           ${uRoom && !inMyRoom ? `<button type="button" class="btn-icon-clean ${isFull || isLocked ? "blocked" : ""}" title="${isLocked ? "Room locked" : isFull ? "Group full" : `Join ${escapeHtml(uRoom.topic)}`}" data-jump-room="${escapeHtml(f.uid)}">${SVG_PHONE}</button>` : ""}
           ${inMyRoom ? `<span class="with-you-tag">With you</span>` : ""}
-          ${!showingFollowersMode ? `<button type="button" class="btn-icon-clean unfollow" title="Unfollow" data-unfollow="${escapeHtml(f.uid)}">${SVG_UNFOLLOW}</button>` : ""}
+          ${!showingFollowersMode ? `<button type="button" class="btn-icon-clean unfollow" title="Unfollow" data-unfollow="${escapeHtml(f.uid)}" data-unfollow-name="${escapeHtml(f.name || "")}">${SVG_UNFOLLOW}</button>` : ""}
         </div>
       </div>`;
   }).join("");
@@ -387,9 +387,7 @@ function renderSocialChatList() {
   if (!list.length) { el.innerHTML = `<div class="chat-msg system">No conversations yet.</div>`; return; }
   list.sort((a, b) => {
     const la = getLastMsgWith(a.uid), lb = getLastMsgWith(b.uid);
-    const ta = la?.createdAt?.toMillis ? la.createdAt.toMillis() : 0;
-    const tb = lb?.createdAt?.toMillis ? lb.createdAt.toMillis() : 0;
-    return tb - ta;
+    return (lb?.createdAt?.toMillis ? lb.createdAt.toMillis() : 0) - (la?.createdAt?.toMillis ? la.createdAt.toMillis() : 0);
   });
   el.innerHTML = list.map(f => {
     const last = getLastMsgWith(f.uid);
@@ -467,21 +465,29 @@ async function unfollowUser(uid) {
   updateProfileStats(); renderSocialList(); renderRoomFriends(); renderSocialChatList();
 }
 
-// ===== Language Bar & Persistent Search =====
+// ===== Smooth Expand / Collapse (exact height, no jerk) =====
+function applyLangBarHeight() {
+  const tabs = $("filterTabs"); if (!tabs) return;
+  tabs.classList.toggle("collapsed", !isLangExpanded);
+  tabs.style.maxHeight = isLangExpanded ? `${tabs.scrollHeight}px` : "34px";
+}
 function getLanguagePopularity(lang) {
   return rooms.reduce((acc, r) => acc + (r.language === lang ? 1 + (r.members?.length || 0) : 0), 0);
 }
 function buildLanguageUI() {
-  const tabs = $("filterTabs"), sel = $("roomLang");
-  if (!tabs || !sel) return;
-  tabs.innerHTML = ""; sel.innerHTML = "";
-  tabs.classList.toggle("collapsed", !isLangExpanded);
+  const tabs = $("filterTabs"); if (!tabs) return;
+  tabs.innerHTML = "";
 
   const toggleBtn = document.createElement("button");
   toggleBtn.type = "button";
   toggleBtn.className = `tab expand-toggle-btn ${isLangExpanded ? "open" : ""}`;
   toggleBtn.innerHTML = `<span class="expand-chevron ${isLangExpanded ? "rotated" : ""}">▾</span> ${isLangExpanded ? "Collapse" : "Expand"}`;
-  toggleBtn.onclick = () => { isLangExpanded = !isLangExpanded; buildLanguageUI(); };
+  toggleBtn.onclick = () => {
+    isLangExpanded = !isLangExpanded;
+    toggleBtn.classList.toggle("open", isLangExpanded);
+    toggleBtn.innerHTML = `<span class="expand-chevron ${isLangExpanded ? "rotated" : ""}">▾</span> ${isLangExpanded ? "Collapse" : "Expand"}`;
+    applyLangBarHeight();
+  };
   tabs.appendChild(toggleBtn);
 
   const hasSearch = searchChips.length > 0 || (searchQuery || "").trim().length > 0;
@@ -501,7 +507,6 @@ function buildLanguageUI() {
     tabs.appendChild(searchTab);
   }
 
-  // Clicking "All" does NOT clear search query/chips; only X / Reset clears search.
   const allTab = document.createElement("button");
   allTab.type = "button"; allTab.className = `tab ${selectedLang === "All" ? "active" : ""}`;
   allTab.textContent = `All (${rooms.length})`;
@@ -514,8 +519,8 @@ function buildLanguageUI() {
     const t = document.createElement("button"); t.type = "button"; t.className = `tab ${selectedLang === l ? "active" : ""}`;
     t.textContent = count > 0 ? `${l} (${count})` : l;
     t.onclick = () => selectLanguage(l); tabs.appendChild(t);
-    const o = document.createElement("option"); o.value = l; o.textContent = l; sel.appendChild(o);
   });
+  requestAnimationFrame(applyLangBarHeight);
 }
 function selectLanguage(l) { selectedLang = l; buildLanguageUI(); renderRooms(); }
 
@@ -533,14 +538,12 @@ function getSearchMatchedRooms() {
     return terms.every(t => hay.includes(t));
   });
 }
-
 function getFilteredRooms() {
   if (selectedLang === "Recent") return rooms.filter(r => sessionRecentRoomIds.includes(String(r.id)));
   if (selectedLang === "Search") return getSearchMatchedRooms();
   if (selectedLang === "All") return rooms.filter(r => showFullRooms || !(r.maxUsers > 0 && r.members.length >= r.maxUsers));
-  return rooms.filter(r => r.language === selectedLang && (showFullRooms || !(r.maxUsers > 0 && r.members.length >= r.maxUsers)));
+  return rooms.filter(r => String(r.language).toLowerCase().includes(selectedLang.toLowerCase()) && (showFullRooms || !(r.maxUsers > 0 && r.members.length >= r.maxUsers)));
 }
-
 function toggleSearchClear() {
   const input = $("searchInput"), clear = $("searchClearBtn");
   if (clear) clear.style.display = (input && input.value) || searchChips.length ? "flex" : "none";
@@ -548,8 +551,7 @@ function toggleSearchClear() {
 function resetAllSearch() {
   searchChips = []; searchQuery = "";
   if ($("searchInput")) $("searchInput").value = "";
-  toggleSearchClear();
-  renderSearchChips(); selectLanguage("All");
+  toggleSearchClear(); renderSearchChips(); selectLanguage("All");
 }
 function updateSearchResultInfo(shown, total) {
   const info = $("searchResultInfo"); if (!info) return;
@@ -702,9 +704,34 @@ async function startPaypalCheckout() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  buildLanguageUI(); renderRooms();
+  initModalLangPicker(); renderModalLangChips(); buildLanguageUI(); renderRooms();
+
+  $("roomLangPicker")?.addEventListener("change", e => {
+    const val = e.target.value;
+    if (!val) return;
+    if (modalSelectedLangs.length >= 2) { alert("You can select up to 2 languages."); e.target.value = ""; return; }
+    if (!modalSelectedLangs.includes(val)) modalSelectedLangs.push(val);
+    e.target.value = "";
+    renderModalLangChips();
+  });
+  $("roomLangChips")?.addEventListener("click", e => {
+    const btn = e.target.closest("[data-rm-lang]"); if (!btn) return;
+    modalSelectedLangs.splice(Number(btn.dataset.rmLang), 1);
+    renderModalLangChips();
+  });
+
+  $("unfollowConfirmYes")?.addEventListener("click", async () => {
+    const uid = pendingUnfollowUid;
+    hideUnfollowConfirm();
+    if (uid) await unfollowUser(uid);
+  });
+  $("unfollowConfirmNo")?.addEventListener("click", hideUnfollowConfirm);
+
   $("premiumBtn")?.addEventListener("click", openPremiumModal);
-  $("openModalBtn")?.addEventListener("click", () => { editingRoomId = null; $("createModalTitle").textContent = "Create a New Group"; $("saveRoomBtn").textContent = "Create Room"; $("createRoomForm").reset(); $("createModal").classList.add("show"); });
+  $("openModalBtn")?.addEventListener("click", () => {
+    editingRoomId = null; $("createModalTitle").textContent = "Create a New Group"; $("saveRoomBtn").textContent = "Create Room";
+    $("createRoomForm").reset(); modalSelectedLangs = ["English"]; renderModalLangChips(); $("createModal").classList.add("show");
+  });
   $("closeModalBtn")?.addEventListener("click", () => $("createModal").classList.remove("show"));
   $("settingsBtn")?.addEventListener("click", e => { e.stopPropagation(); $("searchScopePopover").classList.toggle("open"); });
   document.querySelectorAll('input[name="searchScope"]').forEach(r => r.addEventListener("change", e => { searchScope = e.target.value; buildLanguageUI(); renderRooms(); }));
@@ -715,20 +742,23 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".grid-btn").forEach(b => b.addEventListener("click", () => { document.querySelectorAll(".grid-btn").forEach(x => x.classList.remove("active")); b.classList.add("active"); $("roomsContainer").className = `rooms-grid cols-${b.dataset.cols}`; }));
   $("scrollFabBtn")?.addEventListener("click", () => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }));
   $("socialFabBtn")?.addEventListener("click", () => { if (currentRoomId) return; const open = $("socialPanel").classList.toggle("open"); if (open) setSocialView(socialView); });
-  $("closeSocialBtn")?.addEventListener("click", () => $("socialPanel").classList.remove("open"));
-  document.querySelectorAll(".social-tab").forEach(t => t.addEventListener("click", () => setSocialView(t.dataset.tab === "people" ? "people" : "chat-list")));
+  $("closeSocialBtn")?.addEventListener("click", () => { hideUnfollowConfirm(); $("socialPanel").classList.remove("open"); });
+  document.querySelectorAll(".social-tab").forEach(t => t.addEventListener("click", () => { hideUnfollowConfirm(); setSocialView(t.dataset.tab === "people" ? "people" : "chat-list"); }));
   document.querySelectorAll('input[name="socialFilter"]').forEach(r => r.addEventListener("change", e => { showingFollowersMode = false; document.querySelector(".btn-followers-pill")?.classList.remove("active"); socialFilter = e.target.value; renderSocialList(); }));
   $("socialSearchInput")?.addEventListener("input", e => { socialSearch = e.target.value.toLowerCase(); renderSocialList(); });
   $("socialChatSearchInput")?.addEventListener("input", e => { socialChatSearch = e.target.value.toLowerCase(); renderSocialChatList(); });
 
+  // Double-click close on top friend avatar tab (reliable single + double click separation)
+  let avatarClickTimer = null;
   $("socialOpenAvatars")?.addEventListener("click", e => {
     const btn = e.target.closest("[data-open-tab-uid]"); if (!btn) return;
-    const p = openDmTabs.find(x => x.uid === btn.dataset.openTabUid);
-    if (p) { activeDmPeer = p; setSocialView("dm"); }
-  });
-  $("socialOpenAvatars")?.addEventListener("dblclick", e => {
-    const btn = e.target.closest("[data-open-tab-uid]"); if (!btn) return;
-    closeDmTab(btn.dataset.openTabUid);
+    const uid = btn.dataset.openTabUid;
+    if (avatarClickTimer) { clearTimeout(avatarClickTimer); avatarClickTimer = null; closeDmTab(uid); return; }
+    avatarClickTimer = setTimeout(() => {
+      avatarClickTimer = null;
+      const p = openDmTabs.find(x => x.uid === uid);
+      if (p) { activeDmPeer = p; setSocialView("dm"); }
+    }, 240);
   });
 
   $("socialSignInBtn")?.addEventListener("click", () => auth?.signInWithPopup(provider));
@@ -745,14 +775,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     const unf = e.target.closest("[data-unfollow]");
-    if (unf) {
-      if (!unf.classList.contains("confirm")) {
-        unf.classList.add("confirm"); unf.textContent = "Sure?"; unf.title = "Click again to confirm";
-        setTimeout(() => { unf.classList.remove("confirm"); unf.innerHTML = SVG_UNFOLLOW; unf.title = "Unfollow"; }, 2600);
-        return;
-      }
-      await unfollowUser(unf.dataset.unfollow);
-    }
+    if (unf) showUnfollowConfirm(unf.dataset.unfollow, unf.dataset.unfollowName || "");
   });
   $("socialChatListContainer")?.addEventListener("click", e => {
     const openDm = e.target.closest("[data-open-dm]");
@@ -765,7 +788,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("createRoomForm")?.addEventListener("submit", e => {
     e.preventDefault();
-    const chosenLang = $("roomLang")?.value || "English";
+    const chosenLang = modalSelectedLangs.length ? modalSelectedLangs.join(" + ") : "English";
     const topicVal = ($("roomTopic")?.value || "").trim() || `${chosenLang} Voice Room`;
     const payload = { topic: topicVal, language: chosenLang, level: $("roomLevel").value, maxUsers: Number($("roomMax").value || 0), locked: Boolean($("roomLockedCheck")?.checked) };
     if (editingRoomId) {
