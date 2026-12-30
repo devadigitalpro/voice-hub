@@ -28,11 +28,14 @@ let sessionRecentRoomIds = [];
 try { const s = JSON.parse(sessionStorage.getItem("vh_session_recent") || "[]"); if (Array.isArray(s)) sessionRecentRoomIds = s.map(String); } catch (e) {}
 let pinnedFriendUids = [];
 try { const p = JSON.parse(localStorage.getItem("vh_pinned_friends") || "[]"); if (Array.isArray(p)) pinnedFriendUids = p.map(String); } catch (e) {}
+let favLangs = [];
+try { const f = JSON.parse(localStorage.getItem("vh_fav_langs") || "[]"); if (Array.isArray(f)) favLangs = f.map(String); } catch (e) {}
 
 let isLangExpanded = false, selectedLang = "All", searchChips = [], searchQuery = "", searchScope = "all", showFullRooms = true, selectedPlan = "supporter";
-let editingRoomId = null, modalSelectedLangs = ["English"];
-let pendingUnfollowUid = null;
+let editingRoomId = null, modalSelectedLangs = ["English"], modalLimitMode = "unlimited", modalLimitCount = 2, modalMicPerm = "all", modalLocked = false;
+let pendingUnfollowUid = null, previewRoomId = null, isRoomMinimized = false;
 let magicMicEnabled = false, magicCamEnabled = false, ipShieldEnabled = true;
+let generatedSelfBanOtp = null;
 
 let socialView = "people", openDmTabs = [], activeDmPeer = null, roomDmPeer = null, showingFollowersMode = false;
 let currentUser = { uid: null, name: "Guest", email: "", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
@@ -58,7 +61,13 @@ function setConnStatus(state) {
 }
 function syncBodyScrollLock() {
   const socialOpen = $("socialPanel")?.classList.contains("open");
-  document.body.classList.toggle("no-scroll", Boolean(socialOpen));
+  const inLobby = !currentRoomId || isRoomMinimized;
+  document.body.classList.toggle("no-scroll", Boolean(socialOpen && inLobby));
+}
+function syncProfileDropdownState(open) {
+  $("profileDropdown")?.classList.toggle("open", open);
+  $("userPill")?.classList.toggle("open", open);
+  $("userPill")?.setAttribute("aria-expanded", String(open));
 }
 
 let auth = null, db = null, provider = null, socket = null;
@@ -79,10 +88,15 @@ function togglePinFriend(uid) {
   try { localStorage.setItem("vh_pinned_friends", JSON.stringify(pinnedFriendUids)); } catch (e) {}
   renderSocialList(); renderSocialChatList();
 }
+function toggleFavLang(lang) {
+  if (favLangs.includes(lang)) favLangs = favLangs.filter(x => x !== lang);
+  else favLangs.push(lang);
+  try { localStorage.setItem("vh_fav_langs", JSON.stringify(favLangs)); } catch (e) {}
+  renderModalLangList();
+}
 function sortPinnedFirst(list) {
   return list.slice().sort((a, b) => {
-    const ai = pinnedFriendUids.indexOf(String(a.uid));
-    const bi = pinnedFriendUids.indexOf(String(b.uid));
+    const ai = pinnedFriendUids.indexOf(String(a.uid)), bi = pinnedFriendUids.indexOf(String(b.uid));
     if (ai !== -1 && bi !== -1) return ai - bi;
     if (ai !== -1) return -1;
     if (bi !== -1) return 1;
@@ -91,15 +105,14 @@ function sortPinnedFirst(list) {
 }
 
 function findUserRoom(uid) { return rooms.find(r => Array.isArray(r.members) && r.members.some(m => m.uid === uid)); }
-function jumpToFriendRoom(uid) {
+function showFriendRoomPreview(uid) {
   const room = findUserRoom(uid); if (!room) { alert("User is not in an active room."); return; }
-  const isUnlimited = !room.maxUsers || Number(room.maxUsers) === 0;
-  const isFull = !isUnlimited && room.members.length >= Number(room.maxUsers);
-  const isMine = currentUser.uid && room.ownerUid === currentUser.uid;
-  if (room.locked && !isMine) { alert("Room locked."); return; }
-  if (isFull) { alert("Group is full."); return; }
-  $("socialPanel")?.classList.remove("open"); syncBodyScrollLock(); joinRoom(room.id);
+  previewRoomId = room.id;
+  if ($("rpbTitle")) $("rpbTitle").textContent = room.topic;
+  if ($("rpbMeta")) $("rpbMeta").textContent = `${room.language} • ${room.members.length} user${room.members.length === 1 ? "" : "s"}`;
+  if ($("friendRoomPreviewBar")) $("friendRoomPreviewBar").style.display = "flex";
 }
+function hideFriendRoomPreview() { previewRoomId = null; if ($("friendRoomPreviewBar")) $("friendRoomPreviewBar").style.display = "none"; }
 
 const DOCS = {
   app: ["VoiceHub App", "Install from browser menu (Add to Home Screen)."],
@@ -111,20 +124,24 @@ const DOCS = {
 function openDocModal(k) { const [t, b] = DOCS[k] || DOCS.about; $("docModalTitle").textContent = t; $("docModalBody").innerHTML = `<p>${b}</p>`; $("docModal").classList.add("show"); }
 function closeDocModal() { $("docModal").classList.remove("show"); }
 
-async function requestSelfBan7Days() {
-  if (!currentUser.uid || !db) { alert("Sign in first."); return; }
-  await db.collection("users").doc(currentUser.uid).set({ selfBanUntil: Date.now() + 7 * 24 * 60 * 60 * 1000, selfBanEmail: currentUser.email }, { merge: true });
-  alert(`7-day self-ban request recorded for ${currentUser.email}.`);
+// ===== Self-Ban 4-Step Modal =====
+function openSelfBanModal() {
+  syncProfileDropdownState(false);
+  if (!currentUser.uid) { alert("Please sign in first."); return; }
+  generatedSelfBanOtp = null;
+  if ($("sbAgreeCheck")) $("sbAgreeCheck").checked = false;
+  if ($("sbCodeInput")) $("sbCodeInput").value = "";
+  if ($("sbCodeStatus")) $("sbCodeStatus").textContent = "";
+  $("selfBanModal")?.classList.add("show");
 }
+function closeSelfBanModal() { $("selfBanModal")?.classList.remove("show"); }
 
 function syncMicUi() { const btn = $("micBtn"); btn?.classList.toggle("active", isMicOn); btn?.classList.toggle("muted-black", !isMicOn); localStream?.getAudioTracks().forEach(t => { t.enabled = isMicOn; }); }
 async function toggleMic() {
   if (!localStream) {
     try {
       localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: magicMicEnabled } });
-      startVolumeMeter(localStream);
-      Object.values(peerConnections).forEach(pc => localStream.getTracks().forEach(t => pc.addTrack(t, localStream)));
-      isMicOn = true;
+      startVolumeMeter(localStream); Object.values(peerConnections).forEach(pc => localStream.getTracks().forEach(t => pc.addTrack(t, localStream))); isMicOn = true;
     } catch (e) { isMicOn = false; }
     syncMicUi(); return;
   }
@@ -132,25 +149,21 @@ async function toggleMic() {
 }
 function promptMediaPermission(kind) {
   const bar = $("inlinePermBar"), txt = $("inlinePermText"), btn = $("inlinePermAllowBtn");
-  txt.textContent = kind === "camera" ? "Allow Camera?" : "Allow Screen Share?";
-  bar.style.display = "flex";
+  txt.textContent = kind === "camera" ? "Allow Camera?" : "Allow Screen Share?"; bar.style.display = "flex";
   btn.onclick = async () => { hidePermBar(); if (kind === "camera") await toggleCamera(); else await toggleScreenShare(); };
 }
 function hidePermBar() { $("inlinePermBar").style.display = "none"; }
 async function toggleCamera() {
   if (!isCamOn) {
-    localVideoStream = await navigator.mediaDevices.getUserMedia({ video: true });
-    isCamOn = true; $("camBtn").classList.add("active");
+    localVideoStream = await navigator.mediaDevices.getUserMedia({ video: true }); isCamOn = true; $("camBtn").classList.add("active");
     showVideoInSpotlight(localVideoStream, `${currentUser.name} (Camera)`, true);
-    Object.values(peerConnections).forEach(pc => pc.addTrack(localVideoStream.getVideoTracks()[0], localVideoStream));
-    await renegotiatePeers();
+    Object.values(peerConnections).forEach(pc => pc.addTrack(localVideoStream.getVideoTracks()[0], localVideoStream)); await renegotiatePeers();
   } else { stopCamera(); resetSpotlightHint(); }
 }
 function stopCamera() { localVideoStream?.getTracks().forEach(t => t.stop()); localVideoStream = null; isCamOn = false; $("camBtn")?.classList.remove("active"); }
 async function toggleScreenShare() {
   if (!isScreenSharing) {
-    screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-    isScreenSharing = true; $("shareBtn").classList.add("active");
+    screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }); isScreenSharing = true; $("shareBtn").classList.add("active");
     showVideoInSpotlight(screenStream, `${currentUser.name} (Screen)`, true);
     screenStream.getTracks().forEach(t => { Object.values(peerConnections).forEach(pc => pc.addTrack(t, screenStream)); t.onended = () => stopScreenShare(); });
     await renegotiatePeers();
@@ -160,29 +173,48 @@ function stopScreenShare() { screenStream?.getTracks().forEach(t => t.stop()); s
 
 function saveRoomPermissions() {
   const r = rooms.find(x => String(x.id) === String(currentRoomId)); if (!r) return;
-  r.micPerm = $("rsMicPerm")?.value || "all";
-  r.camPerm = $("rsCamPerm")?.value || "all";
+  r.micPerm = $("rsMicPerm")?.value || "all"; r.camPerm = $("rsCamPerm")?.value || "all";
   socket?.emit("update-room", { id: r.id, actorUid: currentUser.uid, micPerm: r.micPerm, camPerm: r.camPerm });
-  renderRooms();
-  alert("Room permissions updated.");
+  renderRooms(); alert("Room permissions updated.");
 }
 
+function syncLimitUi() {
+  $("limitUnlimitedBtn")?.classList.toggle("active", modalLimitMode === "unlimited");
+  $("limitLimitedBtn")?.classList.toggle("active", modalLimitMode === "limited");
+  if ($("limitStepperBox")) $("limitStepperBox").style.display = modalLimitMode === "limited" ? "flex" : "none";
+  if ($("limitValueText")) $("limitValueText").textContent = `${modalLimitCount} User${modalLimitCount === 1 ? "" : "s"}`;
+}
+function syncLockUi() {
+  const btn = $("roomLockToggleBtn"); if (!btn) return;
+  btn.classList.toggle("locked", modalLocked); btn.classList.toggle("unlocked", !modalLocked);
+  btn.setAttribute("aria-pressed", String(modalLocked));
+  if ($("lockIconSpan")) $("lockIconSpan").textContent = modalLocked ? "🔒" : "🔓";
+  if ($("lockLabelSpan")) $("lockLabelSpan").textContent = modalLocked ? "Room Locked (Private)" : "Room Open (Click to Lock)";
+}
+function syncMicPermUi() { document.querySelectorAll(".mic-perm-btn").forEach(b => b.classList.toggle("active", b.dataset.micPerm === modalMicPerm)); }
 function renderModalLangChips() {
   const box = $("roomLangChips"); if (!box) return;
   box.innerHTML = modalSelectedLangs.map((l, i) => `<span class="lang-chip">${escapeHtml(l)}<button type="button" data-rm-lang="${i}">×</button></span>`).join("");
 }
-function initModalLangPicker() {
-  const picker = $("roomLangPicker"); if (!picker) return;
-  picker.innerHTML = `<option value="">+ Add language (max 2)</option>` + ALL_LANGUAGES.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join("");
+function renderModalLangList() {
+  const box = $("roomLangListBox"); if (!box) return;
+  const sorted = [...ALL_LANGUAGES].sort((a, b) => (favLangs.includes(b) ? 1 : 0) - (favLangs.includes(a) ? 1 : 0));
+  box.innerHTML = sorted.map(l => {
+    const isFav = favLangs.includes(l);
+    return `<div class="lang-list-row" data-pick-lang="${escapeHtml(l)}"><span>${escapeHtml(l)}</span><button type="button" class="btn-star-pin ${isFav ? "pinned" : ""}" data-fav-lang="${escapeHtml(l)}">${isFav ? "★" : "☆"}</button></div>`;
+  }).join("");
 }
 function openEditGroupModal(id) {
   const r = rooms.find(x => String(x.id) === String(id)); if (!r) return;
   editingRoomId = r.id; $("createModalTitle").textContent = "Edit Group"; $("saveRoomBtn").textContent = "Save Changes";
   $("roomTopic").value = r.topic;
   modalSelectedLangs = String(r.language || "English").split("+").map(s => s.trim()).filter(Boolean).slice(0, 2);
-  renderModalLangChips();
-  $("roomLevel").value = r.level; $("roomMax").value = String(r.maxUsers || 0);
-  $("roomLockedCheck").checked = Boolean(r.locked); $("createModal").classList.add("show");
+  renderModalLangChips(); renderModalLangList();
+  $("roomLevel").value = r.level;
+  modalLimitMode = Number(r.maxUsers) > 0 ? "limited" : "unlimited";
+  modalLimitCount = Number(r.maxUsers) > 0 ? Number(r.maxUsers) : 2;
+  modalMicPerm = r.micPerm || "all"; modalLocked = Boolean(r.locked);
+  syncLimitUi(); syncMicPermUi(); syncLockUi(); $("createModal").classList.add("show");
 }
 
 function renderSearchChips() {
@@ -254,8 +286,8 @@ async function toggleMagicMic() { magicMicEnabled = !magicMicEnabled; $("magicMi
 function toggleMagicCamera() { magicCamEnabled = !magicCamEnabled; $("magicCamTile")?.classList.toggle("active", magicCamEnabled); if ($("spotlightLiveVideo")) $("spotlightLiveVideo").style.filter = magicCamEnabled ? "contrast(1.12) saturate(1.2)" : "none"; }
 function toggleIpShield() { ipShieldEnabled = !ipShieldEnabled; $("ipShieldTile")?.classList.toggle("active", ipShieldEnabled); }
 
-function showUnfollowConfirm(uid, name) { pendingUnfollowUid = uid; if ($("unfollowConfirmText")) $("unfollowConfirmText").textContent = `Unfollow ${name || "this user"}?`; if ($("unfollowConfirmBar")) $("unfollowConfirmBar").style.display = "flex"; }
-function hideUnfollowConfirm() { pendingUnfollowUid = null; if ($("unfollowConfirmBar")) $("unfollowConfirmBar").style.display = "none"; }
+function showUnfollowConfirm(uid, name) { pendingUnfollowUid = uid; if ($("unfollowConfirmText")) $("unfollowConfirmText").textContent = `Unfollow ${name || "this user"}?`; if ($("unfollowConfirmBar")) $("unfollowConfirmBar").style.display = "flex"; renderSocialList(); }
+function hideUnfollowConfirm() { pendingUnfollowUid = null; if ($("unfollowConfirmBar")) $("unfollowConfirmBar").style.display = "none"; renderSocialList(); }
 
 function isUserOnline(uid) { const t = onlineUsersMap[uid]; return typeof t === "number" && (Date.now() - t) < 120000; }
 function getMutualFriends() { return myFollowing.filter(f => myFollowers.includes(f.uid)); }
@@ -283,14 +315,12 @@ function getLastMsgWith(peerUid) {
   return list.length ? list[list.length - 1] : null;
 }
 
-// Smart blue unread dot: if sender is in open tabs -> show on avatar only; else -> show on Chat tab & row
 function updateSocialUnreadDot() {
   if (!currentUser.uid) { if ($("socialUnreadDot")) $("socialUnreadDot").style.display = "none"; return; }
   const closedUnread = friendsChatMsgs.some(m => {
     const ms = m.createdAt?.toMillis ? m.createdAt.toMillis() : 0;
     const isIncoming = m.uid !== currentUser.uid && (!m.toUid || m.toUid === currentUser.uid);
-    const inOpenTab = openDmTabs.some(t => t.uid === m.uid);
-    return isIncoming && !inOpenTab && ms > lastReadDmAt;
+    return isIncoming && !openDmTabs.some(t => t.uid === m.uid) && ms > lastReadDmAt;
   });
   if ($("socialUnreadDot")) $("socialUnreadDot").style.display = closedUnread ? "block" : "none";
 }
@@ -347,9 +377,10 @@ function renderSocialList() {
     const online = isUserOnline(f.uid);
     const sub = uRoom ? `In: ${escapeHtml(uRoom.topic)}` : "";
     const pinned = pinnedFriendUids.includes(String(f.uid));
+    const isTarget = pendingUnfollowUid === f.uid;
     const followBack = showingFollowersMode && !myFollowing.some(x => x.uid === f.uid);
     return `
-      <div class="social-item">
+      <div class="social-item ${isTarget ? "unfollow-target" : ""}">
         <div class="social-item-left" data-open-dm="${escapeHtml(f.uid)}" data-open-name="${escapeHtml(f.name || "")}" data-open-img="${escapeHtml(f.img || "")}">
           <div class="avatar-status-wrap"><img src="${escapeHtml(f.img || 'https://i.pravatar.cc/100?img=11')}" onerror="this.src='https://i.pravatar.cc/100?img=11'"/>${online ? `<span class="online-dot" aria-hidden="true"></span>` : ""}</div>
           <div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name || f.uid)}</span>${sub ? `<span class="social-item-sub">${sub}</span>` : ""}</div>
@@ -357,7 +388,7 @@ function renderSocialList() {
         <div class="social-actions">
           <button type="button" class="btn-star-pin ${pinned ? "pinned" : ""}" title="${pinned ? "Unpin" : "Pin to top"}" data-pin-uid="${escapeHtml(f.uid)}">${pinned ? "★" : "☆"}</button>
           ${followBack ? `<button type="button" class="btn-follow-back" data-follow-back="${escapeHtml(f.uid)}">Follow back</button>` : ""}
-          ${uRoom && !inMyRoom ? `<button type="button" class="btn-icon-clean ${isFull || isLocked ? "blocked" : ""}" title="${isLocked ? "Room locked" : isFull ? "Group full" : `Join ${escapeHtml(uRoom.topic)}`}" data-jump-room="${escapeHtml(f.uid)}">${SVG_PHONE}</button>` : ""}
+          ${uRoom && !inMyRoom ? `<button type="button" class="btn-icon-clean ${isFull || isLocked ? "blocked" : ""}" title="Preview ${escapeHtml(uRoom.topic)}" data-preview-room="${escapeHtml(f.uid)}">${SVG_PHONE}</button>` : ""}
           ${inMyRoom ? `<span class="with-you-tag">With you</span>` : ""}
           ${!showingFollowersMode ? `<button type="button" class="btn-icon-clean unfollow" title="Unfollow" data-unfollow="${escapeHtml(f.uid)}" data-unfollow-name="${escapeHtml(f.name || "")}">${SVG_UNFOLLOW}</button>` : ""}
         </div>
@@ -494,7 +525,6 @@ function buildLanguageUI() {
 }
 function selectLanguage(l) { selectedLang = l; buildLanguageUI(); renderRooms(); }
 
-// Multi-search uses OR logic (Tamil + Hindi shows rooms matching Tamil OR Hindi)
 function getSearchMatchedRooms() {
   const terms = [...searchChips, (searchQuery || "").trim()].filter(Boolean).map(x => x.toLowerCase());
   return rooms.filter(r => {
@@ -545,14 +575,14 @@ function renderRooms() {
   }
   list.forEach(r => {
     const full = r.maxUsers > 0 && r.members.length >= r.maxUsers, mine = currentUser.uid && r.ownerUid === currentUser.uid, locked = Boolean(r.locked);
-    // Cap visible lobby avatars at 10; show +N overflow badge if more than 10
-    const visibleMembers = r.members.slice(0, 10);
-    const overflowCount = Math.max(0, r.members.length - 10);
+    const visibleMembers = r.members.slice(0, 10), overflowCount = Math.max(0, r.members.length - 10);
     let av = visibleMembers.map(m => `<div class="member-slot" onclick='openMemberProfilePopover(event,${JSON.stringify(m).replace(/'/g, "&#39;")})'><img src="${escapeHtml(m.img)}" class="avatar-img-circle" onerror="this.src='https://i.pravatar.cc/120?img=11'"/><span class="member-name-mini">${escapeHtml(m.name)}</span><span class="likes-count">♥ ${m.likes || 0}</span></div>`).join("");
     if (!r.maxUsers && !r.members.length) av = `<div class="unlimited-pill">Unlimited spots open</div>`;
     else if (r.maxUsers > 0) for (let i = visibleMembers.length; i < Math.min(r.maxUsers, 10); i++) av += `<div class="avatar-empty"></div>`;
 
-    const micBadge = r.micPerm === "owner" ? `<span class="badge-mute" title="Muted for members">🔇</span>` : r.micPerm === "roles" ? `<span class="badge-dots" title="Role-based mic"><i></i><i></i><i class="off"></i></span>` : "";
+    const micBadge = r.micPerm === "owner" ? `<span class="badge-mute" title="Muted for members">🔇</span>`
+      : r.micPerm === "roles" ? `<span class="badge-dots" title="Role-based mic"><i></i><i></i><i class="off"></i></span>`
+      : `<span class="badge-mic-all" title="All can speak">🎙</span>`;
     const overflowBadge = overflowCount > 0 ? `<button type="button" class="badge-overflow" onclick="event.stopPropagation();alert('${r.members.length} users inside this room.');">+${overflowCount}</button>` : "";
 
     const card = document.createElement("div"); card.className = `room-card ${mine ? "my-room" : ""} ${full ? "is-full" : ""} ${locked ? "is-locked" : ""}`;
@@ -610,12 +640,13 @@ function createPeerConnection(id) {
 function teardownPeerConnections() { Object.keys(peerConnections).forEach(id => { try { peerConnections[id].close(); } catch (e) {} delete peerConnections[id]; }); document.querySelectorAll("audio[id^='audio-']").forEach(el => el.remove()); }
 
 async function joinRoom(id) {
-  const r = rooms.find(x => String(x.id) === String(id)); if (!r || String(currentRoomId) === String(id)) return;
+  const r = rooms.find(x => String(x.id) === String(id)); if (!r) return;
   if (r.locked && currentUser.uid !== r.ownerUid) { alert("Room is locked."); return; }
-  if (currentRoomId) { socket?.emit("leave-room", currentRoomId); teardownPeerConnections(); stopCamera(); stopScreenShare(); stopMyYoutubeStream(); }
+  if (currentRoomId && String(currentRoomId) !== String(id)) { socket?.emit("leave-room", currentRoomId); teardownPeerConnections(); stopCamera(); stopScreenShare(); stopMyYoutubeStream(); }
   pushSessionRecentRoom(id);
-  currentRoomId = String(id); isMicOn = false; syncMicUi(); clearRoomDm();
+  currentRoomId = String(id); isRoomMinimized = false; isMicOn = false; syncMicUi(); clearRoomDm();
   $("socialPanel")?.classList.remove("open"); syncBodyScrollLock();
+  $("minimizedRoomBar").style.display = "none";
   $("lobbyView").style.display = "none"; $("roomView").style.display = "flex"; $("lobbyFabs").style.display = "none";
   $("myRoleBadge").textContent = (currentUser.uid && r.ownerUid === currentUser.uid) ? "Owner" : (r.roles?.[currentUser.uid] || "Guest");
   $("activeRoomTitle").textContent = r.topic; $("activeRoomMeta").textContent = `${r.language} • ${r.level}`;
@@ -624,15 +655,25 @@ async function joinRoom(id) {
   resetSpotlightHint(); renderRoomStage(r.members); renderRoomFriends();
   socket?.emit("join-room", { roomId: id, user: currentUser });
 }
-function minimizeToLobby() { if (!currentRoomId) return; $("roomView").style.display = "none"; $("lobbyView").style.display = "block"; $("lobbyFabs").style.display = "flex"; $("minimizedRoomBar").style.display = "flex"; buildLanguageUI(); }
-function restoreRoomView() { $("minimizedRoomBar").style.display = "none"; $("lobbyView").style.display = "none"; $("roomView").style.display = "flex"; $("lobbyFabs").style.display = "none"; $("socialPanel")?.classList.remove("open"); syncBodyScrollLock(); }
+function minimizeToLobby() {
+  if (!currentRoomId) return;
+  isRoomMinimized = true;
+  $("roomView").style.display = "none"; $("lobbyView").style.display = "block"; $("lobbyFabs").style.display = "flex";
+  $("minimizedRoomBar").style.display = "flex"; syncBodyScrollLock(); buildLanguageUI();
+}
+function restoreRoomView() {
+  if (!currentRoomId) return;
+  isRoomMinimized = false;
+  $("minimizedRoomBar").style.display = "none"; $("lobbyView").style.display = "none"; $("roomView").style.display = "flex"; $("lobbyFabs").style.display = "none";
+  $("socialPanel")?.classList.remove("open"); syncBodyScrollLock();
+}
 function leaveRoomCompletely() {
   if (currentRoomId) socket?.emit("leave-room", currentRoomId);
   stopCamera(); stopScreenShare(); stopMyYoutubeStream(); teardownPeerConnections();
   if (meterAnim) cancelAnimationFrame(meterAnim); if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
-  localStream?.getTracks().forEach(t => t.stop()); localStream = null; currentRoomId = null;
+  localStream?.getTracks().forEach(t => t.stop()); localStream = null; currentRoomId = null; isRoomMinimized = false;
   $("minimizedRoomBar").style.display = "none"; $("roomView").style.display = "none"; $("lobbyView").style.display = "block"; $("lobbyFabs").style.display = "flex";
-  buildLanguageUI();
+  syncBodyScrollLock(); buildLanguageUI();
 }
 function switchRoomSidebar(tab) {
   ["chat", "friends", "apps", "settings"].forEach(t => $(`rt${t[0].toUpperCase() + t.slice(1)}Tab`)?.classList.toggle("active", t === tab));
@@ -642,10 +683,14 @@ function switchRoomSidebar(tab) {
   $("roomSettingsPane").style.display = tab === "settings" ? "flex" : "none";
   if (tab === "friends") renderRoomFriends();
 }
-function openSocialFromMenu() { if (currentRoomId) return; $("profileDropdown").classList.remove("open"); $("socialPanel").classList.add("open"); syncBodyScrollLock(); setSocialView(socialView); }
-function openSettings() { $("profileDropdown").classList.remove("open"); $("settingsModal").classList.add("show"); }
+function openSocialFromMenu() {
+  if (currentRoomId && !isRoomMinimized) return;
+  syncProfileDropdownState(false);
+  $("socialPanel").classList.add("open"); syncBodyScrollLock(); setSocialView(socialView);
+}
+function openSettings() { syncProfileDropdownState(false); $("settingsModal").classList.add("show"); }
 function closeSettings() { showFullRooms = $("showFullToggle").value === "yes"; $("settingsModal").classList.remove("show"); renderRooms(); }
-function openPremiumModal() { $("profileDropdown").classList.remove("open"); $("premiumModal").classList.add("show"); }
+function openPremiumModal() { syncProfileDropdownState(false); $("premiumModal").classList.add("show"); }
 function closePremiumModal() { $("premiumModal").classList.remove("show"); }
 function selectPlan(p) { selectedPlan = p; $("planSupporterBtn").classList.toggle("active", p === "supporter"); $("planPlusBtn").classList.toggle("active", p === "plus"); }
 function clearDmTarget() { activeDmPeer = null; $("dmBanner").style.display = "none"; }
@@ -662,19 +707,89 @@ async function startPaypalCheckout() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  initModalLangPicker(); renderModalLangChips(); buildLanguageUI(); renderRooms();
+  // Restore saved light theme
+  try {
+    const savedTheme = localStorage.getItem("vh_theme") || "dark";
+    const isLight = savedTheme === "light";
+    document.body.classList.toggle("light-theme", isLight);
+    if ($("lightThemeToggle")) $("lightThemeToggle").checked = isLight;
+  } catch (e) {}
 
-  $("roomLangPicker")?.addEventListener("change", e => {
-    const val = e.target.value; if (!val) return;
-    if (modalSelectedLangs.length >= 2) { alert("You can select up to 2 languages."); e.target.value = ""; return; }
-    if (!modalSelectedLangs.includes(val)) modalSelectedLangs.push(val); e.target.value = ""; renderModalLangChips();
+  $("lightThemeToggle")?.addEventListener("change", e => {
+    const isLight = Boolean(e.target.checked);
+    document.body.classList.toggle("light-theme", isLight);
+    try { localStorage.setItem("vh_theme", isLight ? "light" : "dark"); } catch (err) {}
+  });
+
+  // Working Copy ID button
+  $("copyIdBtn")?.addEventListener("click", async () => {
+    const txt = ($("pdUserId")?.textContent || "").trim();
+    if (!txt || txt === "—") return;
+    try {
+      await navigator.clipboard.writeText(txt);
+    } catch (e) {
+      const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+    }
+    const btn = $("copyIdBtn");
+    if (btn) { btn.textContent = "Copied!"; setTimeout(() => { btn.textContent = "Copy ID"; }, 1800); }
+  });
+
+  // Self-Ban 4-step OTP demo flow
+  $("sbSendCodeBtn")?.addEventListener("click", () => {
+    if (!currentUser.email) { $("sbCodeStatus").textContent = "No email found on account."; return; }
+    generatedSelfBanOtp = String(Math.floor(100000 + Math.random() * 900000));
+    $("sbCodeStatus").textContent = `Test code sent to ${currentUser.email}: ${generatedSelfBanOtp}`;
+  });
+  $("sbSubmitBtn")?.addEventListener("click", async () => {
+    if (!$("sbAgreeCheck")?.checked) { alert("Please confirm and agree to the rules first."); return; }
+    const entered = ($("sbCodeInput")?.value || "").trim();
+    if (!generatedSelfBanOtp || entered !== generatedSelfBanOtp) { alert("Please enter the valid confirmation code."); return; }
+    const days = Number(document.querySelector('input[name="sbDays"]:checked')?.value || 7);
+    if (currentUser.uid && db) {
+      await db.collection("users").doc(currentUser.uid).set({
+        selfBanUntil: Date.now() + days * 24 * 60 * 60 * 1000,
+        selfBanDays: days,
+        selfBanEmail: currentUser.email
+      }, { merge: true });
+    }
+    closeSelfBanModal();
+    alert(`Self-ban request submitted for ${days} day${days === 1 ? "" : "s"}.`);
+    auth?.signOut();
+  });
+
+  renderModalLangChips(); renderModalLangList(); syncLimitUi(); syncMicPermUi(); syncLockUi(); buildLanguageUI(); renderRooms();
+
+  $("toggleLangListBtn")?.addEventListener("click", () => { const box = $("roomLangListBox"); if (box) box.style.display = box.style.display === "none" ? "flex" : "none"; });
+  $("roomLangListBox")?.addEventListener("click", e => {
+    const fav = e.target.closest("[data-fav-lang]");
+    if (fav) { e.stopPropagation(); toggleFavLang(fav.dataset.favLang); return; }
+    const row = e.target.closest("[data-pick-lang]");
+    if (!row) return;
+    const l = row.dataset.pickLang;
+    if (modalSelectedLangs.length >= 2) { alert("You can select up to 2 languages."); return; }
+    if (!modalSelectedLangs.includes(l)) modalSelectedLangs.push(l);
+    renderModalLangChips();
   });
   $("roomLangChips")?.addEventListener("click", e => { const btn = e.target.closest("[data-rm-lang]"); if (!btn) return; modalSelectedLangs.splice(Number(btn.dataset.rmLang), 1); renderModalLangChips(); });
+
+  $("limitUnlimitedBtn")?.addEventListener("click", () => { modalLimitMode = "unlimited"; syncLimitUi(); });
+  $("limitLimitedBtn")?.addEventListener("click", () => { modalLimitMode = "limited"; syncLimitUi(); });
+  $("limitMinusBtn")?.addEventListener("click", () => { modalLimitCount = Math.max(1, modalLimitCount - 1); syncLimitUi(); });
+  $("limitPlusBtn")?.addEventListener("click", () => { modalLimitCount = modalLimitCount + 1; syncLimitUi(); });
+  document.querySelectorAll(".mic-perm-btn").forEach(b => b.addEventListener("click", () => { modalMicPerm = b.dataset.micPerm; syncMicPermUi(); }));
+  $("roomLockToggleBtn")?.addEventListener("click", () => { modalLocked = !modalLocked; syncLockUi(); });
+
   $("unfollowConfirmYes")?.addEventListener("click", async () => { const uid = pendingUnfollowUid; hideUnfollowConfirm(); if (uid) await unfollowUser(uid); });
   $("unfollowConfirmNo")?.addEventListener("click", hideUnfollowConfirm);
+  $("rpbJoinBtn")?.addEventListener("click", () => { const id = previewRoomId; hideFriendRoomPreview(); if (id) { $("socialPanel")?.classList.remove("open"); syncBodyScrollLock(); joinRoom(id); } });
+  $("rpbCloseBtn")?.addEventListener("click", hideFriendRoomPreview);
 
   $("premiumBtn")?.addEventListener("click", openPremiumModal);
-  $("openModalBtn")?.addEventListener("click", () => { editingRoomId = null; $("createModalTitle").textContent = "Create a New Group"; $("saveRoomBtn").textContent = "Create Room"; $("createRoomForm").reset(); modalSelectedLangs = ["English"]; renderModalLangChips(); $("createModal").classList.add("show"); });
+  $("openModalBtn")?.addEventListener("click", () => {
+    editingRoomId = null; $("createModalTitle").textContent = "Create a New Group"; $("saveRoomBtn").textContent = "Create Room";
+    $("createRoomForm").reset(); modalSelectedLangs = ["English"]; modalLimitMode = "unlimited"; modalLimitCount = 2; modalMicPerm = "all"; modalLocked = false;
+    renderModalLangChips(); renderModalLangList(); syncLimitUi(); syncMicPermUi(); syncLockUi(); $("createModal").classList.add("show");
+  });
   $("closeModalBtn")?.addEventListener("click", () => $("createModal").classList.remove("show"));
   $("settingsBtn")?.addEventListener("click", e => { e.stopPropagation(); $("searchScopePopover").classList.toggle("open"); });
   document.querySelectorAll('input[name="searchScope"]').forEach(r => r.addEventListener("change", e => { searchScope = e.target.value; buildLanguageUI(); renderRooms(); }));
@@ -684,9 +799,13 @@ document.addEventListener("DOMContentLoaded", () => {
   $("searchBtn")?.addEventListener("click", () => { const v = ($("searchInput")?.value || "").trim(); if (v) { addChip(v); selectedLang = "Search"; buildLanguageUI(); renderRooms(); } else resetAllSearch(); });
   document.querySelectorAll(".grid-btn").forEach(b => b.addEventListener("click", () => { document.querySelectorAll(".grid-btn").forEach(x => x.classList.remove("active")); b.classList.add("active"); $("roomsContainer").className = `rooms-grid cols-${b.dataset.cols}`; }));
   $("scrollFabBtn")?.addEventListener("click", () => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }));
-  $("socialFabBtn")?.addEventListener("click", () => { if (currentRoomId) return; const open = $("socialPanel").classList.toggle("open"); syncBodyScrollLock(); if (open) setSocialView(socialView); });
-  $("closeSocialBtn")?.addEventListener("click", () => { hideUnfollowConfirm(); $("socialPanel").classList.remove("open"); syncBodyScrollLock(); });
-  document.querySelectorAll(".social-tab").forEach(t => t.addEventListener("click", () => { hideUnfollowConfirm(); setSocialView(t.dataset.tab === "people" ? "people" : "chat-list"); }));
+  $("socialFabBtn")?.addEventListener("click", () => {
+    if (currentRoomId && !isRoomMinimized) return;
+    const open = $("socialPanel").classList.toggle("open"); syncBodyScrollLock();
+    if (open) setSocialView(socialView);
+  });
+  $("closeSocialBtn")?.addEventListener("click", () => { hideUnfollowConfirm(); hideFriendRoomPreview(); $("socialPanel").classList.remove("open"); syncBodyScrollLock(); });
+  document.querySelectorAll(".social-tab").forEach(t => t.addEventListener("click", () => { hideUnfollowConfirm(); hideFriendRoomPreview(); setSocialView(t.dataset.tab === "people" ? "people" : "chat-list"); }));
   document.querySelectorAll('input[name="socialFilter"]').forEach(r => r.addEventListener("change", e => { showingFollowersMode = false; document.querySelector(".btn-followers-pill")?.classList.remove("active"); socialFilter = e.target.value; renderSocialList(); }));
   $("socialSearchInput")?.addEventListener("input", e => { socialSearch = e.target.value.toLowerCase(); renderSocialList(); });
   $("socialChatSearchInput")?.addEventListener("input", e => { socialChatSearch = e.target.value.toLowerCase(); renderSocialChatList(); });
@@ -703,7 +822,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const handleSocialRowClick = async (e) => {
     const pin = e.target.closest("[data-pin-uid]"); if (pin) { togglePinFriend(pin.dataset.pinUid); return; }
     const openDm = e.target.closest("[data-open-dm]"); if (openDm) { openFriendDm(openDm.dataset.openDm, openDm.dataset.openName || "", openDm.dataset.openImg || ""); return; }
-    const jump = e.target.closest("[data-jump-room]"); if (jump) { jumpToFriendRoom(jump.dataset.jumpRoom); return; }
+    const prev = e.target.closest("[data-preview-room]"); if (prev) { showFriendRoomPreview(prev.dataset.previewRoom); return; }
     const fb = e.target.closest("[data-follow-back]"); if (fb) { const uid = fb.dataset.followBack; const p = allUsersCache.find(u => u.uid === uid) || myFollowing.find(f => f.uid === uid); if (p) await followUser({ uid: p.uid, name: p.name, img: p.img }); return; }
     const unf = e.target.closest("[data-unfollow]"); if (unf) showUnfollowConfirm(unf.dataset.unfollow, unf.dataset.unfollowName || "");
   };
@@ -715,14 +834,15 @@ document.addEventListener("DOMContentLoaded", () => {
     e.preventDefault();
     const chosenLang = modalSelectedLangs.length ? modalSelectedLangs.join(" + ") : "English";
     const topicVal = ($("roomTopic")?.value || "").trim() || `${chosenLang} Voice Room`;
-    const payload = { topic: topicVal, language: chosenLang, level: $("roomLevel").value, maxUsers: Number($("roomMax").value || 0), locked: Boolean($("roomLockedCheck")?.checked) };
+    const maxUsers = modalLimitMode === "limited" ? Math.max(1, modalLimitCount) : 0;
+    const payload = { topic: topicVal, language: chosenLang, level: $("roomLevel").value, maxUsers, micPerm: modalMicPerm, locked: modalLocked };
     if (editingRoomId) {
       rooms = rooms.map(r => r.id === editingRoomId ? { ...r, ...payload } : r);
       socket?.emit("update-room", { id: editingRoomId, actorUid: currentUser.uid, ...payload });
       if (String(currentRoomId) === String(editingRoomId)) { $("activeRoomTitle").textContent = payload.topic; $("activeRoomMeta").textContent = `${payload.language} • ${payload.level}`; }
       renderRooms();
     } else {
-      const nr = { id: Date.now(), isPermanent: false, owner: currentUser.name, ownerUid: currentUser.uid, ownerImg: currentUser.img, createdAt: Date.now(), micPerm: "all", camPerm: "all", members: [], roles: {}, ...payload };
+      const nr = { id: Date.now(), isPermanent: false, owner: currentUser.name, ownerUid: currentUser.uid, ownerImg: currentUser.img, createdAt: Date.now(), camPerm: "all", members: [], roles: {}, ...payload };
       if (socket) socket.emit("create-room", nr); else { rooms.unshift(nr); buildLanguageUI(); renderRooms(); }
     }
     $("createModal").classList.remove("show");
@@ -742,14 +862,18 @@ document.addEventListener("DOMContentLoaded", () => {
   $("ytResultsList")?.addEventListener("click", e => { const btn = e.target.closest("[data-yt-idx]"); if (!btn) return; const v = ytSearchResults[Number(btn.dataset.ytIdx)]; if (v) playYoutubeAsStream(v); });
 
   $("loginBtn")?.addEventListener("click", () => auth?.signInWithPopup(provider));
-  $("userPill")?.addEventListener("click", e => { e.stopPropagation(); $("profileDropdown").classList.toggle("open"); });
+  $("userPill")?.addEventListener("click", e => {
+    e.stopPropagation();
+    const isOpen = $("profileDropdown").classList.contains("open");
+    syncProfileDropdownState(!isOpen);
+  });
   document.addEventListener("click", e => {
-    if (!$("profileDropdown")?.contains(e.target) && !$("userPill")?.contains(e.target)) $("profileDropdown")?.classList.remove("open");
+    if (!$("profileDropdown")?.contains(e.target) && !$("userPill")?.contains(e.target)) syncProfileDropdownState(false);
     if (!e.target.closest("#settingsBtn") && !e.target.closest("#searchScopePopover")) $("searchScopePopover")?.classList.remove("open");
     if (!e.target.closest(".card-gear-btn")) $("roomInfoPopover")?.classList.remove("open");
     if (!e.target.closest(".member-slot") && !e.target.closest(".strip-gear")) $("userProfilePopover")?.classList.remove("open");
   });
-  $("openLogoutConfirmBtn")?.addEventListener("click", () => { $("profileDropdown").classList.remove("open"); $("logoutModal").classList.add("show"); });
+  $("openLogoutConfirmBtn")?.addEventListener("click", () => { syncProfileDropdownState(false); $("logoutModal").classList.add("show"); });
   $("cancelLogoutBtn")?.addEventListener("click", () => $("logoutModal").classList.remove("show"));
   $("confirmLogoutBtn")?.addEventListener("click", () => { $("logoutModal").classList.remove("show"); auth?.signOut(); });
 
@@ -757,7 +881,13 @@ document.addEventListener("DOMContentLoaded", () => {
     if (u) {
       currentUser = { uid: u.uid, name: u.displayName || "User", email: u.email || "", initials: (u.displayName || "U").slice(0, 2).toUpperCase(), img: u.photoURL || "https://i.pravatar.cc/120?img=11" };
       $("loginBtn").style.display = "none"; $("userPill").style.display = "flex"; $("userAvatarImg").src = currentUser.img; $("userNameText").textContent = currentUser.name;
-      $("pdAvatar").src = currentUser.img; $("pdUserId").textContent = u.uid.slice(0, 12).toUpperCase(); $("pdName").textContent = "Name: " + currentUser.name; $("pdEmail").textContent = "Email: " + currentUser.email;
+      $("pdAvatar").src = currentUser.img;
+      $("pdName").textContent = "Name: " + currentUser.name;
+      $("pdEmail").textContent = "Email: " + currentUser.email;
+      $("pdUserId").textContent = u.uid.slice(0, 12).toUpperCase();
+      const createdTime = u.metadata?.creationTime ? new Date(u.metadata.creationTime).toLocaleString([], { year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit" }) : "—";
+      if ($("pdCreatedAt")) $("pdCreatedAt").textContent = "Created At: " + createdTime;
+
       await db.collection("users").doc(u.uid).set({ uid: u.uid, name: currentUser.name, email: currentUser.email, img: currentUser.img, lastSeen: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
       const d = (await db.collection("users").doc(u.uid).get()).data() || {};
       myFollowing = d.following || []; myFollowers = d.followers || []; updateProfileStats(); renderSocialList(); renderRoomFriends(); renderSocialChatList();
