@@ -16,9 +16,9 @@ const ALL_LANGUAGES = [
 const avatarColors = ["#e11d48","#0d9488","#9333ea","#d97706","#2563eb","#059669"];
 
 let rooms = [
-  { id: 1, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "[https://i.pravatar.cc/120?img=12](https://i.pravatar.cc/120?img=12)", createdAt: Date.now(), language: "Tamil", level: "Any Level", topic: "Live Tamil Voice Practice", maxUsers: 0, members: [], kickedUids: [], roles: {} },
-  { id: 2, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "[https://i.pravatar.cc/120?img=11](https://i.pravatar.cc/120?img=11)", createdAt: Date.now(), language: "English", level: "Any Level", topic: "Live English Voice Practice", maxUsers: 0, members: [], kickedUids: [], roles: {} },
-  { id: 3, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "[https://i.pravatar.cc/120?img=33](https://i.pravatar.cc/120?img=33)", createdAt: Date.now(), language: "Hindi", level: "Any Level", topic: "Live Hindi Voice Practice", maxUsers: 0, members: [], kickedUids: [], roles: {} }
+  { id: 1, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "https://i.pravatar.cc/120?img=12", createdAt: Date.now(), language: "Tamil", level: "Any Level", topic: "Live Tamil Voice Practice", maxUsers: 0, members: [], kickedUids: [], roles: {} },
+  { id: 2, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "https://i.pravatar.cc/120?img=11", createdAt: Date.now(), language: "English", level: "Any Level", topic: "Live English Voice Practice", maxUsers: 0, members: [], kickedUids: [], roles: {} },
+  { id: 3, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "https://i.pravatar.cc/120?img=33", createdAt: Date.now(), language: "Hindi", level: "Any Level", topic: "Live Hindi Voice Practice", maxUsers: 0, members: [], kickedUids: [], roles: {} }
 ];
 
 let sessionRecentRoomIds = [];
@@ -32,7 +32,7 @@ let editingRoomId = null;
 let magicMicEnabled = false, magicCamEnabled = false, ipShieldEnabled = true;
 let activeDmPeer = null, roomDmPeer = null, showingFollowersMode = false;
 
-let currentUser = { uid: null, name: "Guest", email: "", initials: "GU", img: "[https://i.pravatar.cc/120?img=11](https://i.pravatar.cc/120?img=11)" };
+let currentUser = { uid: null, name: "Guest", email: "", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
 let myFollowing = [], myFollowers = [], allUsersCache = [], onlineUsersMap = {}, socialFilter = "all", socialSearch = "", friendsChatMsgs = [];
 let lastReadDmAt = 0, unsubscribeFriendsChat = null, unsubscribeUsersPresence = null;
 
@@ -44,6 +44,7 @@ const peerConnections = {}, remoteVideoStreams = {};
 let ytSearchResults = [];
 const $ = (id) => document.getElementById(id);
 
+// ===== Small helpers =====
 function escapeHtml(v) {
   return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -194,7 +195,7 @@ function openMemberProfilePopover(e, m) {
   e.stopPropagation();
   const pop = $("userProfilePopover"), isF = myFollowing.some(f => f.uid === m.uid);
   pop.innerHTML = `
-    <div class="rip-header"><img src="${escapeHtml(m.img)}" class="rip-avatar" onerror="this.src='[https://i.pravatar.cc/120?img=11](https://i.pravatar.cc/120?img=11)'"/><div><strong>${escapeHtml(m.name)}</strong><div style="font-size:11px;color:#7dd3fc;">ID: ${escapeHtml((m.uid || "GUEST").slice(0, 10))}</div></div></div>
+    <div class="rip-header"><img src="${escapeHtml(m.img)}" class="rip-avatar" onerror="this.src='https://i.pravatar.cc/120?img=11'"/><div><strong>${escapeHtml(m.name)}</strong><div style="font-size:11px;color:#7dd3fc;">ID: ${escapeHtml((m.uid || "GUEST").slice(0, 10))}</div></div></div>
     <div class="rip-row"><span>Followers:</span><strong>${m.followersCount ?? 0}</strong></div>
     <div class="rip-row"><span>Friends:</span><strong>${m.friendsCount ?? 0}</strong></div>
     <div class="rip-row"><span>Following:</span><strong>${m.followingCount ?? 0}</strong></div>
@@ -213,7 +214,7 @@ function openRoomPopover(e, id) {
   e.stopPropagation();
   const r = rooms.find(x => String(x.id) === String(id)); if (!r) return;
   const pop = $("roomInfoPopover");
-  pop.innerHTML = `<div class="rip-header"><img src="${escapeHtml(r.ownerImg)}" class="rip-avatar" onerror="this.src='[https://i.pravatar.cc/120?img=11](https://i.pravatar.cc/120?img=11)'"/><div><strong>${escapeHtml(r.owner)}</strong><div style="font-size:11px;color:#7dd3fc;">Owner</div></div></div><div class="rip-row"><span>Language:</span><strong>${escapeHtml(r.language)}</strong></div><div class="rip-row"><span>Level:</span><strong>${escapeHtml(r.level)}</strong></div><div class="rip-row"><span>Capacity:</span><strong>${r.maxUsers || "Unlimited"}</strong></div><div class="rip-row"><span>Status:</span><strong>${r.locked ? "Locked" : "Open"}</strong></div>`;
+  pop.innerHTML = `<div class="rip-header"><img src="${escapeHtml(r.ownerImg)}" class="rip-avatar" onerror="this.src='https://i.pravatar.cc/120?img=11'"/><div><strong>${escapeHtml(r.owner)}</strong><div style="font-size:11px;color:#7dd3fc;">Owner</div></div></div><div class="rip-row"><span>Language:</span><strong>${escapeHtml(r.language)}</strong></div><div class="rip-row"><span>Level:</span><strong>${escapeHtml(r.level)}</strong></div><div class="rip-row"><span>Capacity:</span><strong>${r.maxUsers || "Unlimited"}</strong></div><div class="rip-row"><span>Status:</span><strong>${r.locked ? "Locked" : "Open"}</strong></div>`;
   pop.style.visibility = "hidden"; pop.classList.add("open");
   const pr = pop.getBoundingClientRect(); pop.style.visibility = "visible";
   const rect = e.currentTarget.getBoundingClientRect();
@@ -227,7 +228,7 @@ function closeRoomAppSubpanel() { $("appSubpanel").style.display = "none"; $("yt
 function openYoutubeSearch() { $("appsGridMenu").style.display = "none"; $("appSubpanel").style.display = "none"; $("ytSearchContainer").style.display = "flex"; }
 function playYoutubeAsStream(v) { myYtVideo = v; $("stopYtBtn").style.display = "flex"; showYoutubeInSpotlight(v, currentUser.name); socket?.emit("yt-stream-update", { roomId: currentRoomId, video: v }); }
 function stopMyYoutubeStream() { myYtVideo = null; $("stopYtBtn").style.display = "none"; resetSpotlightHint(); socket?.emit("yt-stream-update", { roomId: currentRoomId, video: null }); }
-function showYoutubeInSpotlight(v, name) { $("spotlightArea").innerHTML = `<iframe id="yt-iframe" class="spotlight-yt-frame" src="[https://www.youtube-nocookie.com/embed/$](https://www.youtube-nocookie.com/embed/$){encodeURIComponent(v.videoId)}?enablejsapi=1&autoplay=1" allowfullscreen></iframe><div style="font-size:13px;color:#f87171;">${escapeHtml(name)}: ${escapeHtml(v.title || "YouTube")}</div>`; }
+function showYoutubeInSpotlight(v, name) { $("spotlightArea").innerHTML = `<iframe id="yt-iframe" class="spotlight-yt-frame" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.videoId)}?enablejsapi=1&autoplay=1" allowfullscreen></iframe><div style="font-size:13px;color:#f87171;">${escapeHtml(name)}: ${escapeHtml(v.title || "YouTube")}</div>`; }
 
 function openModerationTab(mode) {
   $("appsGridMenu").style.display = "none"; $("appSubpanel").style.display = "flex";
@@ -296,9 +297,9 @@ function renderSocialList() {
     return `
       <div class="social-item">
         <div class="social-item-left" data-open-dm="${escapeHtml(f.uid)}" data-open-name="${escapeHtml(f.name || "")}">
-          <div class="avatar-status-wrap"><img src="${escapeHtml(f.img || '[https://i.pravatar.cc/100?img=11](https://i.pravatar.cc/100?img=11)')}" onerror="this.src='[https://i.pravatar.cc/100?img=11](https://i.pravatar.cc/100?img=11)'"/>${online ? `<span class="online-dot" title="Online now"></span>` : ""}</div>
+          <div class="avatar-status-wrap"><img src="${escapeHtml(f.img || 'https://i.pravatar.cc/100?img=11')}" onerror="this.src='https://i.pravatar.cc/100?img=11'"/>${online ? `<span class="online-dot" aria-hidden="true"></span>` : ""}</div>
           <div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name || f.uid)}</span><span class="social-item-sub">${sub}</span></div>
-          ${hasUnread ? `<span class="row-unread-dot"></span>` : ""}
+          ${hasUnread ? `<span class="row-unread-dot" aria-hidden="true"></span>` : ""}
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
           ${followBack ? `<button type="button" class="btn-follow-back" data-follow-back="${escapeHtml(f.uid)}">Follow back</button>` : ""}
@@ -323,19 +324,48 @@ function renderRoomFriends() {
   if (list) list.innerHTML = mutual.map(f => {
     const uRoom = findUserRoom(f.uid);
     const sub = uRoom ? `In: ${escapeHtml(uRoom.topic)}` : (isUserOnline(f.uid) ? "Online" : "Offline");
-    return `<div class="social-item"><div class="social-item-left" data-dm-uid="${escapeHtml(f.uid)}" data-dm-name="${escapeHtml(f.name || "")}"><div class="avatar-status-wrap"><img src="${escapeHtml(f.img)}"/>${isUserOnline(f.uid) ? `<span class="online-dot"></span>` : ""}</div><div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name)}</span><span class="social-item-sub">${sub}</span></div></div></div>`;
+    return `<div class="social-item"><div class="social-item-left" data-dm-uid="${escapeHtml(f.uid)}" data-dm-name="${escapeHtml(f.name || "")}"><div class="avatar-status-wrap"><img src="${escapeHtml(f.img)}"/>${isUserOnline(f.uid) ? `<span class="online-dot" aria-hidden="true"></span>` : ""}</div><div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name)}</span><span class="social-item-sub">${sub}</span></div></div></div>`;
   }).join("");
 }
 function selectRoomDm(uid, name) { roomDmPeer = { uid, name }; $("roomDmBanner").style.display = "flex"; $("roomDmPeerName").textContent = `Chat: ${name}`; $("roomDmForm").style.display = "flex"; renderRoomFriends(); renderRoomDm(); }
 function clearRoomDm() { roomDmPeer = null; $("roomDmBanner").style.display = "none"; $("roomDmForm").style.display = "none"; $("roomDmMessages").innerHTML = ""; renderRoomFriends(); }
-function renderRoomDm() { if (!roomDmPeer || !currentUser.uid) return; const msgs = friendsChatMsgs.filter(m => (m.uid === currentUser.uid && m.toUid === roomDmPeer.uid) || (m.uid === roomDmPeer.uid && m.toUid === currentUser.uid)); $("roomDmMessages").innerHTML = msgs.map(m => `<div class="chat-msg"><strong>${escapeHtml(m.user)}:</strong> ${escapeHtml(m.text)}</div>`).join("") || `<div class="chat-msg system">Say hi to ${escapeHtml(roomDmPeer.name)}!</div>`; }
+
+function formatDmDateLabel(ms) {
+  if (!ms) return "Today";
+  const d = new Date(ms), now = new Date();
+  const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+  if (sameDay) return "Today";
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.getFullYear() === y.getFullYear() && d.getMonth() === y.getMonth() && d.getDate() === y.getDate()) return "Yesterday";
+  return d.toLocaleDateString([], { day: "2-digit", month: "short", year: "numeric" });
+}
+function renderDmBubbles(box, msgs, emptyText) {
+  if (!box) return;
+  if (!msgs.length) { box.innerHTML = `<div class="chat-msg system">${escapeHtml(emptyText)}</div>`; return; }
+  let lastDay = "", html = "";
+  msgs.forEach(m => {
+    const ms = m.createdAt?.toMillis ? m.createdAt.toMillis() : (typeof m.createdAt === "number" ? m.createdAt : 0);
+    const day = formatDmDateLabel(ms);
+    if (day !== lastDay) { lastDay = day; html += `<div class="dm-date-divider">${escapeHtml(day)}</div>`; }
+    const mine = m.uid === currentUser.uid;
+    const timeStr = ms ? new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "now";
+    html += `<div class="dm-bubble ${mine ? "outgoing" : "incoming"}"><span>${escapeHtml(m.text)}</span><span class="dm-meta">${escapeHtml(timeStr)}</span></div>`;
+  });
+  box.innerHTML = html;
+  box.scrollTop = box.scrollHeight;
+}
+function renderRoomDm() {
+  if (!roomDmPeer || !currentUser.uid) return;
+  const msgs = friendsChatMsgs.filter(m => (m.uid === currentUser.uid && m.toUid === roomDmPeer.uid) || (m.uid === roomDmPeer.uid && m.toUid === currentUser.uid));
+  renderDmBubbles($("roomDmMessages"), msgs, `Say hi to ${roomDmPeer.name}!`);
+}
 
 function renderSocialDmStrip() {
   const strip = $("socialDmAvatarStrip"); if (!strip) return;
   const mutual = getMutualFriends();
   if (!currentUser.uid || !mutual.length) { strip.style.display = "none"; strip.innerHTML = ""; return; }
   strip.style.display = "flex"; const activeId = activeDmPeer?.uid || mutual[0]?.uid;
-  strip.innerHTML = mutual.map(f => `<button type="button" class="social-dm-avatar-btn ${activeId === f.uid ? "active" : ""}" title="${escapeHtml(f.name)}" data-dm-uid="${escapeHtml(f.uid)}" data-dm-name="${escapeHtml(f.name || "")}"><img src="${escapeHtml(f.img)}"/>${isUserOnline(f.uid) ? `<span class="online-dot"></span>` : ""}</button>`).join("");
+  strip.innerHTML = mutual.map(f => `<button type="button" class="social-dm-avatar-btn ${activeId === f.uid ? "active" : ""}" title="${escapeHtml(f.name)}" data-dm-uid="${escapeHtml(f.uid)}" data-dm-name="${escapeHtml(f.name || "")}"><img src="${escapeHtml(f.img)}"/>${isUserOnline(f.uid) ? `<span class="online-dot" aria-hidden="true"></span>` : ""}</button>`).join("");
 }
 function renderSocialChat() {
   renderSocialDmStrip();
@@ -345,7 +375,7 @@ function renderSocialChat() {
   form.style.display = "flex"; const peer = activeDmPeer || mutual[0]; bar.style.display = "flex";
   bar.innerHTML = `<span>${escapeHtml(peer.name)}</span><button type="button" onclick="activeDmPeer=null;renderSocialChat();">All</button>`;
   const msgs = friendsChatMsgs.filter(m => (m.uid === currentUser.uid && m.toUid === peer.uid) || (m.uid === peer.uid && m.toUid === currentUser.uid));
-  box.innerHTML = msgs.map(m => `<div class="chat-msg"><strong>${escapeHtml(m.user)}:</strong> ${escapeHtml(m.text)}</div>`).join("") || `<div class="chat-msg system">Say "Hi!" to ${escapeHtml(peer.name)} 👋</div>`;
+  renderDmBubbles(box, msgs, `Say "Hi!" to ${peer.name}`);
 }
 
 async function followUser(m) {
@@ -478,7 +508,7 @@ function renderRooms() {
   }
   list.forEach(r => {
     const full = r.maxUsers > 0 && r.members.length >= r.maxUsers, mine = currentUser.uid && r.ownerUid === currentUser.uid, locked = Boolean(r.locked);
-    let av = r.members.map(m => `<div class="member-slot" onclick='openMemberProfilePopover(event,${JSON.stringify(m).replace(/'/g, "&#39;")})'><img src="${escapeHtml(m.img)}" class="avatar-img-circle" onerror="this.src='[https://i.pravatar.cc/120?img=11](https://i.pravatar.cc/120?img=11)'"/><span class="member-name-mini">${escapeHtml(m.name)}</span><span class="likes-count">♥ ${m.likes || 0}</span></div>`).join("");
+    let av = r.members.map(m => `<div class="member-slot" onclick='openMemberProfilePopover(event,${JSON.stringify(m).replace(/'/g, "&#39;")})'><img src="${escapeHtml(m.img)}" class="avatar-img-circle" onerror="this.src='https://i.pravatar.cc/120?img=11'"/><span class="member-name-mini">${escapeHtml(m.name)}</span><span class="likes-count">♥ ${m.likes || 0}</span></div>`).join("");
     if (!r.maxUsers && !r.members.length) av = `<div class="unlimited-pill">Unlimited spots open</div>`;
     else if (r.maxUsers > 0) for (let i = r.members.length; i < r.maxUsers; i++) av += `<div class="avatar-empty"></div>`;
     const card = document.createElement("div"); card.className = `room-card ${mine ? "my-room" : ""} ${full ? "is-full" : ""} ${locked ? "is-locked" : ""}`;
@@ -500,7 +530,7 @@ function spotlightMember(m, color, tile) {
   if (isMe && isScreenSharing && screenStream) return showVideoInSpotlight(screenStream, `${currentUser.name} (Screen)`, true);
   if (isMe && isCamOn && localVideoStream) return showVideoInSpotlight(localVideoStream, `${currentUser.name} (Cam)`, true);
   if (!isMe && remoteVideoStreams[m.socketId]) return showVideoInSpotlight(remoteVideoStreams[m.socketId], m.name, false);
-  if ($("spotlightArea")) $("spotlightArea").innerHTML = `<div class="spotlight-card"><img src="${escapeHtml(m.img)}" class="spotlight-avatar" onerror="this.src='[https://i.pravatar.cc/120?img=11](https://i.pravatar.cc/120?img=11)'"/><div style="font-size:20px;font-weight:700;">${escapeHtml(m.name)}</div></div>`;
+  if ($("spotlightArea")) $("spotlightArea").innerHTML = `<div class="spotlight-card"><img src="${escapeHtml(m.img)}" class="spotlight-avatar" onerror="this.src='https://i.pravatar.cc/120?img=11'"/><div style="font-size:20px;font-weight:700;">${escapeHtml(m.name)}</div></div>`;
 }
 function renderRoomStage(members) {
   const strip = $("stageMembers"); if (!strip) return;
@@ -710,16 +740,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
   auth?.onAuthStateChanged(async u => {
     if (u) {
-      currentUser = { uid: u.uid, name: u.displayName || "User", email: u.email || "", initials: (u.displayName || "U").slice(0, 2).toUpperCase(), img: u.photoURL || "[https://i.pravatar.cc/120?img=11](https://i.pravatar.cc/120?img=11)" };
+      currentUser = { uid: u.uid, name: u.displayName || "User", email: u.email || "", initials: (u.displayName || "U").slice(0, 2).toUpperCase(), img: u.photoURL || "https://i.pravatar.cc/120?img=11" };
       $("loginBtn").style.display = "none"; $("userPill").style.display = "flex"; $("userAvatarImg").src = currentUser.img; $("userNameText").textContent = currentUser.name;
       $("pdAvatar").src = currentUser.img; $("pdUserId").textContent = u.uid.slice(0, 12).toUpperCase(); $("pdName").textContent = "Name: " + currentUser.name; $("pdEmail").textContent = "Email: " + currentUser.email;
       await db.collection("users").doc(u.uid).set({ uid: u.uid, name: currentUser.name, email: currentUser.email, img: currentUser.img, lastSeen: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
       const d = (await db.collection("users").doc(u.uid).get()).data() || {};
       myFollowing = d.following || []; myFollowers = d.followers || []; updateProfileStats(); renderSocialList(); renderRoomFriends(); renderSocialChat();
       unsubscribeFriendsChat?.(); unsubscribeFriendsChat = db.collection("friendsChat").orderBy("createdAt", "asc").limitToLast(80).onSnapshot(s => { friendsChatMsgs = s.docs.map(x => x.data()); updateSocialUnreadDot(); renderSocialChat(); renderRoomDm(); renderSocialList(); });
-      unsubscribeUsersPresence?.(); unsubscribeUsersPresence = db.collection("users").limit(100).onSnapshot(s => { allUsersCache = []; onlineUsersMap = {}; s.forEach(x => { const v = x.data(); allUsersCache.push({ uid: x.id, name: v.name || "User", img: v.img || "[https://i.pravatar.cc/100?img=11](https://i.pravatar.cc/100?img=11)" }); if (v.lastSeen?.toMillis) onlineUsersMap[x.id] = v.lastSeen.toMillis(); }); renderSocialList(); renderRoomFriends(); renderSocialDmStrip(); });
+      unsubscribeUsersPresence?.(); unsubscribeUsersPresence = db.collection("users").limit(100).onSnapshot(s => { allUsersCache = []; onlineUsersMap = {}; s.forEach(x => { const v = x.data(); allUsersCache.push({ uid: x.id, name: v.name || "User", img: v.img || "https://i.pravatar.cc/100?img=11" }); if (v.lastSeen?.toMillis) onlineUsersMap[x.id] = v.lastSeen.toMillis(); }); renderSocialList(); renderRoomFriends(); renderSocialDmStrip(); });
     } else {
-      currentUser = { uid: null, name: "Guest", email: "", initials: "GU", img: "[https://i.pravatar.cc/120?img=11](https://i.pravatar.cc/120?img=11)" };
+      currentUser = { uid: null, name: "Guest", email: "", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
       $("loginBtn").style.display = "inline-block"; $("userPill").style.display = "none";
     }
     renderRooms();
