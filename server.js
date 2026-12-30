@@ -26,7 +26,7 @@ const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID || "REPLACE_WITH_RAZORPAY_KE
 const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || "REPLACE_WITH_RAZORPAY_KEY_SECRET_IN_ENV";
 const RAZORPAY_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || "REPLACE_WITH_RAZORPAY_WEBHOOK_SECRET_IN_ENV";
 const PAYPAL_CLIENT_ID = process.env.PAYPAL_CLIENT_ID || "REPLACE_WITH_PAYPAL_CLIENT_ID_IN_ENV";
-const TURN_URL = process.env.TURN_URL || "";          // e.g. turn:turn.example.com:3478
+const TURN_URL = process.env.TURN_URL || "";
 const TURN_USERNAME = process.env.TURN_USERNAME || "";
 const TURN_CREDENTIAL = process.env.TURN_CREDENTIAL || "";
 
@@ -76,7 +76,6 @@ app.get("/api/paypal/config", (req, res) => {
   res.json({ configured: !PAYPAL_CLIENT_ID.startsWith("REPLACE_"), clientId: PAYPAL_CLIENT_ID.startsWith("REPLACE_") ? null : PAYPAL_CLIENT_ID });
 });
 
-// Public client config (ICE servers for IP Shield). No secrets are exposed.
 app.get("/api/config", (req, res) => {
   const turn = TURN_URL && TURN_USERNAME && TURN_CREDENTIAL
     ? { urls: TURN_URL.split(",").map(s => s.trim()).filter(Boolean), username: TURN_USERNAME, credential: TURN_CREDENTIAL }
@@ -106,19 +105,15 @@ let rooms = [
 
 const MAX_ROOMS = 300;
 const MAX_TEXT = 500;
-const MAX_IMAGE = 300000; // ~220KB data-URL image cap
+const MAX_IMAGE = 300000;
 const reports = [];
 
-function cleanStr(v, max = 80) {
-  return String(v ?? "").trim().slice(0, max);
-}
-
+function cleanStr(v, max = 80) { return String(v ?? "").trim().slice(0, max); }
 function getRole(room, member) {
   if (!member) return "Guest";
   if (member.uid && member.uid === room.ownerUid) return "Owner";
   return (member.uid && room.roles?.[member.uid]) || "Guest";
 }
-
 function canModerate(room, socketId) {
   const actor = room.members.find(m => m.socketId === socketId);
   if (!actor) return false;
@@ -126,19 +121,13 @@ function canModerate(room, socketId) {
   const role = actor.uid ? room.roles?.[actor.uid] : null;
   return role === "Owner" || role === "Co-Owner";
 }
-
 function isOwner(room, socketId) {
   const actor = room.members.find(m => m.socketId === socketId);
   return Boolean(actor && actor.uid && actor.uid === room.ownerUid);
 }
-
-function roomOf(socketId) {
-  return rooms.find(r => r.members.some(m => m.socketId === socketId)) || null;
-}
-
+function roomOf(socketId) { return rooms.find(r => r.members.some(m => m.socketId === socketId)) || null; }
 function throttle(getTime, limit, windowMs) {
-  const now = Date.now();
-  const arr = getTime();
+  const now = Date.now(), arr = getTime();
   while (arr.length && now - arr[0] > windowMs) arr.shift();
   if (arr.length >= limit) return false;
   arr.push(now);
@@ -175,8 +164,6 @@ io.on("connection", (socket) => {
       }
     }
     const maxUsersRaw = Number(newRoom.maxUsers);
-    const micPerm = ["all", "roles", "owner"].includes(newRoom.micPerm) ? newRoom.micPerm : "all";
-    const camPerm = ["all", "roles", "owner"].includes(newRoom.camPerm) ? newRoom.camPerm : "all";
     rooms.unshift({
       id: newRoom.id || Date.now(), isPermanent: false, locked: Boolean(newRoom.locked),
       owner: cleanStr(newRoom.owner, 40) || "Guest",
@@ -185,7 +172,8 @@ io.on("connection", (socket) => {
       language: cleanStr(newRoom.language, 30) || "English", level: cleanStr(newRoom.level, 30) || "Any Level",
       topic,
       maxUsers: Number.isFinite(maxUsersRaw) ? Math.min(15, Math.max(0, Math.round(maxUsersRaw))) : 0,
-      micPerm, camPerm,
+      micPerm: ["all", "roles", "owner"].includes(newRoom.micPerm) ? newRoom.micPerm : "all",
+      camPerm: ["all", "roles", "owner"].includes(newRoom.camPerm) ? newRoom.camPerm : "all",
       members: [], kickedUids: [], kicked: [], roles: {}
     });
     io.emit("rooms-updated", rooms);
