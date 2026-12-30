@@ -158,7 +158,7 @@
 
       <div id="roomChatPane" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
         <div id="dmBanner" class="dm-banner" style="display:none;"><span id="dmTargetLabel">DM</span><button type="button" onclick="clearDmTarget()">Clear</button></div>
-        <div class="chat-messages" id="chatMessages"></div>
+        <div class="chat-messages thin-scroll" id="chatMessages"></div>
         <form class="chat-form" id="chatForm">
           <input type="text" id="chatInput" placeholder="Type a message..." required />
           <button type="submit" class="btn-send" title="Send">➤</button>
@@ -167,9 +167,9 @@
 
       <div id="roomFriendsPane" style="display:none;flex-direction:column;flex:1;overflow:hidden;padding:10px;">
         <div id="roomFriendActiveStrip" class="friend-active-strip"></div>
-        <div id="roomFriendsList" class="social-list" style="max-height:140px;"></div>
+        <div id="roomFriendsList" class="social-list thin-scroll" style="max-height:140px;"></div>
         <div id="roomDmBanner" class="dm-banner" style="display:none;margin-top:6px;"><span id="roomDmPeerName">Friend Chat</span><button type="button" onclick="clearRoomDm()">Room</button></div>
-        <div id="roomDmMessages" class="social-chat-messages"></div>
+        <div id="roomDmMessages" class="social-chat-messages thin-scroll"></div>
         <form id="roomDmForm" class="social-chat-form" style="display:none;">
           <input type="text" id="roomDmInput" placeholder="Message friend..." required />
           <button type="submit" class="btn-send">➤</button>
@@ -177,7 +177,7 @@
       </div>
 
       <div id="roomAppsPane" style="display:none;flex-direction:column;flex:1;overflow:hidden;padding:12px;">
-        <div id="appsGridMenu" class="apps-scroll-wrap">
+        <div id="appsGridMenu" class="apps-scroll-wrap thin-scroll">
           <div class="drawer-section-title">Apps</div>
           <div class="apps-grid">
             <button type="button" class="app-tile" onclick="openYoutubeSearch()"><div class="app-icon yt-icon">▶</div><span>YouTube</span></button>
@@ -196,7 +196,7 @@
         <div id="ytSearchContainer" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong style="font-size:13px;color:#f87171;">YouTube (No Login)</strong><button type="button" class="btn-close-sm" onclick="closeRoomAppSubpanel()">✕</button></div>
           <form id="ytSearchForm" style="display:flex;gap:6px;margin-bottom:10px;"><input type="text" id="ytSearchInput" placeholder="Search YouTube..." required style="flex:1;background:#070d18;border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:7px 10px;color:#fff;" /><button type="submit" class="btn-primary" style="padding:7px 12px;font-size:12px;">Go</button></form>
-          <div id="ytResultsList" class="yt-results-list"></div>
+          <div id="ytResultsList" class="yt-results-list thin-scroll"></div>
         </div>
         <div id="appSubpanel" style="display:none;flex-direction:column;flex:1;overflow-y:auto;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><strong id="appSubpanelTitle" style="font-size:13px;color:#7dd3fc;">Tool</strong><button type="button" class="btn-close-sm" onclick="closeRoomAppSubpanel()">✕</button></div>
@@ -221,7 +221,7 @@
     </div>
   </div>
 
-  <!-- Social Panel: People + Chat + Opened Friend Avatars in ONE Top Bar -->
+  <!-- Social Panel -->
   <aside id="socialPanel" class="social-panel glass-surface">
     <div class="social-header">
       <div class="social-header-left">
@@ -235,6 +235,15 @@
         <div id="socialOpenAvatars" class="social-open-avatars"></div>
       </div>
       <button type="button" id="closeSocialBtn" class="btn-close-sm" title="Close">✕</button>
+    </div>
+
+    <!-- Inline Unfollow Confirmation Bar (like camera permission bar) -->
+    <div id="unfollowConfirmBar" class="unfollow-confirm-bar" style="display:none;">
+      <span id="unfollowConfirmText">Unfollow this user?</span>
+      <div class="ucb-actions">
+        <button type="button" id="unfollowConfirmYes" class="btn-ucb-yes">Unfollow</button>
+        <button type="button" id="unfollowConfirmNo" class="btn-ucb-no">Cancel</button>
+      </div>
     </div>
 
     <div id="socialPeopleView" class="social-view">
@@ -253,7 +262,7 @@
           <input type="text" id="socialSearchInput" placeholder="Search by Name" />
           <button type="button" class="btn-followers-pill" onclick="toggleFollowersMode()">Followers</button>
         </div>
-        <div id="socialListContainer" class="social-list"></div>
+        <div id="socialListContainer" class="social-list thin-scroll"></div>
       </div>
     </div>
 
@@ -262,12 +271,12 @@
         <input type="text" id="socialChatSearchInput" placeholder="Search by Name" />
         <button type="button" class="btn-followers-pill" onclick="markAllDmsRead()">Mark as read</button>
       </div>
-      <div id="socialChatListContainer" class="social-list"></div>
+      <div id="socialChatListContainer" class="social-list thin-scroll"></div>
     </div>
 
     <div id="socialDmView" class="social-view" style="display:none;">
       <div class="dm-retention-note">Old messages auto-delete after 7 days. Double-click top avatar to close.</div>
-      <div id="socialChatContent" class="social-chat-messages"></div>
+      <div id="socialChatContent" class="social-chat-messages thin-scroll"></div>
       <form id="socialChatForm" class="social-chat-form">
         <input type="text" id="socialChatInput" placeholder="Type a message..." required />
         <button type="submit" class="btn-send">➤</button>
@@ -280,7 +289,49 @@
 
   <div class="modal-overlay" id="docModal"><div class="modal glass-panel paper-modal"><h2 id="docModalTitle">Document</h2><div id="docModalBody" style="font-size:13.5px;color:#cbd5e1;line-height:1.7;"></div><div class="modal-actions"><button type="button" class="btn-primary" onclick="closeDocModal()">Close</button></div></div></div>
   <div class="modal-overlay" id="premiumModal"><div class="modal glass-panel paper-modal"><h2 style="color:#fde047;">Support Us / Premium</h2><div class="plan-grid"><button type="button" class="plan-card active" id="planSupporterBtn" onclick="selectPlan('supporter')"><strong>Supporter (30d)</strong><span>₹99 / $5</span></button><button type="button" class="plan-card" id="planPlusBtn" onclick="selectPlan('plus')"><strong>Supporter Plus (30d)</strong><span>₹199 / $10</span></button></div><div class="gateway-actions"><button type="button" class="btn-razorpay" onclick="startRazorpayCheckout()">Razorpay (₹)</button><button type="button" class="btn-paypal" onclick="startPaypalCheckout()">PayPal ($)</button></div><div id="paymentStatusBox" class="payment-status-box">Ready. Add keys in Render Environment.</div><div class="modal-actions"><button type="button" class="btn-glass" onclick="closePremiumModal()">Close</button></div></div></div>
-  <div class="modal-overlay" id="createModal"><div class="modal glass-panel paper-modal"><h2 id="createModalTitle">Create a New Group</h2><form id="createRoomForm"><label>Topic (Optional)</label><input type="text" id="roomTopic" placeholder="e.g., Daily English Speaking" /><label>Language</label><select id="roomLang"></select><label>Level</label><select id="roomLevel"><option>Any Level</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select><label>Max Users</label><select id="roomMax"><option value="0">Unlimited</option><option value="2">2</option><option value="4">4</option><option value="6">6</option><option value="10">10</option><option value="15">15</option></select><label class="check-row"><input type="checkbox" id="roomLockedCheck" /><span>Lock room (owner only)</span></label><div class="modal-actions"><button type="button" id="closeModalBtn" class="btn-glass">Cancel</button><button type="submit" class="btn-primary" id="saveRoomBtn">Create Room</button></div></form></div></div>
+
+  <!-- Create / Edit Group Modal: Multi-Language (max 2), Unlimited + 1..10, Inline Lock -->
+  <div class="modal-overlay" id="createModal">
+    <div class="modal glass-panel paper-modal">
+      <h2 id="createModalTitle">Create a New Group</h2>
+      <form id="createRoomForm">
+        <label>Topic (Optional)</label>
+        <input type="text" id="roomTopic" placeholder="e.g., Daily English Speaking" />
+
+        <label>Language <span class="hint-inline">(Choose up to 2)</span></label>
+        <div id="roomLangChips" class="lang-chips-box"></div>
+        <select id="roomLangPicker"></select>
+
+        <div class="modal-row-2">
+          <div>
+            <label>Level</label>
+            <select id="roomLevel"><option>Any Level</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select>
+          </div>
+          <div>
+            <label>Max Users</label>
+            <select id="roomMax">
+              <option value="0">Unlimited</option>
+              <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+              <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+              <option value="7">7</option><option value="8">8</option><option value="9">9</option>
+              <option value="10">10</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="lock-toggle-row" for="roomLockedCheck">
+          <input type="checkbox" id="roomLockedCheck" />
+          <span>Lock room (private)</span>
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" id="closeModalBtn" class="btn-glass">Cancel</button>
+          <button type="submit" class="btn-primary" id="saveRoomBtn">Create Room</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="settingsModal"><div class="modal glass-panel paper-modal"><h2>Settings</h2><label>Show Full Rooms</label><select id="showFullToggle"><option value="yes">Yes</option><option value="no">No</option></select><div class="modal-actions"><button type="button" class="btn-primary" onclick="closeSettings()">Done</button></div></div></div>
   <div class="modal-overlay" id="logoutModal"><div class="modal glass-panel paper-modal" style="text-align:center;"><h2>Confirm Logout</h2><div class="modal-actions" style="justify-content:center;"><button type="button" id="cancelLogoutBtn" class="btn-glass">Cancel</button><button type="button" id="confirmLogoutBtn" class="btn-danger">Logout</button></div></div></div>
 
