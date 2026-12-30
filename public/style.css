@@ -87,7 +87,7 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
 .room-card { background:rgba(13,23,40,0.62); backdrop-filter:blur(28px); border:1px solid rgba(56,189,248,0.18); border-radius:22px; padding:20px; display:flex; flex-direction:column; justify-content:space-between; min-height:240px; }
 .room-card.my-room { background:rgba(12,34,68,0.82); border-color:#38bdf8; }
 .room-card.is-full .btn-join-dashed,.room-card.is-locked .btn-join-dashed { color:#fca5a5; border-style:solid; border-color:#ef4444; background:rgba(239,68,68,0.18); }
-.card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px; }
+.card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:6px; }
 .card-title-group { display:flex; align-items:center; gap:10px; min-width:0; }
 .card-logo-wrap { display:inline-flex; flex-shrink:0; }
 .card-lang { font-weight:700; font-size:15px; }
@@ -101,14 +101,14 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
 .badge-overflow { background:rgba(10,132,255,0.22); border:1px solid rgba(56,189,248,0.55); color:#7dd3fc; font-size:11px; font-weight:700; padding:1px 6px; border-radius:999px; cursor:pointer; }
 .card-badge-you { font-size:10px; font-weight:700; color:#7dd3fc; border:1px solid rgba(56,189,248,0.65); background:rgba(10,132,255,0.24); padding:2px 7px; border-radius:999px; margin-left:6px; }
 .card-gear-btn,.card-edit-btn { background:none; border:none; color:#e0f2fe; cursor:pointer; padding:4px; border-radius:8px; display:inline-flex; }
-.card-topic { font-size:13px; color:#dbeafe; margin:0 0 18px 34px; }
+.card-topic { font-size:13px; color:#dbeafe; margin:0 0 18px 34px; text-align:left; }
 .avatars-row { display:flex; flex-wrap:wrap; gap:12px; margin:8px 0 22px; align-items:center; }
 .member-slot { display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; }
 .avatar-img-circle { width:58px; height:58px; border-radius:50%; object-fit:cover; border:2px solid rgba(56,189,248,0.35); }
 .member-name-mini { font-size:10.5px; color:#e2e8f0; max-width:64px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .likes-count { font-size:11px; color:#7dd3fc; font-weight:600; }
 .avatar-empty { width:58px; height:58px; border-radius:50%; border:1.5px dashed rgba(96,165,250,0.32); }
-.unlimited-pill { font-size:12px; color:#94a3b8; font-style:italic; padding:14px 10px; }
+.unlimited-pill { font-size:12px; color:#94a3b8; font-style:italic; padding:14px 0; text-align:left; width:100%; }
 .btn-join-dashed { width:100%; background:rgba(10,132,255,0.12); color:#7dd3fc; border:1px dashed rgba(56,189,248,0.48); padding:10px; border-radius:12px; font-weight:600; cursor:pointer; }
 .preview-room-modal { max-width:390px; }
 .prm-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
@@ -315,6 +315,7 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
 .emoji-picker button { background:none; border:none; font-size:18px; cursor:pointer; padding:4px; }
 .attach-preview { display:flex; align-items:center; gap:8px; margin:6px 10px 0; padding:6px; border-radius:10px; background:rgba(15,25,42,0.9); font-size:11.5px; }
 .attach-preview img { width:48px; height:48px; object-fit:cover; border-radius:6px; }
+.attach-preview button { margin-left:auto; background:none; border:none; color:#f87171; cursor:pointer; font-size:16px; }
 .chat-form { display:flex; gap:8px; padding:6px 10px 10px; }
 .chat-form input { background:rgba(7,13,24,0.78); border:1px solid rgba(56,189,248,0.22); border-radius:10px; padding:9px 12px; color:#fff; outline:none; flex:1; }
 .btn-send { background:var(--blue-primary); color:#fff; border:none; border-radius:10px; padding:0 13px; cursor:pointer; }
