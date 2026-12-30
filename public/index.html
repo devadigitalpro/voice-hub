@@ -90,10 +90,6 @@
     </div>
 
     <div class="lang-bar-wrapper collapsed-mode" id="langBarWrapper">
-      <button type="button" id="expandLangsBtn" class="tab expand-toggle-btn" aria-expanded="false" aria-controls="filterTabs">
-        <span id="expandChevron" class="expand-chevron">▾</span>
-        <span id="expandLabel">Expand</span>
-      </button>
       <div class="filter-tabs collapsed" id="filterTabs"></div>
     </div>
 
@@ -225,45 +221,55 @@
     </div>
   </div>
 
+  <!-- Social Panel: People + Chat + Opened Friend Avatars in ONE Top Bar -->
   <aside id="socialPanel" class="social-panel glass-surface">
     <div class="social-header">
-      <div class="social-tabs">
+      <div class="social-header-left">
         <button type="button" class="social-tab active" data-tab="people" title="People">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </button>
-        <button type="button" class="social-tab" data-tab="chat" title="Chat">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <button type="button" class="social-tab" data-tab="chat" title="Chat List">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <span id="socialUnreadDot" class="tab-unread-dot" style="display:none;"></span>
         </button>
+        <div id="socialOpenAvatars" class="social-open-avatars"></div>
       </div>
-      <button type="button" id="closeSocialBtn" class="btn-close-sm">✕</button>
+      <button type="button" id="closeSocialBtn" class="btn-close-sm" title="Close">✕</button>
     </div>
-    <div id="socialPeopleView" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+
+    <div id="socialPeopleView" class="social-view">
       <div id="socialSignedOut" class="social-signedout" style="display:none;">
         <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="#7dd3fc" stroke-width="1.6"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         <p>Sign in to follow friends, see who is online,<br />and join their rooms.</p>
         <button type="button" id="socialSignInBtn" class="btn-primary">Sign in with Google</button>
       </div>
-      <div id="socialSignedIn" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+      <div id="socialSignedIn" class="social-view">
         <div class="social-filter-row">
-          <label class="sf-opt"><input type="radio" name="socialFilter" value="all" checked /><span>👥 All</span></label>
-          <label class="sf-opt"><input type="radio" name="socialFilter" value="friends" /><span>♥ Friends</span></label>
-          <label class="sf-opt"><input type="radio" name="socialFilter" value="following" /><span>♡ Following</span></label>
+          <label class="sf-opt"><input type="radio" name="socialFilter" value="all" checked /><span>All</span></label>
+          <label class="sf-opt"><input type="radio" name="socialFilter" value="friends" /><span>Friends</span></label>
+          <label class="sf-opt"><input type="radio" name="socialFilter" value="following" /><span>Following</span></label>
         </div>
         <div class="social-search-row">
           <input type="text" id="socialSearchInput" placeholder="Search by Name" />
-          <button type="button" class="btn-followers-pill" onclick="toggleFollowersMode()">👥 Followers</button>
+          <button type="button" class="btn-followers-pill" onclick="toggleFollowersMode()">Followers</button>
         </div>
         <div id="socialListContainer" class="social-list"></div>
       </div>
     </div>
-    <div id="socialChatView" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
-      <div id="socialDmAvatarStrip" class="social-dm-strip" style="display:none;"></div>
-      <div id="socialDmPeerBar" class="dm-banner" style="display:none;"></div>
-      <div class="dm-retention-note">Old messages auto-delete after 7 days.</div>
+
+    <div id="socialChatListView" class="social-view" style="display:none;">
+      <div class="social-search-row">
+        <input type="text" id="socialChatSearchInput" placeholder="Search by Name" />
+        <button type="button" class="btn-followers-pill" onclick="markAllDmsRead()">Mark as read</button>
+      </div>
+      <div id="socialChatListContainer" class="social-list"></div>
+    </div>
+
+    <div id="socialDmView" class="social-view" style="display:none;">
+      <div class="dm-retention-note">Old messages auto-delete after 7 days. Double-click top avatar to close.</div>
       <div id="socialChatContent" class="social-chat-messages"></div>
-      <form id="socialChatForm" class="social-chat-form" style="display:none;">
-        <input type="text" id="socialChatInput" placeholder="Message friend..." required />
+      <form id="socialChatForm" class="social-chat-form">
+        <input type="text" id="socialChatInput" placeholder="Type a message..." required />
         <button type="submit" class="btn-send">➤</button>
       </form>
     </div>
