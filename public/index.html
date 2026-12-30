@@ -7,7 +7,6 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Liquid Mesh Background + Subtle Dotted Overlay -->
   <div class="liquid-bg">
     <div class="blob blob-1"></div>
     <div class="blob blob-2"></div>
@@ -15,8 +14,6 @@
     <div class="blob blob-4"></div>
   </div>
   <div class="noise-overlay"></div>
-
-  <!-- Mobile-only blur backdrop when Social panel is open -->
   <div id="socialBackdrop" class="social-backdrop"></div>
 
   <header class="navbar glass-surface">
@@ -80,7 +77,6 @@
     </div>
   </div>
 
-  <!-- ===== LOBBY VIEW (Preserved Preset) ===== -->
   <main class="container" id="lobbyView">
     <h1 class="main-title">Language Practice Community</h1>
     <div class="top-actions">
@@ -130,7 +126,6 @@
     <section class="rooms-grid cols-3" id="roomsContainer"></section>
   </main>
 
-  <!-- ===== ROOM v2 VIEW ===== -->
   <section class="room-fullscreen" id="roomView" style="display:none;">
     <div class="room-main-area" id="roomMainArea">
       <div class="floating-controls glass-surface" id="floatingControls">
@@ -298,7 +293,6 @@
             <button type="button" class="rs-tab" data-rs-tab="room">Room</button>
             <button type="button" class="rs-tab" data-rs-tab="device">Device</button>
           </div>
-
           <div class="rs-tab-body" id="rsGroupTab">
             <div class="rs-row"><span>Language</span><strong id="rsRoomLang">—</strong></div>
             <div class="rs-row"><span>Level</span><strong id="rsRoomLevel">—</strong></div>
@@ -325,7 +319,6 @@
               <button type="button" class="btn-glass rs-wide-btn" onclick="openModerationTab('kick')">Kick List</button>
             </div>
           </div>
-
           <div class="rs-tab-body" id="rsRoomTab" style="display:none;">
             <div class="rs-section-title small">Chat-box Settings</div>
             <div class="rs-toggle-row"><span>Joining message</span><label class="tgl"><input type="checkbox" id="setJoinMsg" checked /><span class="tgl-slider"></span></label></div>
@@ -339,7 +332,6 @@
             <div class="rs-section-title small">Stage</div>
             <button type="button" class="btn-glass rs-wide-btn" onclick="openLayoutModal()">Participant List Layout</button>
           </div>
-
           <div class="rs-tab-body" id="rsDeviceTab" style="display:none;">
             <div class="rs-section-title small">Audio Devices</div>
             <label class="rs-label">Microphone</label>
@@ -366,7 +358,6 @@
             <button type="button" class="btn-glass rs-wide-btn" id="testSpeakerBtn">Test Speaker</button>
             <button type="button" class="btn-glass rs-wide-btn" id="refreshDevicesBtn">Refresh Devices</button>
           </div>
-
           <div class="rs-version">Version <strong>6.1</strong> build 1 <button type="button" id="clearCacheBtn" class="rs-outline-btn">⟳ Clear Cache</button></div>
         </div>
       </div>
@@ -391,7 +382,6 @@
     </div>
   </div>
 
-  <!-- Social Panel -->
   <aside id="socialPanel" class="social-panel glass-surface">
     <div class="social-header">
       <div class="social-header-left">
@@ -413,6 +403,11 @@
         <button type="button" id="unfollowConfirmYes" class="btn-ucb-yes">Unfollow</button>
         <button type="button" id="unfollowConfirmNo" class="btn-ucb-no">Cancel</button>
       </div>
+    </div>
+
+    <div id="friendRoomPreviewBar" class="room-preview-bar" style="display:none;">
+      <div class="rpb-info"><strong id="rpbTitle">Room Topic</strong><span id="rpbMeta">Language • 0 users</span></div>
+      <div class="ucb-actions"><button type="button" id="rpbJoinBtn" class="btn-rpb-join">Join</button><button type="button" id="rpbCloseBtn" class="btn-ucb-no">✕</button></div>
     </div>
 
     <div id="socialPeopleView" class="social-view">
@@ -453,17 +448,10 @@
     </div>
   </aside>
 
-  <!-- Centered Friend Room Preview Modal -->
   <div class="modal-overlay" id="roomPreviewModal">
     <div class="modal glass-panel paper-modal preview-room-modal">
       <div class="prm-head">
-        <div class="prm-title-wrap">
-          <span id="prmLogo"></span>
-          <div>
-            <strong id="prmLang">Language</strong>
-            <span id="prmLevel" class="card-level">Any Level</span>
-          </div>
-        </div>
+        <div class="prm-title-wrap"><span id="prmLogo"></span><div><strong id="prmLang">Language</strong><span id="prmLevel" class="card-level">Any Level</span></div></div>
         <button type="button" class="btn-close-sm" onclick="closeRoomPreviewModal()">✕</button>
       </div>
       <div id="prmTopic" class="prm-topic">Room Topic</div>
@@ -478,7 +466,6 @@
   <div class="modal-overlay" id="docModal"><div class="modal glass-panel paper-modal"><h2 id="docModalTitle">Document</h2><div id="docModalBody" style="font-size:13.5px;color:#cbd5e1;line-height:1.7;"></div><div class="modal-actions"><button type="button" class="btn-primary" onclick="closeDocModal()">Close</button></div></div></div>
   <div class="modal-overlay" id="premiumModal"><div class="modal glass-panel paper-modal"><h2 style="color:#fde047;">Support Us / Premium</h2><div class="plan-grid"><button type="button" class="plan-card active" id="planSupporterBtn" onclick="selectPlan('supporter')"><strong>Supporter (30d)</strong><span>₹99 / $5</span></button><button type="button" class="plan-card" id="planPlusBtn" onclick="selectPlan('plus')"><strong>Supporter Plus (30d)</strong><span>₹199 / $10</span></button></div><div class="gateway-actions"><button type="button" class="btn-razorpay" onclick="startRazorpayCheckout()">Razorpay (₹)</button><button type="button" class="btn-paypal" onclick="startPaypalCheckout()">PayPal ($)</button></div><div id="paymentStatusBox" class="payment-status-box">Ready. Add keys in Render Environment.</div><div class="modal-actions"><button type="button" class="btn-glass" onclick="closePremiumModal()">Close</button></div></div></div>
 
-  <!-- Compact Create / Edit Group Modal -->
   <div class="modal-overlay" id="createModal">
     <div class="modal glass-panel paper-modal create-modal-compact">
       <div class="cm-head">
@@ -527,7 +514,6 @@
     </div>
   </div>
 
-  <!-- Theme & Settings Modal -->
   <div class="modal-overlay" id="settingsModal">
     <div class="modal glass-panel paper-modal">
       <h2>Theme &amp; Settings</h2>
@@ -541,7 +527,6 @@
     </div>
   </div>
 
-  <!-- Clean Self-Ban Request Modal -->
   <div class="modal-overlay" id="selfBanModal">
     <div class="modal glass-panel paper-modal selfban-modal">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -589,13 +574,10 @@
     </div>
   </div>
 
-  <!-- Participant List Layout Modal (Room v2) -->
   <div class="modal-overlay" id="layoutModal">
     <div class="modal glass-panel paper-modal layout-modal">
       <div class="rm-head"><h2>Participant List Layout</h2><button type="button" class="btn-close-sm" onclick="closeLayoutModal()">✕</button></div>
-      <div class="layout-preview">
-        <div class="lp-stage"><div class="lp-topbar"><i></i><i></i><i></i></div><div class="lp-spot"></div><div class="lp-strip"><i></i><i></i><i></i><i></i><i></i></div></div>
-      </div>
+      <div class="layout-preview"><div class="lp-stage"><div class="lp-topbar"><i></i><i></i><i></i></div><div class="lp-spot"></div><div class="lp-strip"><i></i><i></i><i></i><i></i><i></i></div></div></div>
       <div class="rs-section-title">Settings</div>
       <div class="rs-label gold">Position:</div>
       <div class="sb-days-row" id="layoutPosRow">
@@ -613,16 +595,10 @@
     </div>
   </div>
 
-  <!-- Block Confirmation Modal (Room v2) -->
   <div class="modal-overlay" id="blockConfirmModal">
     <div class="modal glass-panel paper-modal" style="max-width:430px;">
       <div class="rm-warn-title">⚠ Do you want to block "<span id="blockConfirmName"></span>"?</div>
-      <div class="rm-note">
-        <strong>Note:</strong>
-        <div>- You are not able to interact with this person in the VoiceHub Room.</div>
-        <div>- It only works for this device.</div>
-        <div>- In other devices, you are able to interact with this person as normally.</div>
-      </div>
+      <div class="rm-note"><strong>Note:</strong><div>- This device only.</div></div>
       <div class="modal-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <button type="button" class="btn-glass" id="blockCancelBtn">Cancel</button>
         <button type="button" class="btn-primary" id="blockOkBtn">OK</button>
@@ -630,28 +606,17 @@
     </div>
   </div>
 
-  <!-- Verified / Supporter Gate Modal (Room v2) -->
   <div class="modal-overlay" id="verifiedModal">
     <div class="modal glass-panel paper-modal verified-modal">
       <div class="rm-head"><span></span><button type="button" class="btn-close-sm red" onclick="closeModalById('verifiedModal')">✕</button></div>
       <h2 class="vm-title">This feature is only available for <span>VERIFIED</span> accounts.</h2>
-      <p class="vm-sub">There are <b>2</b> ways to <span>VERIFY</span> your account.</p>
-      <div class="vm-way">
-        <h3><span>The first way:</span> Increase your followers</h3>
-        <p>Your account requires at least <b>15 followers</b> to be <span>VERIFIED</span></p>
-        <div class="vm-progress"><i id="vmFollowersBar"></i></div>
-        <small id="vmFollowersText">0 / 15 followers</small>
-      </div>
-      <div class="vm-way">
-        <h3><span>The second way:</span> Become a Supporter</h3>
-        <p>Become a Supporter to unlock Member Features.</p>
-      </div>
+      <p class="vm-sub">15 followers or Supporter required.</p>
+      <div class="vm-progress"><i id="vmFollowersBar"></i></div>
+      <small id="vmFollowersText">0 / 15 followers</small>
       <button type="button" class="btn-premium vm-upgrade" id="verifiedUpgradeBtn">★ Support Us / Premium</button>
-      <p class="vm-foot">After you try one of the two ways and it doesn't work, please refresh this page.</p>
     </div>
   </div>
 
-  <!-- Generic Room Confirm Modal (Kick / Transfer / Unkick) -->
   <div class="modal-overlay" id="roomConfirmModal">
     <div class="modal glass-panel paper-modal" style="max-width:400px;text-align:center;">
       <h2 id="roomConfirmTitle" style="font-size:17px;">Are you sure?</h2>
