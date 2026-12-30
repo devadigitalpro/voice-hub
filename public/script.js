@@ -124,7 +124,6 @@ const DOCS = {
 function openDocModal(k) { const [t, b] = DOCS[k] || DOCS.about; $("docModalTitle").textContent = t; $("docModalBody").innerHTML = `<p>${b}</p>`; $("docModal").classList.add("show"); }
 function closeDocModal() { $("docModal").classList.remove("show"); }
 
-// ===== Self-Ban 4-Step Modal =====
 function openSelfBanModal() {
   syncProfileDropdownState(false);
   if (!currentUser.uid) { alert("Please sign in first."); return; }
@@ -178,18 +177,18 @@ function saveRoomPermissions() {
   renderRooms(); alert("Room permissions updated.");
 }
 
+// ===== Compact Create / Edit Modal Controls =====
 function syncLimitUi() {
-  $("limitUnlimitedBtn")?.classList.toggle("active", modalLimitMode === "unlimited");
-  $("limitLimitedBtn")?.classList.toggle("active", modalLimitMode === "limited");
-  if ($("limitStepperBox")) $("limitStepperBox").style.display = modalLimitMode === "limited" ? "flex" : "none";
-  if ($("limitValueText")) $("limitValueText").textContent = `${modalLimitCount} User${modalLimitCount === 1 ? "" : "s"}`;
+  if ($("roomMaxMode")) $("roomMaxMode").value = modalLimitMode;
+  if ($("limitStepperBox")) $("limitStepperBox").style.display = modalLimitMode === "limited" ? "inline-flex" : "none";
+  if ($("limitValueText")) $("limitValueText").textContent = String(modalLimitCount);
 }
 function syncLockUi() {
   const btn = $("roomLockToggleBtn"); if (!btn) return;
   btn.classList.toggle("locked", modalLocked); btn.classList.toggle("unlocked", !modalLocked);
   btn.setAttribute("aria-pressed", String(modalLocked));
   if ($("lockIconSpan")) $("lockIconSpan").textContent = modalLocked ? "🔒" : "🔓";
-  if ($("lockLabelSpan")) $("lockLabelSpan").textContent = modalLocked ? "Room Locked (Private)" : "Room Open (Click to Lock)";
+  if ($("lockLabelSpan")) $("lockLabelSpan").textContent = modalLocked ? "Locked" : "Private";
 }
 function syncMicPermUi() { document.querySelectorAll(".mic-perm-btn").forEach(b => b.classList.toggle("active", b.dataset.micPerm === modalMicPerm)); }
 function renderModalLangChips() {
@@ -201,7 +200,7 @@ function renderModalLangList() {
   const sorted = [...ALL_LANGUAGES].sort((a, b) => (favLangs.includes(b) ? 1 : 0) - (favLangs.includes(a) ? 1 : 0));
   box.innerHTML = sorted.map(l => {
     const isFav = favLangs.includes(l);
-    return `<div class="lang-list-row" data-pick-lang="${escapeHtml(l)}"><span>${escapeHtml(l)}</span><button type="button" class="btn-star-pin ${isFav ? "pinned" : ""}" data-fav-lang="${escapeHtml(l)}">${isFav ? "★" : "☆"}</button></div>`;
+    return `<div class="lang-list-row" data-pick-lang="${escapeHtml(l)}"><span>${escapeHtml(l)}</span><button type="button" class="btn-star-pin ${isFav ? "pinned" : ""}" style="font-size:15px;" data-fav-lang="${escapeHtml(l)}">${isFav ? "★" : "☆"}</button></div>`;
   }).join("");
 }
 function openEditGroupModal(id) {
@@ -286,7 +285,7 @@ async function toggleMagicMic() { magicMicEnabled = !magicMicEnabled; $("magicMi
 function toggleMagicCamera() { magicCamEnabled = !magicCamEnabled; $("magicCamTile")?.classList.toggle("active", magicCamEnabled); if ($("spotlightLiveVideo")) $("spotlightLiveVideo").style.filter = magicCamEnabled ? "contrast(1.12) saturate(1.2)" : "none"; }
 function toggleIpShield() { ipShieldEnabled = !ipShieldEnabled; $("ipShieldTile")?.classList.toggle("active", ipShieldEnabled); }
 
-function showUnfollowConfirm(uid, name) { pendingUnfollowUid = uid; if ($("unfollowConfirmText")) $("unfollowConfirmText").textContent = `Unfollow ${name || "this user"}?`; if ($("unfollowConfirmBar")) $("unfollowConfirmBar").style.display = "flex"; renderSocialList(); }
+function showUnfollowConfirm(uid, name) { pendingUnfollowUid = uid; if ($("unfollowConfirmText")) $("unfollowConfirmText").textContent = `⚠️ Unfollow ${name || "this user"}?`; if ($("unfollowConfirmBar")) $("unfollowConfirmBar").style.display = "flex"; renderSocialList(); }
 function hideUnfollowConfirm() { pendingUnfollowUid = null; if ($("unfollowConfirmBar")) $("unfollowConfirmBar").style.display = "none"; renderSocialList(); }
 
 function isUserOnline(uid) { const t = onlineUsersMap[uid]; return typeof t === "number" && (Date.now() - t) < 120000; }
@@ -381,12 +380,12 @@ function renderSocialList() {
     const followBack = showingFollowersMode && !myFollowing.some(x => x.uid === f.uid);
     return `
       <div class="social-item ${isTarget ? "unfollow-target" : ""}">
+        <button type="button" class="btn-star-pin ${pinned ? "pinned" : ""}" title="${pinned ? "Unpin" : "Pin to top"}" data-pin-uid="${escapeHtml(f.uid)}">${pinned ? "★" : "☆"}</button>
         <div class="social-item-left" data-open-dm="${escapeHtml(f.uid)}" data-open-name="${escapeHtml(f.name || "")}" data-open-img="${escapeHtml(f.img || "")}">
           <div class="avatar-status-wrap"><img src="${escapeHtml(f.img || 'https://i.pravatar.cc/100?img=11')}" onerror="this.src='https://i.pravatar.cc/100?img=11'"/>${online ? `<span class="online-dot" aria-hidden="true"></span>` : ""}</div>
-          <div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name || f.uid)}</span>${sub ? `<span class="social-item-sub">${sub}</span>` : ""}</div>
+          <div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name || f.uid)}${isTarget ? `<span class="warn-badge" title="Selected for unfollow">⚠️</span>` : ""}</span>${sub ? `<span class="social-item-sub">${sub}</span>` : ""}</div>
         </div>
         <div class="social-actions">
-          <button type="button" class="btn-star-pin ${pinned ? "pinned" : ""}" title="${pinned ? "Unpin" : "Pin to top"}" data-pin-uid="${escapeHtml(f.uid)}">${pinned ? "★" : "☆"}</button>
           ${followBack ? `<button type="button" class="btn-follow-back" data-follow-back="${escapeHtml(f.uid)}">Follow back</button>` : ""}
           ${uRoom && !inMyRoom ? `<button type="button" class="btn-icon-clean ${isFull || isLocked ? "blocked" : ""}" title="Preview ${escapeHtml(uRoom.topic)}" data-preview-room="${escapeHtml(f.uid)}">${SVG_PHONE}</button>` : ""}
           ${inMyRoom ? `<span class="with-you-tag">With you</span>` : ""}
@@ -411,14 +410,12 @@ function renderSocialChatList() {
     const pinned = pinnedFriendUids.includes(String(f.uid));
     return `
       <div class="social-item">
+        <button type="button" class="btn-star-pin ${pinned ? "pinned" : ""}" data-pin-uid="${escapeHtml(f.uid)}">${pinned ? "★" : "☆"}</button>
         <div class="social-item-left" data-open-dm="${escapeHtml(f.uid)}" data-open-name="${escapeHtml(f.name || "")}" data-open-img="${escapeHtml(f.img || "")}">
           <div class="avatar-status-wrap"><img src="${escapeHtml(f.img || 'https://i.pravatar.cc/100?img=11')}" onerror="this.src='https://i.pravatar.cc/100?img=11'"/>${isUserOnline(f.uid) ? `<span class="online-dot" aria-hidden="true"></span>` : ""}</div>
           <div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name)}</span>${preview ? `<span class="social-item-sub">${preview}</span>` : ""}</div>
         </div>
-        <div class="social-actions">
-          <button type="button" class="btn-star-pin ${pinned ? "pinned" : ""}" data-pin-uid="${escapeHtml(f.uid)}">${pinned ? "★" : "☆"}</button>
-          ${unread ? `<span class="blue-unread-dot" aria-hidden="true"></span>` : ""}
-        </div>
+        ${unread ? `<span class="blue-unread-dot" aria-hidden="true"></span>` : ""}
       </div>`;
   }).join("");
 }
@@ -484,7 +481,7 @@ async function unfollowUser(uid) {
 function applyLangBarHeight() {
   const tabs = $("filterTabs"); if (!tabs) return;
   tabs.classList.toggle("collapsed", !isLangExpanded);
-  tabs.style.maxHeight = isLangExpanded ? `${tabs.scrollHeight}px` : "34px";
+  tabs.style.maxHeight = isLangExpanded ? `${tabs.scrollHeight}px` : "32px";
 }
 function getLanguagePopularity(lang) { return rooms.reduce((acc, r) => acc + (String(r.language).toLowerCase().includes(lang.toLowerCase()) ? 1 + (r.members?.length || 0) : 0), 0); }
 function buildLanguageUI() {
@@ -531,11 +528,12 @@ function getSearchMatchedRooms() {
     const full = r.maxUsers > 0 && r.members.length >= r.maxUsers;
     if (!showFullRooms && full) return false;
     if (!terms.length) return true;
-    const hay = searchScope === "group"
-      ? `${r.topic} ${r.level}`.toLowerCase()
-      : searchScope === "users"
-        ? r.members.map(m => m.name).join(" ").toLowerCase()
-        : `${r.topic} ${r.language} ${r.level} ${r.owner} ${r.members.map(m => m.name).join(" ")}`.toLowerCase();
+    const hay = searchScope === "language" ? String(r.language).toLowerCase()
+      : searchScope === "level" ? String(r.level).toLowerCase()
+      : searchScope === "topic" ? String(r.topic).toLowerCase()
+      : searchScope === "users" ? r.members.map(m => m.name).join(" ").toLowerCase()
+      : searchScope === "group" ? `${r.owner} ${r.maxUsers || "unlimited"} ${r.locked ? "locked" : "open"}`.toLowerCase()
+      : `${r.topic} ${r.language} ${r.level} ${r.owner} ${r.members.map(m => m.name).join(" ")}`.toLowerCase();
     return terms.some(t => hay.includes(t));
   });
 }
@@ -707,7 +705,6 @@ async function startPaypalCheckout() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  // Restore saved light theme
   try {
     const savedTheme = localStorage.getItem("vh_theme") || "dark";
     const isLight = savedTheme === "light";
@@ -721,20 +718,14 @@ document.addEventListener("DOMContentLoaded", () => {
     try { localStorage.setItem("vh_theme", isLight ? "light" : "dark"); } catch (err) {}
   });
 
-  // Working Copy ID button
   $("copyIdBtn")?.addEventListener("click", async () => {
     const txt = ($("pdUserId")?.textContent || "").trim();
     if (!txt || txt === "—") return;
-    try {
-      await navigator.clipboard.writeText(txt);
-    } catch (e) {
-      const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
-    }
-    const btn = $("copyIdBtn");
-    if (btn) { btn.textContent = "Copied!"; setTimeout(() => { btn.textContent = "Copy ID"; }, 1800); }
+    try { await navigator.clipboard.writeText(txt); }
+    catch (e) { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+    const btn = $("copyIdBtn"); if (btn) { btn.textContent = "Copied!"; setTimeout(() => { btn.textContent = "Copy ID"; }, 1800); }
   });
 
-  // Self-Ban 4-step OTP demo flow
   $("sbSendCodeBtn")?.addEventListener("click", () => {
     if (!currentUser.email) { $("sbCodeStatus").textContent = "No email found on account."; return; }
     generatedSelfBanOtp = String(Math.floor(100000 + Math.random() * 900000));
@@ -746,15 +737,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!generatedSelfBanOtp || entered !== generatedSelfBanOtp) { alert("Please enter the valid confirmation code."); return; }
     const days = Number(document.querySelector('input[name="sbDays"]:checked')?.value || 7);
     if (currentUser.uid && db) {
-      await db.collection("users").doc(currentUser.uid).set({
-        selfBanUntil: Date.now() + days * 24 * 60 * 60 * 1000,
-        selfBanDays: days,
-        selfBanEmail: currentUser.email
-      }, { merge: true });
+      await db.collection("users").doc(currentUser.uid).set({ selfBanUntil: Date.now() + days * 24 * 60 * 60 * 1000, selfBanDays: days, selfBanEmail: currentUser.email }, { merge: true });
     }
-    closeSelfBanModal();
-    alert(`Self-ban request submitted for ${days} day${days === 1 ? "" : "s"}.`);
-    auth?.signOut();
+    closeSelfBanModal(); alert(`Self-ban request submitted for ${days} day${days === 1 ? "" : "s"}.`); auth?.signOut();
   });
 
   renderModalLangChips(); renderModalLangList(); syncLimitUi(); syncMicPermUi(); syncLockUi(); buildLanguageUI(); renderRooms();
@@ -763,17 +748,16 @@ document.addEventListener("DOMContentLoaded", () => {
   $("roomLangListBox")?.addEventListener("click", e => {
     const fav = e.target.closest("[data-fav-lang]");
     if (fav) { e.stopPropagation(); toggleFavLang(fav.dataset.favLang); return; }
-    const row = e.target.closest("[data-pick-lang]");
-    if (!row) return;
+    const row = e.target.closest("[data-pick-lang]"); if (!row) return;
     const l = row.dataset.pickLang;
-    if (modalSelectedLangs.length >= 2) { alert("You can select up to 2 languages."); return; }
+    if (modalSelectedLangs.length >= 2) { $("roomLangListBox").style.display = "none"; return; }
     if (!modalSelectedLangs.includes(l)) modalSelectedLangs.push(l);
     renderModalLangChips();
+    if (modalSelectedLangs.length >= 2) $("roomLangListBox").style.display = "none"; // Auto-close after 2
   });
   $("roomLangChips")?.addEventListener("click", e => { const btn = e.target.closest("[data-rm-lang]"); if (!btn) return; modalSelectedLangs.splice(Number(btn.dataset.rmLang), 1); renderModalLangChips(); });
 
-  $("limitUnlimitedBtn")?.addEventListener("click", () => { modalLimitMode = "unlimited"; syncLimitUi(); });
-  $("limitLimitedBtn")?.addEventListener("click", () => { modalLimitMode = "limited"; syncLimitUi(); });
+  $("roomMaxMode")?.addEventListener("change", e => { modalLimitMode = e.target.value; syncLimitUi(); });
   $("limitMinusBtn")?.addEventListener("click", () => { modalLimitCount = Math.max(1, modalLimitCount - 1); syncLimitUi(); });
   $("limitPlusBtn")?.addEventListener("click", () => { modalLimitCount = modalLimitCount + 1; syncLimitUi(); });
   document.querySelectorAll(".mic-perm-btn").forEach(b => b.addEventListener("click", () => { modalMicPerm = b.dataset.micPerm; syncMicPermUi(); }));
@@ -786,19 +770,27 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("premiumBtn")?.addEventListener("click", openPremiumModal);
   $("openModalBtn")?.addEventListener("click", () => {
-    editingRoomId = null; $("createModalTitle").textContent = "Create a New Group"; $("saveRoomBtn").textContent = "Create Room";
+    editingRoomId = null; $("createModalTitle").textContent = "Create Group"; $("saveRoomBtn").textContent = "Create Group";
     $("createRoomForm").reset(); modalSelectedLangs = ["English"]; modalLimitMode = "unlimited"; modalLimitCount = 2; modalMicPerm = "all"; modalLocked = false;
     renderModalLangChips(); renderModalLangList(); syncLimitUi(); syncMicPermUi(); syncLockUi(); $("createModal").classList.add("show");
   });
   $("closeModalBtn")?.addEventListener("click", () => $("createModal").classList.remove("show"));
+
+  // Compact Search Filter Pills
   $("settingsBtn")?.addEventListener("click", e => { e.stopPropagation(); $("searchScopePopover").classList.toggle("open"); });
-  document.querySelectorAll('input[name="searchScope"]').forEach(r => r.addEventListener("change", e => { searchScope = e.target.value; buildLanguageUI(); renderRooms(); }));
+  document.querySelectorAll("#searchScopePopover [data-scope]").forEach(btn => btn.addEventListener("click", () => {
+    searchScope = btn.dataset.scope;
+    document.querySelectorAll("#searchScopePopover [data-scope]").forEach(x => x.classList.toggle("active", x === btn));
+    $("searchScopePopover")?.classList.remove("open");
+    buildLanguageUI(); renderRooms();
+  }));
+
   $("searchInput")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addChip(e.target.value); selectedLang = "Search"; buildLanguageUI(); renderRooms(); } });
   $("searchInput")?.addEventListener("input", e => { searchQuery = e.target.value.toLowerCase(); if (searchQuery) selectedLang = "Search"; toggleSearchClear(); buildLanguageUI(); renderRooms(); });
   $("searchClearBtn")?.addEventListener("click", resetAllSearch);
   $("searchBtn")?.addEventListener("click", () => { const v = ($("searchInput")?.value || "").trim(); if (v) { addChip(v); selectedLang = "Search"; buildLanguageUI(); renderRooms(); } else resetAllSearch(); });
   document.querySelectorAll(".grid-btn").forEach(b => b.addEventListener("click", () => { document.querySelectorAll(".grid-btn").forEach(x => x.classList.remove("active")); b.classList.add("active"); $("roomsContainer").className = `rooms-grid cols-${b.dataset.cols}`; }));
-  $("scrollFabBtn")?.addEventListener("click", () => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }));
+
   $("socialFabBtn")?.addEventListener("click", () => {
     if (currentRoomId && !isRoomMinimized) return;
     const open = $("socialPanel").classList.toggle("open"); syncBodyScrollLock();
@@ -862,16 +854,13 @@ document.addEventListener("DOMContentLoaded", () => {
   $("ytResultsList")?.addEventListener("click", e => { const btn = e.target.closest("[data-yt-idx]"); if (!btn) return; const v = ytSearchResults[Number(btn.dataset.ytIdx)]; if (v) playYoutubeAsStream(v); });
 
   $("loginBtn")?.addEventListener("click", () => auth?.signInWithPopup(provider));
-  $("userPill")?.addEventListener("click", e => {
-    e.stopPropagation();
-    const isOpen = $("profileDropdown").classList.contains("open");
-    syncProfileDropdownState(!isOpen);
-  });
+  $("userPill")?.addEventListener("click", e => { e.stopPropagation(); syncProfileDropdownState(!$("profileDropdown").classList.contains("open")); });
   document.addEventListener("click", e => {
     if (!$("profileDropdown")?.contains(e.target) && !$("userPill")?.contains(e.target)) syncProfileDropdownState(false);
     if (!e.target.closest("#settingsBtn") && !e.target.closest("#searchScopePopover")) $("searchScopePopover")?.classList.remove("open");
     if (!e.target.closest(".card-gear-btn")) $("roomInfoPopover")?.classList.remove("open");
     if (!e.target.closest(".member-slot") && !e.target.closest(".strip-gear")) $("userProfilePopover")?.classList.remove("open");
+    if (!e.target.closest("#roomLangBox") && !e.target.closest("#roomLangListBox")) { if ($("roomLangListBox")) $("roomLangListBox").style.display = "none"; }
   });
   $("openLogoutConfirmBtn")?.addEventListener("click", () => { syncProfileDropdownState(false); $("logoutModal").classList.add("show"); });
   $("cancelLogoutBtn")?.addEventListener("click", () => $("logoutModal").classList.remove("show"));
