@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Exact Original Liquid Mesh Background + Subtle Dotted Overlay -->
+  <!-- Liquid Mesh Background + Subtle Dotted Overlay -->
   <div class="liquid-bg">
     <div class="blob blob-1"></div>
     <div class="blob blob-2"></div>
@@ -15,6 +15,9 @@
     <div class="blob blob-4"></div>
   </div>
   <div class="noise-overlay"></div>
+
+  <!-- Mobile-only blur backdrop when Social panel is open -->
+  <div id="socialBackdrop" class="social-backdrop"></div>
 
   <header class="navbar glass-surface">
     <div class="brand" onclick="minimizeToLobby()">
@@ -28,7 +31,7 @@
 
     <div class="nav-right">
       <span id="conn-status" class="conn-pill" title="Connection status"><span class="conn-dot"></span><span id="connStatusText">Connecting…</span></span>
-      <button type="button" id="loginBtn" class="btn-primary" style="padding:8px 14px;font-size:13px;">Sign in with Google</button>
+      <button type="button" id="loginBtn" class="btn-primary btn-signin-short">Sign in</button>
       <div id="userPill" class="user-pill" style="display:none;" aria-expanded="false">
         <img id="userAvatarImg" src="" alt="User" class="user-avatar-img" />
         <span id="userNameText">User</span>
@@ -82,19 +85,19 @@
       <button type="button" class="btn-glass" onclick="openDocModal('community')">Community</button>
     </div>
 
-    <!-- Search Row: Settings -> Search Box -> 3x/2x/1x (kept in exact order on mobile) -->
+    <!-- Search Row: Settings -> Search Box -> 3x/2x/1x (locked order on all devices) -->
     <div class="search-row">
       <button type="button" id="settingsBtn" class="btn-settings glass-surface" title="Search Filter">⚙</button>
       <div id="searchScopePopover" class="search-popover">
-        <div class="sp-title">Search Filter</div>
+        <div class="sp-title">Search Filter <span style="font-weight:400;opacity:.75;">(Multi-select)</span></div>
         <div class="sp-grid">
-          <button type="button" class="sp-pill" data-scope="language">Language</button>
-          <button type="button" class="sp-pill" data-scope="level">Level</button>
-          <button type="button" class="sp-pill" data-scope="topic">Topic</button>
-          <button type="button" class="sp-pill" data-scope="users">User</button>
-          <button type="button" class="sp-pill sp-full" data-scope="group">Group Info</button>
+          <button type="button" class="sp-pill active" data-scope="language">Language</button>
+          <button type="button" class="sp-pill active" data-scope="level">Level</button>
+          <button type="button" class="sp-pill active" data-scope="topic">Topic</button>
+          <button type="button" class="sp-pill active" data-scope="users">User</button>
+          <button type="button" class="sp-pill sp-full active" data-scope="group">Group Info</button>
         </div>
-        <button type="button" class="sp-all-btn active" data-scope="all">Search All</button>
+        <button type="button" id="spAllBtn" class="sp-all-btn active">Search All</button>
       </div>
 
       <div class="search-box glass-surface">
@@ -248,8 +251,14 @@
     </aside>
   </section>
 
-  <!-- Only Social FAB (Scroll button removed) -->
+  <!-- Restored Scroll To Top / Bottom FAB + Social FAB -->
   <div class="floating-fab-group" id="lobbyFabs">
+    <div class="fab-wrap">
+      <span class="fab-tooltip" id="scrollTooltip">Scroll To Bottom</span>
+      <button type="button" id="scrollFabBtn" class="fab-btn" aria-label="Scroll">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+    </div>
     <div class="fab-wrap">
       <span class="fab-tooltip">Social</span>
       <button type="button" id="socialFabBtn" class="fab-btn" aria-label="Social">
@@ -297,7 +306,7 @@
       <div id="socialSignedOut" class="social-signedout" style="display:none;">
         <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="#7dd3fc" stroke-width="1.6"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         <p>Sign in to follow friends, see who is online,<br />and join their rooms.</p>
-        <button type="button" id="socialSignInBtn" class="btn-primary">Sign in with Google</button>
+        <button type="button" id="socialSignInBtn" class="btn-primary">Sign in</button>
       </div>
       <div id="socialSignedIn" class="social-view">
         <div class="social-filter-row">
@@ -337,16 +346,15 @@
   <div class="modal-overlay" id="docModal"><div class="modal glass-panel paper-modal"><h2 id="docModalTitle">Document</h2><div id="docModalBody" style="font-size:13.5px;color:#cbd5e1;line-height:1.7;"></div><div class="modal-actions"><button type="button" class="btn-primary" onclick="closeDocModal()">Close</button></div></div></div>
   <div class="modal-overlay" id="premiumModal"><div class="modal glass-panel paper-modal"><h2 style="color:#fde047;">Support Us / Premium</h2><div class="plan-grid"><button type="button" class="plan-card active" id="planSupporterBtn" onclick="selectPlan('supporter')"><strong>Supporter (30d)</strong><span>₹99 / $5</span></button><button type="button" class="plan-card" id="planPlusBtn" onclick="selectPlan('plus')"><strong>Supporter Plus (30d)</strong><span>₹199 / $10</span></button></div><div class="gateway-actions"><button type="button" class="btn-razorpay" onclick="startRazorpayCheckout()">Razorpay (₹)</button><button type="button" class="btn-paypal" onclick="startPaypalCheckout()">PayPal ($)</button></div><div id="paymentStatusBox" class="payment-status-box">Ready. Add keys in Render Environment.</div><div class="modal-actions"><button type="button" class="btn-glass" onclick="closePremiumModal()">Close</button></div></div></div>
 
-  <!-- Compact 2x2 Create / Edit Group Modal -->
+  <!-- Compact Create / Edit Group Modal -->
   <div class="modal-overlay" id="createModal">
     <div class="modal glass-panel paper-modal create-modal-compact">
       <div class="cm-head">
         <h2 id="createModalTitle">Create Group</h2>
-        <div class="cm-mini-tools">
-          <button type="button" id="roomLockToggleBtn" class="mini-lock-btn unlocked" title="Private Group Lock" aria-pressed="false">
-            <span id="lockIconSpan">🔓</span>
-            <span id="lockLabelSpan">Private</span>
-          </button>
+        <div class="cm-mic-mini">
+          <button type="button" class="mic-perm-btn active" data-mic-perm="all">All</button>
+          <button type="button" class="mic-perm-btn" data-mic-perm="roles">Roles</button>
+          <button type="button" class="mic-perm-btn" data-mic-perm="owner">Muted</button>
         </div>
       </div>
       <form id="createRoomForm">
@@ -374,9 +382,9 @@
         <div class="cm-grid-2">
           <div style="position:relative;">
             <label>Language <span class="hint-inline">(max 2)</span></label>
-            <div id="roomLangBox" class="lang-box-compact">
+            <div id="roomLangBox" class="lang-box-compact" title="Click to add language">
               <div id="roomLangChips" class="lang-chips-box"></div>
-              <button type="button" id="toggleLangListBtn" class="lang-add-mini">+</button>
+              <span class="lang-caret">▾</span>
             </div>
             <div id="roomLangListBox" class="lang-scroll-list thin-scroll" style="display:none;"></div>
           </div>
@@ -386,16 +394,16 @@
           </div>
         </div>
 
-        <div class="cm-mic-row">
-          <span class="cm-mic-label">Mic:</span>
-          <button type="button" class="mic-perm-btn active" data-mic-perm="all">All</button>
-          <button type="button" class="mic-perm-btn" data-mic-perm="roles">Roles</button>
-          <button type="button" class="mic-perm-btn" data-mic-perm="owner">Muted</button>
-        </div>
-
-        <div class="modal-actions cm-actions">
-          <button type="button" id="closeModalBtn" class="btn-glass">Cancel</button>
-          <button type="submit" class="btn-primary" id="saveRoomBtn">Create Group</button>
+        <!-- Bottom Action Bar: Lock icon left of Cancel -->
+        <div class="cm-bottom-bar">
+          <button type="button" id="roomLockToggleBtn" class="mini-lock-btn unlocked" title="Private Group Lock" aria-pressed="false">
+            <span id="lockIconSpan" class="lock-big-icon">🔓</span>
+            <span id="lockLabelSpan" class="lock-small-txt">Private</span>
+          </button>
+          <div class="cm-bottom-btns">
+            <button type="button" id="closeModalBtn" class="btn-glass">Cancel</button>
+            <button type="submit" class="btn-primary" id="saveRoomBtn">Create Group</button>
+          </div>
         </div>
       </form>
     </div>
@@ -407,8 +415,8 @@
       <h2>Theme &amp; Settings</h2>
       <div class="setting-toggle-row">
         <div>
-          <strong>Light Theme</strong>
-          <div class="setting-sub">Switch between dark dotted and light mode</div>
+          <strong>Ice-Blue Light Theme</strong>
+          <div class="setting-sub">Clean light mode keeping your blue theme</div>
         </div>
         <label class="switch">
           <input type="checkbox" id="lightThemeToggle" />
