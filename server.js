@@ -16,6 +16,7 @@ app.use((req, res, next) => {
   next();
 });
 
+// Keep-alive health check for UptimeRobot
 app.get("/health", (req, res) => res.json({ status: "ok", time: Date.now() }));
 
 app.use("/api/razorpay/webhook", express.raw({ type: "application/json" }));
@@ -88,9 +89,9 @@ app.get("/api/yt-search", async (req, res) => {
 });
 
 let rooms = [
-  { id: 1, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "https://i.pravatar.cc/120?img=12", createdAt: Date.now(), language: "Tamil", level: "Any Level", topic: "Live Tamil Voice Practice", maxUsers: 0, members: [], kickedUids: [], roles: {} },
-  { id: 2, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "https://i.pravatar.cc/120?img=11", createdAt: Date.now(), language: "English", level: "Any Level", topic: "Live English Voice Practice", maxUsers: 0, members: [], kickedUids: [], roles: {} },
-  { id: 3, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "https://i.pravatar.cc/120?img=33", createdAt: Date.now(), language: "Hindi", level: "Any Level", topic: "Live Hindi Voice Practice", maxUsers: 0, members: [], kickedUids: [], roles: {} }
+  { id: 1, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "https://i.pravatar.cc/120?img=12", createdAt: Date.now(), language: "Tamil", level: "Any Level", topic: "Live Tamil Voice Practice", maxUsers: 0, micPerm: "all", camPerm: "all", members: [], kickedUids: [], roles: {} },
+  { id: 2, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "https://i.pravatar.cc/120?img=11", createdAt: Date.now(), language: "English", level: "Any Level", topic: "Live English Voice Practice", maxUsers: 0, micPerm: "all", camPerm: "all", members: [], kickedUids: [], roles: {} },
+  { id: 3, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "https://i.pravatar.cc/120?img=33", createdAt: Date.now(), language: "Hindi", level: "Any Level", topic: "Live Hindi Voice Practice", maxUsers: 0, micPerm: "all", camPerm: "all", members: [], kickedUids: [], roles: {} }
 ];
 
 const MAX_ROOMS = 300;
@@ -139,9 +140,11 @@ io.on("connection", (socket) => {
       owner: cleanStr(newRoom.owner, 40) || "Guest",
       ownerUid: (typeof newRoom.ownerUid === "string" && newRoom.ownerUid.slice(0, 60)) || null,
       ownerImg: cleanStr(newRoom.ownerImg, 300) || "https://i.pravatar.cc/120?img=11", createdAt: Date.now(),
-      language: cleanStr(newRoom.language, 30) || "English", level: cleanStr(newRoom.level, 30) || "Any Level",
+      language: cleanStr(newRoom.language, 40) || "English", level: cleanStr(newRoom.level, 30) || "Any Level",
       topic,
-      maxUsers: Number.isFinite(maxUsersRaw) ? Math.min(15, Math.max(0, Math.round(maxUsersRaw))) : 0,
+      micPerm: ["all", "roles", "owner"].includes(newRoom.micPerm) ? newRoom.micPerm : "all",
+      camPerm: ["all", "roles", "owner"].includes(newRoom.camPerm) ? newRoom.camPerm : "all",
+      maxUsers: Number.isFinite(maxUsersRaw) ? Math.min(50, Math.max(0, Math.round(maxUsersRaw))) : 0,
       members: [], kickedUids: [], roles: {}
     });
     io.emit("rooms-updated", rooms);
@@ -151,11 +154,13 @@ io.on("connection", (socket) => {
     const room = rooms.find(r => String(r.id) === String(updated?.id));
     if (!room || (room.ownerUid && updated.actorUid !== room.ownerUid)) return;
     if (updated.topic) room.topic = cleanStr(updated.topic, 80);
-    if (updated.language) room.language = cleanStr(updated.language, 30);
+    if (updated.language) room.language = cleanStr(updated.language, 40);
     if (updated.level) room.level = cleanStr(updated.level, 30);
+    if (["all", "roles", "owner"].includes(updated.micPerm)) room.micPerm = updated.micPerm;
+    if (["all", "roles", "owner"].includes(updated.camPerm)) room.camPerm = updated.camPerm;
     const mu = Number(updated.maxUsers);
-    if (Number.isFinite(mu)) room.maxUsers = Math.min(15, Math.max(0, Math.round(mu)));
-    room.locked = Boolean(updated.locked);
+    if (updated.maxUsers !== undefined && Number.isFinite(mu)) room.maxUsers = Math.min(50, Math.max(0, Math.round(mu)));
+    if (updated.locked !== undefined) room.locked = Boolean(updated.locked);
     io.emit("rooms-updated", rooms);
   });
 
