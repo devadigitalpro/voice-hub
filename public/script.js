@@ -13,6 +13,7 @@ const ALL_LANGUAGES = [
   "Malayalam", "Italian", "Luo", "Latin", "Swedish", "Kurdish", "Gujarati",
   "Danish", "Maltese", "Bulgarian", "Belarusian"
 ];
+const ALL_SCOPES = ["language", "level", "topic", "users", "group"];
 const avatarColors = ["#e11d48","#0d9488","#9333ea","#d97706","#2563eb","#059669"];
 
 const SVG_PHONE = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`;
@@ -31,7 +32,9 @@ try { const p = JSON.parse(localStorage.getItem("vh_pinned_friends") || "[]"); i
 let favLangs = [];
 try { const f = JSON.parse(localStorage.getItem("vh_fav_langs") || "[]"); if (Array.isArray(f)) favLangs = f.map(String); } catch (e) {}
 
-let isLangExpanded = false, selectedLang = "All", searchChips = [], searchQuery = "", searchScope = "all", showFullRooms = true, selectedPlan = "supporter";
+let isLangExpanded = false, selectedLang = "All", searchChips = [], searchQuery = "";
+let selectedSearchScopes = new Set(ALL_SCOPES); // Multi-select search scopes
+let showFullRooms = true, selectedPlan = "supporter";
 let editingRoomId = null, modalSelectedLangs = ["English"], modalLimitMode = "unlimited", modalLimitCount = 2, modalMicPerm = "all", modalLocked = false;
 let pendingUnfollowUid = null, previewRoomId = null, isRoomMinimized = false;
 let magicMicEnabled = false, magicCamEnabled = false, ipShieldEnabled = true;
@@ -63,11 +66,25 @@ function syncBodyScrollLock() {
   const socialOpen = $("socialPanel")?.classList.contains("open");
   const inLobby = !currentRoomId || isRoomMinimized;
   document.body.classList.toggle("no-scroll", Boolean(socialOpen && inLobby));
+  document.body.classList.toggle("social-open", Boolean(socialOpen && inLobby));
 }
 function syncProfileDropdownState(open) {
   $("profileDropdown")?.classList.toggle("open", open);
   $("userPill")?.classList.toggle("open", open);
   $("userPill")?.setAttribute("aria-expanded", String(open));
+}
+function setScrollArrow(isUp) {
+  const btn = $("scrollFabBtn"), tip = $("scrollTooltip"); if (!btn) return;
+  btn.innerHTML = isUp
+    ? `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>`
+    : `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+  if (tip) tip.textContent = isUp ? "Scroll To Top" : "Scroll To Bottom";
+}
+function syncSearchScopeUi() {
+  document.querySelectorAll("#searchScopePopover .sp-pill").forEach(btn => {
+    btn.classList.toggle("active", selectedSearchScopes.has(btn.dataset.scope));
+  });
+  $("spAllBtn")?.classList.toggle("active", selectedSearchScopes.size === ALL_SCOPES.length);
 }
 
 let auth = null, db = null, provider = null, socket = null;
@@ -177,7 +194,6 @@ function saveRoomPermissions() {
   renderRooms(); alert("Room permissions updated.");
 }
 
-// ===== Compact Create / Edit Modal Controls =====
 function syncLimitUi() {
   if ($("roomMaxMode")) $("roomMaxMode").value = modalLimitMode;
   if ($("limitStepperBox")) $("limitStepperBox").style.display = modalLimitMode === "limited" ? "inline-flex" : "none";
@@ -443,7 +459,7 @@ function renderSocialDm() {
 
 function renderRoomFriends() {
   const mutual = getMutualFriends(), strip = $("roomFriendActiveStrip"), list = $("roomFriendsList");
-  if (!currentUser.uid) { if (strip) strip.innerHTML = ""; if (list) list.innerHTML = `<div class="chat-msg system">Sign in with Google to see friends.</div>`; return; }
+  if (!currentUser.uid) { if (strip) strip.innerHTML = ""; if (list) list.innerHTML = `<div class="chat-msg system">Sign in to see friends.</div>`; return; }
   if (!mutual.length) { if (strip) strip.innerHTML = ""; if (list) list.innerHTML = `<div class="chat-msg system">Mutual follow required for friends.</div>`; return; }
   if (strip) strip.innerHTML = mutual.map(f => `<button type="button" class="friend-chip-btn ${roomDmPeer?.uid === f.uid ? "active" : ""}" data-dm-uid="${escapeHtml(f.uid)}" data-dm-name="${escapeHtml(f.name || "")}"><img src="${escapeHtml(f.img)}"/><span>${escapeHtml(f.name)}</span></button>`).join("");
   if (list) list.innerHTML = sortPinnedFirst(mutual).map(f => {
@@ -522,18 +538,21 @@ function buildLanguageUI() {
 }
 function selectLanguage(l) { selectedLang = l; buildLanguageUI(); renderRooms(); }
 
+// Multi-select search matching across selectedSearchScopes
 function getSearchMatchedRooms() {
   const terms = [...searchChips, (searchQuery || "").trim()].filter(Boolean).map(x => x.toLowerCase());
+  const scopes = selectedSearchScopes.size ? Array.from(selectedSearchScopes) : ALL_SCOPES;
   return rooms.filter(r => {
     const full = r.maxUsers > 0 && r.members.length >= r.maxUsers;
     if (!showFullRooms && full) return false;
     if (!terms.length) return true;
-    const hay = searchScope === "language" ? String(r.language).toLowerCase()
-      : searchScope === "level" ? String(r.level).toLowerCase()
-      : searchScope === "topic" ? String(r.topic).toLowerCase()
-      : searchScope === "users" ? r.members.map(m => m.name).join(" ").toLowerCase()
-      : searchScope === "group" ? `${r.owner} ${r.maxUsers || "unlimited"} ${r.locked ? "locked" : "open"}`.toLowerCase()
-      : `${r.topic} ${r.language} ${r.level} ${r.owner} ${r.members.map(m => m.name).join(" ")}`.toLowerCase();
+    const parts = [];
+    if (scopes.includes("language")) parts.push(String(r.language || ""));
+    if (scopes.includes("level")) parts.push(String(r.level || ""));
+    if (scopes.includes("topic")) parts.push(String(r.topic || ""));
+    if (scopes.includes("users")) parts.push(r.members.map(m => m.name).join(" "));
+    if (scopes.includes("group")) parts.push(`${r.owner} ${r.maxUsers || "unlimited"} ${r.locked ? "locked" : "open"}`);
+    const hay = parts.join(" ").toLowerCase();
     return terms.some(t => hay.includes(t));
   });
 }
@@ -705,6 +724,16 @@ async function startPaypalCheckout() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  // Restore Scroll To Top / Bottom FAB behavior
+  window.addEventListener("scroll", () => setScrollArrow((window.innerHeight + window.scrollY) >= (document.body.offsetHeight - 120)));
+  if ($("scrollFabBtn")) {
+    setScrollArrow(false);
+    $("scrollFabBtn").addEventListener("click", () => {
+      const nearBottom = (window.innerHeight + window.scrollY) >= (document.body.offsetHeight - 120);
+      window.scrollTo({ top: nearBottom ? 0 : document.body.scrollHeight, behavior: "smooth" });
+    });
+  }
+
   try {
     const savedTheme = localStorage.getItem("vh_theme") || "dark";
     const isLight = savedTheme === "light";
@@ -742,9 +771,13 @@ document.addEventListener("DOMContentLoaded", () => {
     closeSelfBanModal(); alert(`Self-ban request submitted for ${days} day${days === 1 ? "" : "s"}.`); auth?.signOut();
   });
 
-  renderModalLangChips(); renderModalLangList(); syncLimitUi(); syncMicPermUi(); syncLockUi(); buildLanguageUI(); renderRooms();
+  syncSearchScopeUi(); renderModalLangChips(); renderModalLangList(); syncLimitUi(); syncMicPermUi(); syncLockUi(); buildLanguageUI(); renderRooms();
 
-  $("toggleLangListBtn")?.addEventListener("click", () => { const box = $("roomLangListBox"); if (box) box.style.display = box.style.display === "none" ? "flex" : "none"; });
+  // Clicking anywhere on Language box toggles the scrollable list
+  $("roomLangBox")?.addEventListener("click", e => {
+    if (e.target.closest("[data-rm-lang]")) return;
+    const box = $("roomLangListBox"); if (box) box.style.display = box.style.display === "none" ? "flex" : "none";
+  });
   $("roomLangListBox")?.addEventListener("click", e => {
     const fav = e.target.closest("[data-fav-lang]");
     if (fav) { e.stopPropagation(); toggleFavLang(fav.dataset.favLang); return; }
@@ -753,9 +786,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (modalSelectedLangs.length >= 2) { $("roomLangListBox").style.display = "none"; return; }
     if (!modalSelectedLangs.includes(l)) modalSelectedLangs.push(l);
     renderModalLangChips();
-    if (modalSelectedLangs.length >= 2) $("roomLangListBox").style.display = "none"; // Auto-close after 2
+    if (modalSelectedLangs.length >= 2) $("roomLangListBox").style.display = "none";
   });
-  $("roomLangChips")?.addEventListener("click", e => { const btn = e.target.closest("[data-rm-lang]"); if (!btn) return; modalSelectedLangs.splice(Number(btn.dataset.rmLang), 1); renderModalLangChips(); });
+  $("roomLangChips")?.addEventListener("click", e => { const btn = e.target.closest("[data-rm-lang]"); if (!btn) return; e.stopPropagation(); modalSelectedLangs.splice(Number(btn.dataset.rmLang), 1); renderModalLangChips(); });
 
   $("roomMaxMode")?.addEventListener("change", e => { modalLimitMode = e.target.value; syncLimitUi(); });
   $("limitMinusBtn")?.addEventListener("click", () => { modalLimitCount = Math.max(1, modalLimitCount - 1); syncLimitUi(); });
@@ -776,14 +809,21 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   $("closeModalBtn")?.addEventListener("click", () => $("createModal").classList.remove("show"));
 
-  // Compact Search Filter Pills
+  // Multi-Select Search Filter Popover
   $("settingsBtn")?.addEventListener("click", e => { e.stopPropagation(); $("searchScopePopover").classList.toggle("open"); });
-  document.querySelectorAll("#searchScopePopover [data-scope]").forEach(btn => btn.addEventListener("click", () => {
-    searchScope = btn.dataset.scope;
-    document.querySelectorAll("#searchScopePopover [data-scope]").forEach(x => x.classList.toggle("active", x === btn));
-    $("searchScopePopover")?.classList.remove("open");
-    buildLanguageUI(); renderRooms();
+  document.querySelectorAll("#searchScopePopover .sp-pill").forEach(btn => btn.addEventListener("click", () => {
+    const s = btn.dataset.scope;
+    if (selectedSearchScopes.has(s)) {
+      if (selectedSearchScopes.size > 1) selectedSearchScopes.delete(s);
+    } else {
+      selectedSearchScopes.add(s);
+    }
+    syncSearchScopeUi(); buildLanguageUI(); renderRooms();
   }));
+  $("spAllBtn")?.addEventListener("click", () => {
+    selectedSearchScopes = new Set(ALL_SCOPES);
+    syncSearchScopeUi(); buildLanguageUI(); renderRooms();
+  });
 
   $("searchInput")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addChip(e.target.value); selectedLang = "Search"; buildLanguageUI(); renderRooms(); } });
   $("searchInput")?.addEventListener("input", e => { searchQuery = e.target.value.toLowerCase(); if (searchQuery) selectedLang = "Search"; toggleSearchClear(); buildLanguageUI(); renderRooms(); });
@@ -796,6 +836,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const open = $("socialPanel").classList.toggle("open"); syncBodyScrollLock();
     if (open) setSocialView(socialView);
   });
+  $("socialBackdrop")?.addEventListener("click", () => { hideUnfollowConfirm(); hideFriendRoomPreview(); $("socialPanel").classList.remove("open"); syncBodyScrollLock(); });
   $("closeSocialBtn")?.addEventListener("click", () => { hideUnfollowConfirm(); hideFriendRoomPreview(); $("socialPanel").classList.remove("open"); syncBodyScrollLock(); });
   document.querySelectorAll(".social-tab").forEach(t => t.addEventListener("click", () => { hideUnfollowConfirm(); hideFriendRoomPreview(); setSocialView(t.dataset.tab === "people" ? "people" : "chat-list"); }));
   document.querySelectorAll('input[name="socialFilter"]').forEach(r => r.addEventListener("change", e => { showingFollowersMode = false; document.querySelector(".btn-followers-pill")?.classList.remove("active"); socialFilter = e.target.value; renderSocialList(); }));
