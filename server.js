@@ -258,33 +258,26 @@ io.on("connection", socket => {
   });
   socket.on("raise-hand", ({ raised }) => { const r = roomOf(socket.id), m = r?.members.find(x => x.socketId === socket.id); if (m) { m.hand = Boolean(raised); io.to(String(r.id)).emit("rooms-updated", rooms); } });
   socket.on("mic-state", ({ on }) => { const r = roomOf(socket.id), m = r?.members.find(x => x.socketId === socket.id); if (m && m.micOn !== Boolean(on)) { m.micOn = Boolean(on); io.to(String(r.id)).emit("rooms-updated", rooms); } });
-  socket.on("set-status", ({ status }) => { const r = roomOf(socket.id), m = r?.members.find(x => x.socketId === socket.id); if (m) { m.status = ["", "AFK", "BRB", "Busy", ".zZ"].includes(status) ? status : ""; io.emit("rooms-updated", rooms); } });
-  socket.on("reaction", ({ emoji }) => { const r = roomOf(socket.id), e = String(emoji || "").slice(0, 8); if (r && e) io.to(String(r.id)).emit("reaction", { socketId: socket.id, emoji: e }); });
-  socket.on("leave-room", roomId => { socket.leave(String(roomId)); removeMemberFromAllRooms(socket.id); });
-  socket.on("chat-message", ({ roomId, text, image }) => {
-    const r = rooms.find(x => String(x.id) === String(roomId)), m = r?.members.find(x => x.socketId === socket.id);
-    if (!m || !throttle(() => msgTimes, 6, 4000)) return;
-    const t = cleanStr(text, MAX_TEXT), img = typeof image === "string" && image.startsWith("data:image/") && image.length <= MAX_IMAGE ? image : null;
-    if (!t && !img) return;
-    io.to(String(r.id)).emit("chat-message", { id: crypto.randomUUID(), roomId: String(r.id), socketId: socket.id, uid: m.uid || null, name: m.name, img: m.img, role: getRole(r, m), text: t, image: img, at: Date.now() });
+  socket.on("room-status", ({ status }) => { const r = roomOf(socket.id), m = r?.members.find(x => x.socketId === socket.id); if (m) { m.status = cleanStr(status, 40); io.to(String(r.id)).emit("rooms-updated", rooms); } });
+  socket.on("send-message", data => {
+    const r = roomOf(socket.id);
+    if (!r || !throttle(() => msgTimes, 8, 5000)) return;
+    const text = cleanStr(data?.text, MAX_TEXT);
+    if (!text) return;
+    const m = r.members.find(x => x.socketId === socket.id);
+    io.to(String(r.id)).emit("new-message", { id: crypto.randomUUID(), uid: m?.uid || null, name: m?.name || "Guest", text, time: Date.now() });
   });
-  socket.on("typing", ({ roomId }) => { const r = rooms.find(x => String(x.id) === String(roomId)); if (r?.members.some(m => m.socketId === socket.id)) socket.to(String(r.id)).emit("typing", { socketId: socket.id }); });
-  socket.on("pm", ({ roomId, targetSocketId, text, image }) => {
-    const r = rooms.find(x => String(x.id) === String(roomId)), me = r?.members.find(x => x.socketId === socket.id), target = r?.members.find(x => x.socketId === targetSocketId);
-    if (!me || !target || !throttle(() => pmTimes, 10, 4000)) return;
-    const t = cleanStr(text, MAX_TEXT), img = typeof image === "string" && image.startsWith("data:image/") && image.length <= MAX_IMAGE ? image : null;
-    if (!t && !img) return;
-    const msg = { id: crypto.randomUUID(), roomId: String(r.id), socketId: socket.id, uid: me.uid || null, name: me.name, img: me.img, role: getRole(r, me), text: t, image: img, at: Date.now() };
-    io.to(target.socketId).emit("pm", { from: { socketId: me.socketId, uid: me.uid || null, name: me.name, img: me.img, role: msg.role }, msg });
-    socket.emit("pm-sent", { targetSocketId: target.socketId, msg });
+  socket.on("send-dm", data => {
+    if (!throttle(() => pmTimes, 12, 10000)) return;
+    const targetUid = cleanStr(data?.targetUid, 80), text = cleanStr(data?.text, MAX_TEXT);
+    if (!targetUid || !text) return;
+    const sender = roomOf(socket.id)?.members.find(x => x.socketId === socket.id);
+    io.emit("new-dm", { id: crypto.randomUUID(), fromUid: sender?.uid || null, fromName: sender?.name || "Guest", toUid: targetUid, text, time: Date.now() });
   });
-  socket.on("report", ({ roomId, targetUid, targetName, text }) => {
-    reports.push({ at: Date.now(), fromSocket: socket.id, roomId: cleanStr(roomId, 20), targetUid: cleanStr(targetUid, 60), targetName: cleanStr(targetName, 40), text: cleanStr(text, 200) });
-    while (reports.length > 200) reports.shift();
+  socket.on("report-user", data => {
+    const targetUid = cleanStr(data?.targetUid, 80), reason = cleanStr(data?.reason, 200);
+    if (targetUid && reason) reports.push({ targetUid, reason, reporter: socket.id, time: Date.now() });
   });
-  socket.on("webrtc-offer", ({ targetId, offer }) => { if (roomOf(socket.id)?.members.some(m => m.socketId === targetId)) io.to(targetId).emit("webrtc-offer", { senderId: socket.id, offer }); });
-  socket.on("webrtc-answer", ({ targetId, answer }) => { if (roomOf(socket.id)?.members.some(m => m.socketId === targetId)) io.to(targetId).emit("webrtc-answer", { senderId: socket.id, answer }); });
-  socket.on("webrtc-ice-candidate", ({ targetId, candidate }) => { if (roomOf(socket.id)?.members.some(m => m.socketId === targetId)) io.to(targetId).emit("webrtc-ice-candidate", { senderId: socket.id, candidate }); });
   socket.on("disconnect", () => removeMemberFromAllRooms(socket.id));
 });
 
