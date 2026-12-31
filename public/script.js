@@ -1,4 +1,3 @@
-```javascript
 const TAB_ID = "vh_" + Date.now() + "_" + Math.random().toString(36).slice(2);
 try { localStorage.setItem("vh_active_tab", TAB_ID); } catch (e) {}
 
