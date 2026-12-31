@@ -37,7 +37,10 @@ app.post("/api/razorpay/create-order", async (req, res) => {
   try {
     const { plan = "supporter", uid = null, targetType = "self" } = req.body || {};
     if (!hasRealRazorpayKeys()) {
-      return res.status(503).json({ configured: false, message: "Add RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in Render Environment." });
+      return res.status(503).json({
+        configured: false,
+        message: "Add RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in Render Environment."
+      });
     }
     const authHeader = "Basic " + Buffer.from(`${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`).toString("base64");
     const rpRes = await fetch("https://api.razorpay.com/v1/orders", {
@@ -61,10 +64,15 @@ app.post("/api/razorpay/create-order", async (req, res) => {
 app.post("/api/razorpay/webhook", (req, res) => {
   try {
     const sig = req.headers["x-razorpay-signature"];
-    if (!sig || RAZORPAY_WEBHOOK_SECRET.startsWith("REPLACE_")) return res.status(400).json({ error: "Missing webhook secret or signature" });
+    if (!sig || RAZORPAY_WEBHOOK_SECRET.startsWith("REPLACE_")) {
+      return res.status(400).json({ error: "Missing webhook secret or signature" });
+    }
     const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.from(JSON.stringify(req.body || {}));
     const exp = crypto.createHmac("sha256", RAZORPAY_WEBHOOK_SECRET).update(raw).digest("hex");
-    if (Buffer.from(String(sig)).length !== Buffer.from(exp).length || !crypto.timingSafeEqual(Buffer.from(String(sig)), Buffer.from(exp))) {
+    if (
+      Buffer.from(String(sig)).length !== Buffer.from(exp).length ||
+      !crypto.timingSafeEqual(Buffer.from(String(sig)), Buffer.from(exp))
+    ) {
       return res.status(400).json({ error: "Invalid webhook signature" });
     }
     res.json({ received: true });
@@ -74,7 +82,10 @@ app.post("/api/razorpay/webhook", (req, res) => {
 });
 
 app.get("/api/paypal/config", (req, res) => {
-  res.json({ configured: !PAYPAL_CLIENT_ID.startsWith("REPLACE_"), clientId: PAYPAL_CLIENT_ID.startsWith("REPLACE_") ? null : PAYPAL_CLIENT_ID });
+  res.json({
+    configured: !PAYPAL_CLIENT_ID.startsWith("REPLACE_"),
+    clientId: PAYPAL_CLIENT_ID.startsWith("REPLACE_") ? null : PAYPAL_CLIENT_ID
+  });
 });
 
 app.get("/api/config", (req, res) => {
@@ -118,6 +129,7 @@ const canModerate = (room, sid) => {
 };
 const isOwner = (room, sid) => Boolean(room.members.find(m => m.socketId === sid && m.uid && m.uid === room.ownerUid));
 const roomOf = sid => rooms.find(r => r.members.some(m => m.socketId === sid)) || null;
+
 function throttle(getArr, limit, windowMs) {
   const now = Date.now(), a = getArr();
   while (a.length && now - a[0] > windowMs) a.shift();
