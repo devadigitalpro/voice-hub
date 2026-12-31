@@ -117,14 +117,11 @@
         <button type="button" class="ctrl-icon-btn" id="shareBtn" title="Screen Share" onclick="promptMediaPermission('screen')">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
         </button>
-        <button type="button" class="ctrl-icon-btn active" id="deafenBtn" title="Toggle Audio Output" onclick="toggleDeafen()">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-        </button>
-        <span class="signal-ind" id="signalInd" title="Connection quality"><i></i><i></i><i></i></span>
-        <button type="button" class="ctrl-icon-btn leave" title="Leave Room" onclick="leaveRoomCompletely()">
+        <span class="signal-ind" id="signalInd" title="Connectivity Quality"><i></i><i></i><i></i></span>
+        <button type="button" class="ctrl-icon-btn leave" title="Leave Room" onclick="openLeaveConfirm()">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
         </button>
-        <button type="button" class="ctrl-icon-btn stop-yt" id="stopYtBtn" title="Stop YouTube" style="display:none;" onclick="stopMyYoutubeStream()">■</button>
+        <button type="button" class="ctrl-icon-btn stop-yt" id="stopYtBtn" title="Stop Stream" style="display:none;" onclick="stopMyYoutubeStream()">■</button>
       </div>
 
       <div id="inlinePermBar" class="inline-perm-bar" style="display:none;">
@@ -133,9 +130,7 @@
         <button type="button" class="btn-glass" style="padding:4px 10px;font-size:12px;" onclick="hidePermBar()">Cancel</button>
       </div>
 
-      <div class="spotlight-area" id="spotlightArea">
-        <p class="spotlight-hint">Click any profile below to view photo, video, or YouTube stream</p>
-      </div>
+      <div class="spotlight-area" id="spotlightArea"></div>
 
       <div id="stageWrap" class="stage-wrap pos-bottom arr-single">
         <div class="bottom-strip thin-scroll" id="stageMembers"></div>
@@ -358,6 +353,20 @@
 
   <div id="roomInfoPopover" class="room-info-popover"></div>
   <div id="userProfilePopover" class="user-profile-popover"></div>
+
+  <div class="modal-overlay" id="leaveConfirmModal">
+    <div class="modal glass-panel paper-modal">
+      <h2>Leave Room?</h2>
+      <p style="font-size:13px;color:#cbd5e1;margin-top:6px;">Choose whether to minimize to lobby or exit this group completely.</p>
+      <div class="modal-actions" style="flex-wrap:wrap;justify-content:space-between;">
+        <button type="button" class="btn-glass" onclick="closeLeaveConfirm()">Stay in Room</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-app-outline" onclick="closeLeaveConfirm();minimizeToLobby();">Minimize</button>
+          <button type="button" class="btn-danger" onclick="closeLeaveConfirm();leaveRoomCompletely();">Leave Group</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="modal-overlay" id="docModal"><div class="modal glass-panel paper-modal"><h2 id="docModalTitle">Document</h2><div id="docModalBody" style="font-size:13.5px;color:#cbd5e1;line-height:1.7;"></div><div class="modal-actions"><button type="button" class="btn-primary" onclick="closeDocModal()">Close</button></div></div></div>
   <div class="modal-overlay" id="premiumModal"><div class="modal glass-panel paper-modal"><h2 style="color:#fde047;">Support Us / Premium</h2><div class="plan-grid"><button type="button" class="plan-card active" id="planSupporterBtn" onclick="selectPlan('supporter')"><strong>Supporter (30d)</strong><span>₹99 / $5</span></button><button type="button" class="plan-card" id="planPlusBtn" onclick="selectPlan('plus')"><strong>Supporter Plus (30d)</strong><span>₹199 / $10</span></button></div><div class="gateway-actions"><button type="button" class="btn-razorpay" onclick="startRazorpayCheckout()">Razorpay (₹)</button><button type="button" class="btn-paypal" onclick="startPaypalCheckout()">PayPal ($)</button></div><div id="paymentStatusBox" class="payment-status-box">Ready.</div><div class="modal-actions"><button type="button" class="btn-glass" onclick="closePremiumModal()">Close</button></div></div></div>
