@@ -191,7 +191,7 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
 .mic-perm-btn { padding:3px 7px; border-radius:6px; border:none; background:transparent; color:#64748b; font-size:11px; font-weight:600; cursor:pointer; }
 .mic-perm-btn.active { background:rgba(10,132,255,0.28); color:#7dd3fc; }
 .cm-limit-inline { display:flex; align-items:center; gap:6px; }
-.stepper-mini { display:inline-flex; align-items:center; gap:4px; background:rgba(7,13,24,0.85); border:1px solid rgba(56,189,248,0.35); border-radius:10px; padding:2px; }
+.stepper-mini { display:inline-flex; align-items:center; gap:4px; background:rgba(7,13,24,0.85); border:1px solid rgba(56,189,248,0.35); border-radius:10px; padding:2px; flex-shrink:0; }
 .stepper-mini button { width:26px; height:32px; border:none; border-radius:7px; background:rgba(15,25,42,0.95); color:#fff; font-weight:700; cursor:pointer; }
 .stepper-mini span { min-width:22px; text-align:center; font-size:13px; font-weight:700; }
 .lang-box-compact { display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:38px; padding:4px 8px; border-radius:11px; border:1px solid rgba(56,189,248,0.22); background:rgba(7,13,24,0.8); cursor:pointer; font-size:13px; }
