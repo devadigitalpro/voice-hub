@@ -174,7 +174,6 @@
         <div id="pmBar" class="pm-bar" style="display:none;">
           <img id="pmBarAvatar" alt="" />
           <div class="pm-bar-text"><span>Private message to:</span><strong id="pmBarName">@Friend</strong></div>
-          <button type="button" class="pm-bar-menu" id="pmBarMenuBtn" title="Actions">⚙</button>
           <button type="button" id="pmBarCloseBtn" title="Close private chat">✕</button>
         </div>
         <div class="chat-messages thin-scroll" id="chatMessages"></div>
@@ -185,7 +184,6 @@
           <button type="button" id="clearChatBtn" title="Clear chat">🗑</button>
           <span class="chat-toolbar-sp"></span>
           <span id="chatTyping" class="chat-typing"></span>
-          <button type="button" id="chatScrollDownBtn" title="Scroll to bottom" style="display:none;">↓</button>
         </div>
         <div id="emojiPicker" class="emoji-picker" style="display:none;"></div>
         <form class="chat-form" id="chatForm">
@@ -198,13 +196,18 @@
       <div id="roomFriendsPane" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
         <div class="social-header room-social-header">
           <div class="social-header-left">
-            <button type="button" class="rs-subtab active" data-room-social-tab="people" title="People">👥</button>
-            <button type="button" class="rs-subtab" data-room-social-tab="chats" title="Chats">💬 <span class="tab-badge" id="pmUnreadBadge" style="display:none;">0</span></button>
+            <button type="button" class="rs-subtab active" data-room-social-tab="people" title="People">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </button>
+            <button type="button" class="rs-subtab" data-room-social-tab="chats" title="Chats">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span class="tab-badge" id="pmUnreadBadge" style="display:none;">0</span>
+            </button>
             <div id="roomSocialOpenAvatars" class="social-open-avatars"></div>
           </div>
         </div>
         <div id="roomUnfollowBar" class="unfollow-confirm-bar" style="display:none;">
-          <span id="roomUnfollowText">⚠️ Unfollow?</span>
+          <span id="roomUnfollowText">Unfollow?</span>
           <div class="ucb-actions"><button type="button" id="roomUnfollowYes" class="btn-ucb-yes">Unfollow</button><button type="button" id="roomUnfollowNo" class="btn-ucb-no">Cancel</button></div>
         </div>
         <div id="roomSocialPeople" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
@@ -258,11 +261,6 @@
               <div class="rs-stats">Followers: <b id="rsFollowers">0</b> · Friends: <b id="rsFriends">0</b> · Following: <b id="rsFollowing">0</b></div>
             </div>
           </div>
-          <div class="rs-profile-actions">
-            <button type="button" id="rsMyProfileBtn" class="rs-outline-btn">My Profile</button>
-            <button type="button" id="rsSwitchAccountBtn" class="rs-outline-btn">Switch Account</button>
-            <button type="button" id="rsSupporterBtn" class="rs-outline-btn">Supporter Settings</button>
-          </div>
           <div class="rs-tabs">
             <button type="button" class="rs-tab active" data-rs-tab="group">Group</button>
             <button type="button" class="rs-tab" data-rs-tab="room">Room</button>
@@ -304,10 +302,7 @@
               <button type="button" class="limit-mode-btn" data-mm-quality="high">High</button>
             </div>
             <button type="button" class="btn-primary rs-wide-btn" id="applyDeviceBtn">Apply &amp; Restart Mic</button>
-            <button type="button" class="btn-glass rs-wide-btn" id="testSpeakerBtn">Test Speaker</button>
-            <button type="button" class="btn-glass rs-wide-btn" id="refreshDevicesBtn">Refresh Devices</button>
           </div>
-          <div class="rs-version">Version <strong>6.1</strong> <button type="button" id="clearCacheBtn" class="rs-outline-btn">⟳ Clear Cache</button></div>
         </div>
       </div>
     </aside>
@@ -318,19 +313,24 @@
 
   <div class="floating-fab-group" id="lobbyFabs">
     <div class="fab-wrap"><span class="fab-tooltip" id="scrollTooltip">Scroll To Bottom</span><button type="button" id="scrollFabBtn" class="fab-btn" aria-label="Scroll"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg></button></div>
-    <div class="fab-wrap"><span class="fab-tooltip">Social</span><button type="button" id="socialFabBtn" class="fab-btn" aria-label="Social"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><circle cx="12" cy="5.5" r="2.6"/><circle cx="6.2" cy="16.5" r="2.6"/><circle cx="17.8" cy="16.5" r="2.6"/><path d="M10.8 7.5L7.4 14.5M13.2 7.5L16.6 14.5M8.8 16.5h6.4" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></div>
+    <div class="fab-wrap"><span class="fab-tooltip">Social</span><button type="button" id="socialFabBtn" class="fab-btn" aria-label="Social"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5.5" r="2.5"/><circle cx="6.2" cy="16.5" r="2.5"/><circle cx="17.8" cy="16.5" r="2.5"/><path d="M10.8 7.5L7.4 14.5M13.2 7.5L16.6 14.5M8.8 16.5h6.4"/></svg></button></div>
   </div>
 
   <aside id="socialPanel" class="social-panel glass-surface">
     <div class="social-header">
       <div class="social-header-left">
-        <button type="button" class="social-tab active" data-tab="people" title="People">👥</button>
-        <button type="button" class="social-tab" data-tab="chat" title="Chat List">💬 <span id="socialUnreadDot" class="tab-unread-dot" style="display:none;"></span></button>
+        <button type="button" class="social-tab active" data-tab="people" title="People">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </button>
+        <button type="button" class="social-tab" data-tab="chat" title="Chat List">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span id="socialUnreadDot" class="tab-unread-dot" style="display:none;"></span>
+        </button>
         <div id="socialOpenAvatars" class="social-open-avatars"></div>
       </div>
       <button type="button" id="closeSocialBtn" class="btn-close-sm" title="Close">✕</button>
     </div>
-    <div id="unfollowConfirmBar" class="unfollow-confirm-bar" style="display:none;"><span id="unfollowConfirmText">⚠️ Unfollow?</span><div class="ucb-actions"><button type="button" id="unfollowConfirmYes" class="btn-ucb-yes">Unfollow</button><button type="button" id="unfollowConfirmNo" class="btn-ucb-no">Cancel</button></div></div>
+    <div id="unfollowConfirmBar" class="unfollow-confirm-bar" style="display:none;"><span id="unfollowConfirmText">Unfollow?</span><div class="ucb-actions"><button type="button" id="unfollowConfirmYes" class="btn-ucb-yes">Unfollow</button><button type="button" id="unfollowConfirmNo" class="btn-ucb-no">Cancel</button></div></div>
     <div id="socialPeopleView" class="social-view">
       <div id="socialSignedOut" class="social-signedout" style="display:none;"><p>Sign in to follow friends.</p><button type="button" id="socialSignInBtn" class="btn-primary">Sign in</button></div>
       <div id="socialSignedIn" class="social-view">
@@ -340,7 +340,11 @@
       </div>
     </div>
     <div id="socialChatListView" class="social-view" style="display:none;"><div class="social-search-row"><input type="text" id="socialChatSearchInput" placeholder="Search by Name" /><button type="button" class="btn-followers-pill" onclick="markAllDmsRead()">Mark as read</button></div><div id="socialChatListContainer" class="social-list thin-scroll"></div></div>
-    <div id="socialDmView" class="social-view" style="display:none;"><div class="dm-retention-note">Old messages auto-delete after 7 days. Double-click top avatar to close.</div><div id="socialChatContent" class="social-chat-messages thin-scroll"></div><form id="socialChatForm" class="social-chat-form"><input type="text" id="socialChatInput" placeholder="Type a message..." required /><button type="submit" class="btn-send">➤</button></form></div>
+    <div id="socialDmView" class="social-view" style="display:none;">
+      <div class="dm-retention-note">Old messages auto-delete after 7 days. Double-click top avatar to close.</div>
+      <div id="socialChatContent" class="social-chat-messages thin-scroll"></div>
+      <form id="socialChatForm" class="social-chat-form"><input type="text" id="socialChatInput" placeholder="Type a message..." required /><button type="submit" class="btn-send">➤</button></form>
+    </div>
   </aside>
 
   <div class="modal-overlay" id="roomPreviewModal">
@@ -363,7 +367,7 @@
       <div class="cm-head">
         <h2 id="createModalTitle">Create Group</h2>
         <div class="cm-mic-mini" title="Microphone Access">
-          <svg id="cmMicIcon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" class="cm-mic-icon"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+          <svg id="cmMicIcon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" class="cm-mic-icon"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 10.5a7 7 0 0 0 14 0"/><line x1="12" y1="17.5" x2="12" y2="21.5"/></svg>
           <button type="button" class="mic-perm-btn active" data-mic-perm="all">All</button>
           <button type="button" class="mic-perm-btn" data-mic-perm="roles">Roles</button>
           <button type="button" class="mic-perm-btn" data-mic-perm="owner">Muted</button>
@@ -377,11 +381,25 @@
           <div id="roomLangListBox" class="lang-scroll-list thin-scroll" style="display:none;"></div>
         </div>
         <label>Level</label>
-        <select id="roomLevel"><option>Any Level</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select>
+        <div style="position:relative;">
+          <div id="roomLevelBox" class="lang-box-compact"><span id="roomLevelText">Any Level</span><span class="lang-caret">▾</span></div>
+          <div id="roomLevelListBox" class="lang-scroll-list thin-scroll" style="display:none;">
+            <div class="lang-list-row" data-pick-level="Any Level">Any Level</div>
+            <div class="lang-list-row" data-pick-level="Beginner">Beginner</div>
+            <div class="lang-list-row" data-pick-level="Intermediate">Intermediate</div>
+            <div class="lang-list-row" data-pick-level="Advanced">Advanced</div>
+          </div>
+        </div>
         <label>Max Users</label>
-        <div class="cm-limit-inline">
-          <select id="roomMaxMode"><option value="unlimited">Unlimited</option><option value="limited">Limited</option></select>
-          <div id="limitStepperBox" class="stepper-mini" style="display:none;"><button type="button" id="limitMinusBtn">−</button><span id="limitValueText">2</span><button type="button" id="limitPlusBtn">+</button></div>
+        <div style="position:relative;">
+          <div class="cm-limit-inline">
+            <div id="roomMaxBox" class="lang-box-compact" style="flex:1;"><span id="roomMaxText">Unlimited</span><span class="lang-caret">▾</span></div>
+            <div id="limitStepperBox" class="stepper-mini" style="display:none;"><button type="button" id="limitMinusBtn">−</button><span id="limitValueText">2</span><button type="button" id="limitPlusBtn">+</button></div>
+          </div>
+          <div id="roomMaxListBox" class="lang-scroll-list thin-scroll" style="display:none;">
+            <div class="lang-list-row" data-pick-max="unlimited">Unlimited</div>
+            <div class="lang-list-row" data-pick-max="limited">Limited</div>
+          </div>
         </div>
         <div class="cm-bottom-bar">
           <button type="button" id="roomLockToggleBtn" class="mini-lock-btn unlocked" aria-pressed="false"><span id="lockIconSpan" class="lock-big-icon">🔓</span><span id="lockLabelSpan" class="lock-small-txt">Private</span></button>
