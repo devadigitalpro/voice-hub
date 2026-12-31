@@ -18,7 +18,7 @@ const avatarColors = ["#e11d48","#0d9488","#9333ea","#d97706","#2563eb","#059669
 
 const VH_LOGO_SVG = `<svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="9" fill="none" stroke="#38bdf8" stroke-width="2.2"/><path d="M9.5 16h3l2-5 3 10 2-5h3" fill="none" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const SVG_STUDIO_MIC = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 10.5a7 7 0 0 0 14 0"/><line x1="12" y1="17.5" x2="12" y2="21.5"/></svg>`;
-const SVG_STUDIO_MIC_OFF = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3" opacity=".5"/><path d="M5 10.5a7 7 0 0 0 14 0" opacity=".5"/><line x1="3" y1="3" x2="21" y2="21"/></svg>`;
+const SVG_STUDIO_MIC_OFF = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3" opacity=".45"/><path d="M5 10.5a7 7 0 0 0 14 0" opacity=".45"/><line x1="3" y1="3" x2="21" y2="21"/></svg>`;
 const SVG_GEAR = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
 const SVG_EDIT = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
 const SVG_PHONE = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`;
@@ -39,7 +39,7 @@ try { const f = JSON.parse(localStorage.getItem("vh_fav_langs") || "[]"); if (Ar
 
 let isLangExpanded = false, selectedLang = "All", searchChips = [], searchQuery = "";
 let searchAllMode = true, selectedSearchScopes = new Set(), showFullRooms = true, selectedPlan = "supporter";
-let editingRoomId = null, modalSelectedLangs = ["English"], modalLimitMode = "unlimited", modalLimitCount = 2, modalMicPerm = "all", modalLocked = false;
+let editingRoomId = null, modalSelectedLangs = ["English"], modalLevel = "Any Level", modalLimitMode = "unlimited", modalLimitCount = 2, modalMicPerm = "all", modalLocked = false;
 let pendingUnfollowUid = null, roomPendingUnfollowUid = null, isRoomMinimized = false;
 let magicMicEnabled = false, magicCamEnabled = false, ipShieldEnabled = false;
 let generatedSelfBanOtp = null;
@@ -161,6 +161,11 @@ function syncMicUi() {
   localStream?.getAudioTracks().forEach(t => { t.enabled = isMicOn; });
   const tile = $("my-strip-tile"); const mi = tile?.querySelector(".strip-muted"); if (mi) mi.style.display = isMicOn ? "none" : "";
 }
+function syncDeafenUi() {
+  const btn = $("deafenBtn"); if (!btn) return;
+  btn.classList.toggle("active", !isDeafened);
+  btn.classList.toggle("muted-black", isDeafened);
+}
 async function toggleMic() {
   const room = currentRoom();
   if (!isMicOn && room && !canUseMic(room)) { alert(room.micPerm === "owner" ? "Owner muted everyone." : "Only Owner / Co-Owner can speak."); return; }
@@ -202,7 +207,7 @@ function saveRoomPermissions() {
 }
 
 function syncLimitUi() {
-  if ($("roomMaxMode")) $("roomMaxMode").value = modalLimitMode;
+  if ($("roomMaxText")) $("roomMaxText").textContent = modalLimitMode === "limited" ? "Limited" : "Unlimited";
   if ($("limitStepperBox")) $("limitStepperBox").style.display = modalLimitMode === "limited" ? "inline-flex" : "none";
   if ($("limitValueText")) $("limitValueText").textContent = String(modalLimitCount);
 }
@@ -219,6 +224,9 @@ function syncMicPermUi() {
   ic.classList.remove("roles", "muted");
   if (modalMicPerm === "roles") ic.classList.add("roles");
   else if (modalMicPerm === "owner") ic.classList.add("muted");
+  ic.innerHTML = modalMicPerm === "owner"
+    ? `<rect x="9" y="2.5" width="6" height="11" rx="3" opacity=".45"/><path d="M5 10.5a7 7 0 0 0 14 0" opacity=".45"/><line x1="3" y1="3" x2="21" y2="21" stroke-linecap="round"/>`
+    : `<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 10.5a7 7 0 0 0 14 0"/><line x1="12" y1="17.5" x2="12" y2="21.5"/>`;
 }
 function renderModalLangChips() { const box = $("roomLangChips"); if (box) box.innerHTML = modalSelectedLangs.map((l, i) => `<span class="lang-chip">${escapeHtml(l)}<button type="button" data-rm-lang="${i}">×</button></span>`).join(""); }
 function renderModalLangList() {
@@ -230,7 +238,7 @@ function openEditGroupModal(id) {
   const r = rooms.find(x => String(x.id) === String(id)); if (!r) return;
   editingRoomId = r.id; $("createModalTitle").textContent = "Edit Group"; $("saveRoomBtn").textContent = "Save Changes";
   $("roomTopic").value = r.topic; modalSelectedLangs = String(r.language || "English").split("+").map(s => s.trim()).filter(Boolean).slice(0, 2);
-  $("roomLevel").value = r.level || "Any Level";
+  modalLevel = r.level || "Any Level"; if ($("roomLevelText")) $("roomLevelText").textContent = modalLevel;
   modalLimitMode = Number(r.maxUsers) > 0 ? "limited" : "unlimited"; modalLimitCount = Number(r.maxUsers) > 0 ? Number(r.maxUsers) : 2;
   modalMicPerm = r.micPerm || "all"; modalLocked = Boolean(r.locked);
   renderModalLangChips(); renderModalLangList(); syncLimitUi(); syncMicPermUi(); syncLockUi(); $("createModal").classList.add("show");
@@ -271,6 +279,14 @@ function getMutualFriends() { return myFollowing.filter(f => myFollowers.include
 function updateProfileStats() { $("pdFollowers").textContent = myFollowers.length; $("pdFriends").textContent = getMutualFriends().length; $("pdFollowing").textContent = myFollowing.length; }
 function toggleFollowersMode() { showingFollowersMode = !showingFollowersMode; document.querySelector(".btn-followers-pill")?.classList.toggle("active", showingFollowersMode); renderSocialList(); }
 function formatRelativeTime(ms) { if (!ms) return ""; const m = Math.floor(Math.max(0, Date.now() - ms) / 60000); return m < 1 ? "Just now" : m < 60 ? `${m}m ago` : `${Math.floor(m / 60)}h ago`; }
+function formatDmDateLabel(ms) {
+  if (!ms) return "Today";
+  const d = new Date(ms), now = new Date();
+  if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) return "Today";
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.getFullYear() === y.getFullYear() && d.getMonth() === y.getMonth() && d.getDate() === y.getDate()) return "Yesterday";
+  return d.toLocaleDateString([], { day: "2-digit", month: "short", year: "numeric" });
+}
 function getLastMsgWith(peerUid) { const list = friendsChatMsgs.filter(m => (m.uid === currentUser.uid && m.toUid === peerUid) || (m.uid === peerUid && m.toUid === currentUser.uid)); return list.length ? list[list.length - 1] : null; }
 function updateSocialUnreadDot() {
   if (!currentUser.uid) { $("socialUnreadDot").style.display = "none"; return; }
@@ -320,7 +336,16 @@ function renderSocialChatList() {
 function renderSocialDm() {
   const box = $("socialChatContent"); if (!box || !activeDmPeer) return;
   const msgs = friendsChatMsgs.filter(m => (m.uid === currentUser.uid && m.toUid === activeDmPeer.uid) || (m.uid === activeDmPeer.uid && m.toUid === currentUser.uid));
-  box.innerHTML = msgs.length ? msgs.map(m => `<div class="dm-bubble ${m.uid === currentUser.uid ? "outgoing" : "incoming"}"><span>${escapeHtml(m.text)}</span></div>`).join("") : `<div class="chat-msg system">Say hi to ${escapeHtml(activeDmPeer.name)}</div>`;
+  if (!msgs.length) { box.innerHTML = `<div class="chat-msg system">Say hi to ${escapeHtml(activeDmPeer.name)}</div>`; return; }
+  let lastDay = "", html = "";
+  msgs.forEach(m => {
+    const ms = m.createdAt?.toMillis ? m.createdAt.toMillis() : (typeof m.createdAt === "number" ? m.createdAt : 0);
+    const day = formatDmDateLabel(ms);
+    if (day !== lastDay) { lastDay = day; html += `<div class="dm-date-divider">${escapeHtml(day)}</div>`; }
+    const timeStr = ms ? new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "now";
+    html += `<div class="dm-bubble ${m.uid === currentUser.uid ? "outgoing" : "incoming"}"><span>${escapeHtml(m.text)}</span><span class="dm-meta">${escapeHtml(timeStr)}</span></div>`;
+  });
+  box.innerHTML = html;
   box.scrollTop = box.scrollHeight;
 }
 async function followUser(m) {
@@ -482,10 +507,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   syncSearchScopeUi(); renderModalLangChips(); renderModalLangList(); syncLimitUi(); syncMicPermUi(); syncLockUi(); buildLanguageUI(); renderRooms();
 
-  $("roomLangBox")?.addEventListener("click", e => { if (e.target.closest("[data-rm-lang]")) return; const b = $("roomLangListBox"); b.style.display = b.style.display === "none" ? "flex" : "none"; });
+  $("roomLangBox")?.addEventListener("click", e => { if (e.target.closest("[data-rm-lang]")) return; $("roomLevelListBox").style.display = "none"; $("roomMaxListBox").style.display = "none"; const b = $("roomLangListBox"); b.style.display = b.style.display === "none" ? "flex" : "none"; });
+  $("roomLevelBox")?.addEventListener("click", () => { $("roomLangListBox").style.display = "none"; $("roomMaxListBox").style.display = "none"; const b = $("roomLevelListBox"); b.style.display = b.style.display === "none" ? "flex" : "none"; });
+  $("roomMaxBox")?.addEventListener("click", () => { $("roomLangListBox").style.display = "none"; $("roomLevelListBox").style.display = "none"; const b = $("roomMaxListBox"); b.style.display = b.style.display === "none" ? "flex" : "none"; });
   $("roomLangListBox")?.addEventListener("click", e => { const fav = e.target.closest("[data-fav-lang]"); if (fav) { e.stopPropagation(); toggleFavLang(fav.dataset.favLang); return; } const row = e.target.closest("[data-pick-lang]"); if (!row) return; const l = row.dataset.pickLang; if (modalSelectedLangs.length >= 2) { $("roomLangListBox").style.display = "none"; return; } if (!modalSelectedLangs.includes(l)) modalSelectedLangs.push(l); renderModalLangChips(); if (modalSelectedLangs.length >= 2) $("roomLangListBox").style.display = "none"; });
   $("roomLangChips")?.addEventListener("click", e => { const btn = e.target.closest("[data-rm-lang]"); if (!btn) return; e.stopPropagation(); modalSelectedLangs.splice(Number(btn.dataset.rmLang), 1); renderModalLangChips(); });
-  $("roomMaxMode")?.addEventListener("change", e => { modalLimitMode = e.target.value; syncLimitUi(); });
+  $("roomLevelListBox")?.addEventListener("click", e => { const row = e.target.closest("[data-pick-level]"); if (!row) return; modalLevel = row.dataset.pickLevel; $("roomLevelText").textContent = modalLevel; $("roomLevelListBox").style.display = "none"; });
+  $("roomMaxListBox")?.addEventListener("click", e => { const row = e.target.closest("[data-pick-max]"); if (!row) return; modalLimitMode = row.dataset.pickMax; syncLimitUi(); $("roomMaxListBox").style.display = "none"; });
   $("limitMinusBtn")?.addEventListener("click", () => { modalLimitCount = Math.max(1, modalLimitCount - 1); syncLimitUi(); });
   $("limitPlusBtn")?.addEventListener("click", () => { modalLimitCount += 1; syncLimitUi(); });
   document.querySelectorAll(".mic-perm-btn").forEach(b => b.addEventListener("click", () => { modalMicPerm = b.dataset.micPerm; syncMicPermUi(); }));
@@ -494,7 +522,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("unfollowConfirmYes")?.addEventListener("click", async () => { const uid = pendingUnfollowUid; hideUnfollowConfirm(); if (uid) await unfollowUser(uid); });
   $("unfollowConfirmNo")?.addEventListener("click", hideUnfollowConfirm);
   $("premiumBtn")?.addEventListener("click", openPremiumModal);
-  $("openModalBtn")?.addEventListener("click", () => { editingRoomId = null; $("createModalTitle").textContent = "Create Group"; $("saveRoomBtn").textContent = "Create Group"; $("createRoomForm").reset(); modalSelectedLangs = ["English"]; modalLimitMode = "unlimited"; modalLimitCount = 2; modalMicPerm = "all"; modalLocked = false; renderModalLangChips(); renderModalLangList(); syncLimitUi(); syncMicPermUi(); syncLockUi(); $("createModal").classList.add("show"); });
+  $("openModalBtn")?.addEventListener("click", () => { editingRoomId = null; $("createModalTitle").textContent = "Create Group"; $("saveRoomBtn").textContent = "Create Group"; $("createRoomForm").reset(); modalSelectedLangs = ["English"]; modalLevel = "Any Level"; $("roomLevelText").textContent = modalLevel; modalLimitMode = "unlimited"; modalLimitCount = 2; modalMicPerm = "all"; modalLocked = false; renderModalLangChips(); renderModalLangList(); syncLimitUi(); syncMicPermUi(); syncLockUi(); $("createModal").classList.add("show"); });
   $("closeModalBtn")?.addEventListener("click", () => $("createModal").classList.remove("show"));
 
   $("settingsBtn")?.addEventListener("click", e => { e.stopPropagation(); $("searchScopePopover").classList.toggle("open"); });
@@ -528,7 +556,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const chosenLang = modalSelectedLangs.length ? modalSelectedLangs.join(" + ") : "English";
     const topicVal = ($("roomTopic")?.value || "").trim() || `${chosenLang} Voice Room`;
     const maxUsers = modalLimitMode === "limited" ? Math.max(1, modalLimitCount) : 0;
-    const payload = { topic: topicVal, language: chosenLang, level: $("roomLevel").value, maxUsers, micPerm: modalMicPerm, locked: modalLocked };
+    const payload = { topic: topicVal, language: chosenLang, level: modalLevel, maxUsers, micPerm: modalMicPerm, locked: modalLocked };
     if (editingRoomId) {
       rooms = rooms.map(r => r.id === editingRoomId ? { ...r, ...payload } : r);
       socket?.emit("update-room", { id: editingRoomId, actorUid: currentUser.uid, ...payload });
@@ -552,6 +580,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!e.target.closest(".card-gear-btn")) { $("roomInfoPopover")?.classList.remove("open"); openRoomPopId = null; }
     if (!e.target.closest(".member-slot") && !e.target.closest(".strip-gear")) $("userProfilePopover")?.classList.remove("open");
     if (!e.target.closest("#roomLangBox") && !e.target.closest("#roomLangListBox")) $("roomLangListBox").style.display = "none";
+    if (!e.target.closest("#roomLevelBox") && !e.target.closest("#roomLevelListBox")) $("roomLevelListBox").style.display = "none";
+    if (!e.target.closest("#roomMaxBox") && !e.target.closest("#roomMaxListBox")) $("roomMaxListBox").style.display = "none";
   });
   $("openLogoutConfirmBtn")?.addEventListener("click", () => { syncProfileDropdownState(false); $("logoutModal").classList.add("show"); });
   $("cancelLogoutBtn")?.addEventListener("click", () => $("logoutModal").classList.remove("show"));
@@ -612,268 +642,4 @@ function setBlocked(uid, name, blocked) {
 function ensureAudio() {
   if (!audioCtx) {
     try {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      masterGain = audioCtx.createGain(); masterGain.gain.value = (roomSettings.partVoice && !isDeafened) ? 1 : 0; masterGain.connect(audioCtx.destination);
-      monitorGain = audioCtx.createGain(); monitorGain.gain.value = 0; monitorGain.connect(audioCtx.destination);
-    } catch (e) { return null; }
-  }
-  if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {}); return audioCtx;
-}
-function playRoomSound(kind) { const key = kind === "join" ? "joinSound" : kind === "leave" ? "leaveSound" : null; if (key && !roomSettings[key]) return; const ctx = ensureAudio(); if (!ctx) return; const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = kind === "join" ? 660 : 420; g.gain.value = 0.08; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.14); }
-function getAudioConstraints() { return { echoCancellation: Boolean(roomSettings.aec), noiseSuppression: Boolean(roomSettings.krisp), autoGainControl: Boolean(roomSettings.agc), sampleRate: Number(roomSettings.sampleRate) || 48000, ...(roomSettings.micDeviceId ? { deviceId: { exact: roomSettings.micDeviceId } } : {}) }; }
-function tuneSenders(pc) { pc.getSenders().forEach(s => { if (s.track?.kind !== "audio") return; try { const p = s.getParameters(); if (p.encodings?.length) { p.encodings.forEach(e => { e.maxBitrate = roomSettings.quality === "low" ? 48000 : roomSettings.quality === "high" ? 128000 : 96000; e.dtx = false; }); s.setParameters(p).catch(() => {}); } } catch (e) {} }); }
-function setupLocalAnalyser() {
-  ensureAudio(); if (!audioCtx || !localStream) return;
-  try { localSrc?.disconnect(); } catch (e) {}
-  localSrc = audioCtx.createMediaStreamSource(localStream); analyser = audioCtx.createAnalyser(); analyser.fftSize = 256; localAnalyser = analyser; localAnalyserData = new Uint8Array(analyser.frequencyBinCount);
-  localSrc.connect(localAnalyser); localSrc.connect(monitorGain); monitorGain.gain.value = roomSettings.myVoice ? 0.9 : 0; startLevelLoop();
-}
-async function acquireMic() { const stream = await navigator.mediaDevices.getUserMedia({ audio: getAudioConstraints(), video: false }); localStream = stream; setupLocalAnalyser(); Object.values(peers).forEach(p => { p.audioTx?.sender.replaceTrack(stream.getAudioTracks()[0]).catch(() => {}); tuneSenders(p.pc); }); return stream; }
-async function applyMicSettings() { if (!localStream) return; const wasOn = isMicOn; localStream.getTracks().forEach(t => t.stop()); try { await acquireMic(); localStream.getAudioTracks()[0].enabled = wasOn; isMicOn = wasOn; syncMicUi(); } catch (e) { localStream = null; isMicOn = false; syncMicUi(); } }
-async function toggleDeafen() { isDeafened = !isDeafened; roomSettings.partVoice = !isDeafened; saveRoomSettings(); if (masterGain) masterGain.gain.value = isDeafened ? 0 : 1; }
-function emitMicState() { socket?.emit("mic-state", { on: isMicOn }); }
-function toggleHand() { myHandRaised = !myHandRaised; socket?.emit("raise-hand", { raised: myHandRaised }); roomToast(myHandRaised ? "Hand raised" : "Hand lowered"); }
-function setStatus(st) { myStatus = STATUS_LIST.includes(st) ? st : ""; socket?.emit("set-status", { status: myStatus }); closeRoomPopovers(); }
-function sendReaction(emoji) { socket?.emit("reaction", { emoji }); showReaction(socket?.id, emoji); closeRoomPopovers(); }
-function showReaction(socketId, emoji) { const tile = tileEls[socketId] || $("my-strip-tile"); if (!tile) return; const el = document.createElement("span"); el.className = "strip-reaction"; el.textContent = emoji; tile.appendChild(el); setTimeout(() => el.remove(), 3000); }
-function toggleRoomFullscreen() { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); else document.documentElement.requestFullscreen?.().catch(() => roomToast("Fullscreen unavailable")); }
-function anchorPopover(pop, anchor) { if (!pop) return; pop.style.visibility = "hidden"; pop.classList.add("open"); const pr = pop.getBoundingClientRect(), r = (anchor || $("my-strip-tile") || $("spotlightArea")).getBoundingClientRect(); pop.style.top = `${Math.max(12, Math.min(window.innerHeight - pr.height - 12, r.top - pr.height - 8))}px`; pop.style.left = `${Math.max(12, Math.min(window.innerWidth - pr.width - 12, r.left + r.width / 2 - pr.width / 2))}px`; pop.style.visibility = "visible"; }
-function closeRoomPopovers() { $("learnerPopover")?.classList.remove("open"); $("statusPopover")?.classList.remove("open"); if ($("emojiPicker")) $("emojiPicker").style.display = "none"; }
-function openStatusPopover(tile) { const pop = $("statusPopover"); if (!pop) return; $("learnerPopover")?.classList.remove("open"); pop.innerHTML = `<div class="sp-title">Status</div><div class="sp-status-row">${STATUS_LIST.map(s => `<button type="button" data-status="${s}" class="${myStatus === s ? "active" : ""}">${s || "None"}</button>`).join("")}</div><div class="sp-title">Reactions</div><div class="sp-emoji-grid">${EMOJIS.map(e => `<button type="button" data-emoji="${e}">${e}</button>`).join("")}</div>`; anchorPopover(pop, tile); pop.querySelectorAll("[data-status]").forEach(b => { b.onclick = () => setStatus(b.dataset.status); }); pop.querySelectorAll("[data-emoji]").forEach(b => { b.onclick = () => sendReaction(b.dataset.emoji); }); }
-function openLearnerPopover(e, m, tile) {
-  if (e?.stopPropagation) e.stopPropagation(); const pop = $("learnerPopover"); if (!pop || !m) return; $("statusPopover")?.classList.remove("open");
-  const isMe = isMeMember(m), room = currentRoom(), canMod = ["Owner", "Co-Owner"].includes(myRoleInRoom(room)) && !isMe && !(room && m.uid && room.ownerUid === m.uid);
-  const isF = Boolean(m.uid) && myFollowing.some(f => f.uid === m.uid), blocked = isBlocked(m.uid);
-  pop.innerHTML = `<div class="lp-head"><img src="${escapeHtml(m.img || FALLBACK_IMG)}" class="lp-avatar" onerror="this.src='${FALLBACK_IMG}'"/><div class="lp-head-info"><div>ID: <strong>${escapeHtml((m.uid || m.socketId || "GUEST").slice(0, 14))}</strong> <button type="button" class="link-btn" id="lpCopyId">Copy ID</button></div><div>Name: <strong>${escapeHtml(m.name)}</strong> <span class="rc-role">${escapeHtml(m.role || "Guest")}</span></div></div></div><div class="lp-grid"><button type="button" class="lp-btn danger" id="lpBlock">${blocked ? "Unblock" : "⊘ Block"}</button><button type="button" class="lp-btn" id="lpReport">🔔 Report</button>${isMe ? `<button type="button" class="lp-btn" id="lpStatus">😀 Status</button><button type="button" class="lp-btn" id="lpMyHand">${myHandRaised ? "✋ Lower Hand" : "✋ Raise Hand"}</button>` : `<button type="button" class="lp-btn" id="lpPm">✉ PM</button>`}${isMe || !m.uid ? "" : `<button type="button" class="lp-btn ${isF ? "on" : ""}" id="lpFollow">${isF ? "♥ Following" : "♡ Follow"}</button><button type="button" class="lp-btn" id="lpReconnect">↻ Reconnect</button>`}${canMod ? `<button type="button" class="lp-btn" id="lpMute">🔇 Mute</button><button type="button" class="lp-btn danger" id="lpKick">👟 Kick</button>` : ""}<button type="button" class="lp-btn" id="lpClear">🗑 Clear Chat</button></div>${isMe ? "" : `<div class="lp-volume"><label>Volume 🔈</label><input type="range" id="lpVolume" min="0" max="200" value="${Math.round((peers[m.socketId]?.volume ?? 1) * 100)}" /></div>`}`;
-  anchorPopover(pop, tile || tileEls[m.socketId]);
-  $("lpCopyId").onclick = () => copyText(m.uid || m.socketId || "");
-  $("lpBlock").onclick = () => { if (blocked) { setBlocked(m.uid, m.name, false); closeRoomPopovers(); return; } pendingBlock = { uid: m.uid, name: m.name }; $("blockConfirmName").textContent = m.name; closeRoomPopovers(); $("blockConfirmModal").classList.add("show"); };
-  $("lpReport").onclick = () => { socket?.emit("report", { roomId: currentRoomId, targetUid: m.uid || null, targetName: m.name, text: "Reported from room profile" }); roomToast(`Reported ${m.name}.`); };
-  $("lpStatus")?.addEventListener("click", () => openStatusPopover(tile));
-  $("lpMyHand")?.addEventListener("click", () => { toggleHand(); closeRoomPopovers(); });
-  $("lpPm")?.addEventListener("click", () => { openPmSession(peerFromMember(m)); closeRoomPopovers(); });
-  $("lpFollow")?.addEventListener("click", () => { if (isF) confirmRoomAction("Unfollow?", `Stop following ${m.name}?`, "Unfollow", () => unfollowUser(m.uid)); else followUser({ uid: m.uid, name: m.name, img: m.img }); closeRoomPopovers(); });
-  $("lpReconnect")?.addEventListener("click", () => reconnectPeer(m.socketId));
-  $("lpMute")?.addEventListener("click", () => { moderate("mute", { targetSocketId: m.socketId, targetUid: m.uid }); closeRoomPopovers(); });
-  $("lpKick")?.addEventListener("click", () => confirmRoomAction("Kick?", `Kick ${m.name}?`, "Kick", () => moderate("kick", { targetSocketId: m.socketId, targetUid: m.uid })));
-  $("lpClear")?.addEventListener("click", () => { if (pmSessions[m.socketId]) { pmSessions[m.socketId].msgs = []; renderRoomChat(); } });
-  $("lpVolume")?.addEventListener("input", ev => setPeerVolume(m.socketId, Number(ev.target.value) / 100));
-}
-function moderate(action, extra = {}) { socket?.emit("moderate-room", { roomId: currentRoomId, action, ...extra }); }
-function confirmRoomAction(title, body, label, cb) { if (!$("roomConfirmModal")) return; closeRoomPopovers(); $("roomConfirmTitle").textContent = title; $("roomConfirmBody").textContent = body; $("roomConfirmOkBtn").textContent = label || "Confirm"; roomConfirmCb = cb; $("roomConfirmModal").classList.add("show"); }
-
-async function loadIceServers() { try { const cfg = await (await fetch("/api/config")).json(); if (cfg?.turn?.urls?.length) iceServers = [{ urls: "stun:stun.l.google.com:19302" }, { urls: cfg.turn.urls, username: cfg.turn.username, credential: cfg.turn.credential }]; } catch (e) {} }
-function ensurePeer(id) { return peers[id] || createPeerConnection(id); }
-function attachLocalTracks(p) { const a = localStream?.getAudioTracks()[0]; if (a && p.audioTx) p.audioTx.sender.replaceTrack(a).catch(() => {}); const v = isScreenSharing && screenStream ? screenStream.getVideoTracks()[0] : (isCamOn && localVideoStream ? localVideoStream.getVideoTracks()[0] : null); if (v && p.videoTx) p.videoTx.sender.replaceTrack(v).catch(() => {}); }
-function createPeerConnection(id, opts = {}) {
-  if (peers[id]) { try { peers[id].pc.close(); } catch (e) {} delete peers[id]; }
-  const pc = new RTCPeerConnection({ iceServers, ...(ipShieldEnabled && iceServers.length > 1 ? { iceTransportPolicy: "relay" } : {}) });
-  const p = peers[id] = { id, pc, polite: (socket?.id || "") < id, makingOffer: false, ignoreOffer: false, skipNextNegotiation: false, volume: 1, audio: null, audioTx: null, videoTx: null, screenAudioTx: null };
-  pc.onicecandidate = e => e.candidate && socket?.emit("webrtc-ice-candidate", { targetId: id, candidate: e.candidate });
-  pc.onnegotiationneeded = async () => { if (p.skipNextNegotiation) { p.skipNextNegotiation = false; return; } if (p.makingOffer || pc.signalingState !== "stable") return; try { p.makingOffer = true; const o = await pc.createOffer(); await pc.setLocalDescription(o); tuneSenders(pc); socket?.emit("webrtc-offer", { targetId: id, offer: pc.localDescription }); } catch (e) {} finally { p.makingOffer = false; } };
-  pc.ontrack = e => { if (e.track.kind === "audio") attachRemoteAudio(id, e.streams[0], e.track); else { remoteVideoStreams[id] = e.streams[0] || new MediaStream([e.track]); e.track.onunmute = () => onRemoteVideo(id); } };
-  pc.onconnectionstatechange = updateSignal;
-  if (!opts.answerer) { p.audioTx = pc.addTransceiver("audio", { direction: "sendrecv" }); p.videoTx = pc.addTransceiver("video", { direction: "sendrecv" }); attachLocalTracks(p); }
-  updateSignal(); return p;
-}
-function bindAnswererTransceivers(p) { const txs = p.pc.getTransceivers(); p.audioTx = txs.find(t => t.receiver.track.kind === "audio") || null; p.videoTx = txs.find(t => t.receiver.track.kind === "video") || null; attachLocalTracks(p); }
-function reconnectPeer(id) { if (peers[id]) createPeerConnection(id); }
-function closePeer(id) { const p = peers[id]; if (!p) return; try { p.audio?.src.disconnect(); p.audioEl?.remove(); p.pc.close(); } catch (e) {} delete peers[id]; delete remoteVideoStreams[id]; updateSignal(); }
-function teardownPeerConnections() { Object.keys(peers).forEach(closePeer); }
-function attachRemoteAudio(id, stream, track) {
-  ensureAudio(); const p = peers[id]; if (!p || !audioCtx) return; stream = stream || (track ? new MediaStream([track]) : null); if (!stream) return;
-  try { let el = p.audioEl || document.createElement("audio"); el.id = `audio-${id}`; el.autoplay = true; el.muted = true; el.srcObject = stream; document.body.appendChild(el); p.audioEl = el; } catch (e) {}
-  try { p.audio?.src.disconnect(); } catch (e) {}
-  const src = audioCtx.createMediaStreamSource(stream), gain = audioCtx.createGain(), an = audioCtx.createAnalyser();
-  an.fftSize = 256; src.connect(gain); gain.connect(an); an.connect(masterGain);
-  const m = memberBySocketId(id); gain.gain.value = (m && isBlocked(m.uid)) ? 0 : p.volume;
-  p.audio = { src, gain, an, data: new Uint8Array(an.frequencyBinCount) }; startLevelLoop();
-}
-function setPeerVolume(id, v) { const p = peers[id]; if (!p) return; p.volume = Math.max(0, Math.min(2, v)); if (p.audio) p.audio.gain.gain.value = p.volume; }
-function hasRemoteVideo(id) { const s = remoteVideoStreams[id]; return Boolean(s && s.getVideoTracks().some(t => !t.muted && t.readyState === "live")); }
-function onRemoteVideo(id) { const m = memberBySocketId(id); if (m && activeSpotlightKey === m.socketId && !(m.uid && isBlocked(m.uid)) && hasRemoteVideo(id)) showVideoInSpotlight(remoteVideoStreams[id], m.name, false); }
-function updateSignal() { const el = $("signalInd"); if (!el) return; const list = Object.values(peers), ok = list.filter(p => p.pc.connectionState === "connected").length; el.className = "signal-ind s" + (!socket?.connected ? 0 : list.length && ok === 0 ? 1 : list.length && ok < list.length ? 2 : 3); }
-function startLevelLoop() { if (levelRaf) return; const tick = () => { levelRaf = requestAnimationFrame(tick); updateLevels(); }; tick(); }
-function updateLevels() {
-  if (!currentRoomId) return;
-  if (localAnalyser && localAnalyserData && isMicOn) { localAnalyser.getByteFrequencyData(localAnalyserData); drawBars($("my-strip-tile"), localAnalyserData); } else drawBars($("my-strip-tile"), null);
-  for (const id in peers) { const p = peers[id]; if (!p.audio) continue; p.audio.an.getByteFrequencyData(p.audio.data); drawBars(tileEls[id], p.audio.data); }
-}
-function drawBars(tile, data) {
-  if (!tile) return; const bars = tile._bars || (tile._bars = Array.from(tile.querySelectorAll(".tile-bars i")));
-  if (!data) { bars.forEach(b => { b.style.height = "4px"; b.style.background = "rgba(148,163,184,0.35)"; }); tile.classList.remove("speaking"); return; }
-  let sum = 0; const step = Math.max(1, Math.floor((data.length * 0.65) / bars.length));
-  bars.forEach((b, i) => { let m = 0; for (let j = i * step; j < (i + 1) * step && j < data.length; j++) m = Math.max(m, data[j]); sum += m; const active = m > 36; b.style.background = active ? "#38bdf8" : "rgba(148,163,184,0.35)"; b.style.transform = active ? "scale(1.12)" : "scale(1)"; });
-  tile.classList.toggle("speaking", (sum / bars.length) > 14);
-}
-function renderRoomStage(members, force) {
-  const strip = $("stageMembers"); if (!strip) return; const room = currentRoom();
-  const list = members?.length ? members : [{ socketId: socket?.id || "me", uid: currentUser.uid, name: currentUser.name, initials: currentUser.initials, img: currentUser.img, role: myRoleInRoom(room) }];
-  const key = list.map(m => [m.socketId, m.name, m.role, m.status, m.hand, m.uid, m.micOn, m.muted].join("|")).join("~");
-  if (!force && key === lastStageKey && strip.children.length) { updateStageLayout(); return; }
-  lastStageKey = key; strip.innerHTML = ""; tileEls = {};
-  list.forEach((m, i) => {
-    const isMe = isMeMember(m), color = avatarColors[i % 6], blocked = Boolean(m.uid) && isBlocked(m.uid), micOn = isMe ? isMicOn : Boolean(m.micOn), role = m.role || "Guest";
-    const tile = document.createElement("div"); tile.className = "strip-tile"; tile.dataset.sid = m.socketId; if (isMe) tile.id = "my-strip-tile";
-    tile.innerHTML = `<img src="${escapeHtml(m.img || FALLBACK_IMG)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"/><div class="strip-fallback" style="display:none;background:${color}">${escapeHtml(m.initials || "U")}</div>${m.status ? `<span class="strip-status">${escapeHtml(m.status)}</span>` : ""}${m.hand ? `<span class="strip-hand">✋</span>` : ""}${(isMe ? myYtVideo : m.ytVideo) ? `<span class="yt-live-badge">YT</span>` : ""}<span class="strip-role ${role === "Co-Owner" ? "co" : ""}" ${role === "Guest" ? 'style="display:none"' : ""}>${escapeHtml(role)}</span>${blocked ? `<span class="strip-blocked">Blocked</span>` : ""}<button type="button" class="strip-gear ${list.length === 1 ? "always" : ""}">⚙</button><span class="strip-muted" style="${micOn ? "display:none" : ""}">🔇</span><span class="strip-name">${escapeHtml(m.name)}${isMe ? " (You)" : ""}</span><div class="tile-bars"><i></i><i></i><i></i><i></i><i></i></div>`;
-    tile.querySelector(".strip-gear").onclick = ev => { ev.stopPropagation(); openLearnerPopover(ev, m, tile); };
-    tile.onclick = () => { if (isMe) openStatusPopover(tile); else spotlightMember(m, color, tile); };
-    strip.appendChild(tile); tileEls[m.socketId] = tile;
-  });
-  const more = document.createElement("button"); more.type = "button"; more.className = "stage-more-btn"; more.textContent = "☰"; more.onclick = openLayoutModal; strip.appendChild(more);
-  updateStageLayout(); updateSignal();
-}
-function updateStageLayout() {
-  const wrap = $("stageWrap"); if (!wrap) return;
-  const pos = roomSettings.layoutPos === "auto" ? (window.innerWidth < 1100 ? "left" : "bottom") : roomSettings.layoutPos;
-  const arr = roomSettings.layoutArr === "auto" ? (Object.keys(tileEls).length > 6 ? "multi" : "single") : roomSettings.layoutArr;
-  wrap.className = `stage-wrap pos-${pos} arr-${arr}`; $("roomMainArea")?.classList.toggle("has-left-stage", pos === "left");
-}
-function openLayoutModal() { document.querySelectorAll('input[name="layoutPos"]').forEach(r => { r.checked = r.value === roomSettings.layoutPos; }); document.querySelectorAll('input[name="layoutArr"]').forEach(r => { r.checked = r.value === roomSettings.layoutArr; }); closeRoomPopovers(); $("layoutModal")?.classList.add("show"); }
-function closeLayoutModal() { $("layoutModal")?.classList.remove("show"); }
-function applyLayout() { roomSettings.layoutPos = document.querySelector('input[name="layoutPos"]:checked')?.value || "bottom"; roomSettings.layoutArr = document.querySelector('input[name="layoutArr"]:checked')?.value || "single"; saveRoomSettings(); updateStageLayout(); closeLayoutModal(); roomToast("Layout applied"); }
-
-function openPmSession(peer, kind = "pm") {
-  if (!peer || (kind === "pm" && peer.socketId && peer.socketId === socket?.id) || (peer.uid && peer.uid === currentUser.uid)) return;
-  if (kind === "pm") { if (!pmSessions[peer.socketId]) pmSessions[peer.socketId] = { peer, msgs: [], unread: 0 }; pmSessions[peer.socketId].unread = 0; peer = pmSessions[peer.socketId].peer; if (!roomOpenDmTabs.some(x => x.socketId === peer.socketId)) roomOpenDmTabs.push(peer); }
-  else lastReadDmAt = Date.now();
-  privateSession = { kind, peer }; switchRoomSidebar("chat"); renderPmBar(); renderRoomChat(); renderRoomOpenAvatars();
-}
-function closePmSession() { privateSession = null; renderPmBar(); renderRoomChat(); renderRoomOpenAvatars(); }
-function renderPmBar() { const bar = $("pmBar"), input = $("chatInput"); if (!bar) return; if (!privateSession) { bar.style.display = "none"; if (input) input.placeholder = "Type a message..."; return; } bar.style.display = "flex"; $("pmBarAvatar").src = privateSession.peer.img || FALLBACK_IMG; $("pmBarName").textContent = "@" + privateSession.peer.name; if (input) input.placeholder = `Private message to ${privateSession.peer.name}…`; }
-function pushRoomMsg(msg) { if (!msg.at) msg.at = Date.now(); roomChatMsgs.push(msg); if (roomChatMsgs.length > 300) roomChatMsgs.shift(); onNewChat("room"); }
-function onNewChat(scope) { const chatVisible = Boolean(currentRoomId) && $("roomChatPane")?.style.display !== "none"; const active = privateSession ? (privateSession.kind === "pm" ? privateSession.peer.socketId : "dm:" + privateSession.peer.uid) : "room"; if (chatVisible && active === scope) { renderRoomChat(); return; } if (scope === "room") chatUnread++; else if (privateSession?.kind === "pm" && scope !== privateSession.peer.socketId && pmSessions[scope]) pmSessions[scope].unread++; updateUnreadBadges(); renderRoomChat(); }
-function updateUnreadBadges() { const b = $("chatUnreadBadge"); if (b) { b.textContent = chatUnread > 99 ? "99+" : chatUnread; b.style.display = chatUnread ? "" : "none"; } const total = Object.values(pmSessions).reduce((a, s) => a + (s.unread || 0), 0); const p = $("pmUnreadBadge"); if (p) { p.textContent = total > 99 ? "99+" : total; p.style.display = total ? "" : "none"; } }
-function fmtTime(ms) { return ms ? new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""; }
-function linkify(s) { return s.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:#7dd3fc">$1</a>'); }
-function userMsgHtml(m, mine, showReport) { const role = m.role || "Guest"; return `<div class="rc-msg user ${mine ? "me" : ""}"><img class="rc-avatar" src="${escapeHtml(m.img || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'" alt=""/><div class="rc-body"><div class="rc-head"><span class="rc-name">${escapeHtml(m.name || m.user || "")}${mine ? " (You)" : ""}</span><span class="rc-role ${role === "Owner" ? "owner" : role === "Guest" ? "guest" : ""}">${escapeHtml(role)}</span></div>${m.text ? `<div class="rc-text">${linkify(escapeHtml(m.text))}</div>` : ""}${m.image ? `<img class="rc-img" src="${m.image}" alt=""/>` : ""}</div><div class="rc-side">${showReport && !mine && m.uid ? `<button type="button" class="rc-report" data-report-uid="${escapeHtml(m.uid)}" data-report-name="${escapeHtml(m.name)}">⚑ Report</button>` : ""}<span class="rc-time">${fmtTime(m.at)}</span></div></div>`; }
-function roomMsgHtml(m) {
-  const time = fmtTime(m.at);
-  if (m.type === "system") return `<div class="rc-msg sys ${m.kind === "leave" ? "leave" : ""}"><span class="rc-text">[${time}] ${escapeHtml(m.name)} ${m.kind === "leave" ? "left." : "joined."}</span></div>`;
-  if (m.type === "mod" || m.type === "notice") return `<div class="rc-msg ${m.type}"><span class="rc-text">${escapeHtml(m.text)}</span></div>`;
-  return userMsgHtml(m, m.socketId === socket?.id || (m.uid && m.uid === currentUser.uid), true);
-}
-function dmBubbleHtml(m) { const ms = m.createdAt?.toMillis ? m.createdAt.toMillis() : (typeof m.createdAt === "number" ? m.createdAt : 0); return `<div class="dm-bubble ${m.uid === currentUser.uid ? "outgoing" : "incoming"}"><span>${escapeHtml(m.text)}</span><span class="dm-meta">${fmtTime(ms)}</span></div>`; }
-function renderRoomChat() {
-  const box = $("chatMessages"); if (!box) return;
-  box.innerHTML = privateSession
-    ? (privateSession.kind === "pm" ? (pmSessions[privateSession.peer.socketId]?.msgs || []).map(m => userMsgHtml(m, m.socketId === socket?.id, false)).join("") : friendsChatMsgs.filter(m => (m.uid === currentUser.uid && m.toUid === privateSession.peer.uid) || (m.uid === privateSession.peer.uid && m.toUid === currentUser.uid)).map(dmBubbleHtml).join("")) || `<div class="chat-msg system">Private chat with ${escapeHtml(privateSession.peer.name)}.</div>`
-    : roomChatMsgs.filter(m => (m.at || 0) >= roomChatClearedAt && !(m.uid && isBlocked(m.uid))).map(roomMsgHtml).join("") || `<div class="chat-msg system">No messages yet.</div>`;
-  box.scrollTop = box.scrollHeight;
-  box.querySelectorAll(".rc-img").forEach(img => { img.onclick = () => { const v = document.createElement("div"); v.className = "chat-img-viewer"; v.innerHTML = `<img src="${img.src}" alt=""/>`; v.onclick = () => v.remove(); document.body.appendChild(v); }; });
-}
-async function sendChat() {
-  const input = $("chatInput"), t = (input?.value || "").trim(); if ((!t && !chatAttach) || !currentRoomId) return;
-  if (privateSession) { if (privateSession.kind === "pm") socket?.emit("pm", { roomId: currentRoomId, targetSocketId: privateSession.peer.socketId, text: t, image: chatAttach }); else if (currentUser.uid && db) await db.collection("friendsChat").add({ uid: currentUser.uid, toUid: privateSession.peer.uid, user: currentUser.name, text: t, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); }
-  else socket?.emit("chat-message", { roomId: currentRoomId, user: currentUser.name, text: t, image: chatAttach });
-  if (input) input.value = ""; chatAttach = null; renderAttachPreview();
-}
-function renderAttachPreview() { const el = $("chatAttachPreview"); if (!el) return; if (!chatAttach) { el.style.display = "none"; el.innerHTML = ""; return; } el.style.display = "flex"; el.innerHTML = `<img src="${chatAttach}" alt=""/><span>Image attached</span><button type="button">✕</button>`; el.querySelector("button").onclick = () => { chatAttach = null; renderAttachPreview(); }; }
-function resizeImage(file) { return new Promise(resolve => { const img = new Image(), url = URL.createObjectURL(file); img.onload = () => { const k = Math.min(1, 640 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); resolve(c.toDataURL("image/jpeg", 0.72)); }; img.onerror = () => { URL.revokeObjectURL(url); resolve(null); }; img.src = url; }); }
-function buildEmojiPicker() { const box = $("emojiPicker"); if (!box || box.children.length) return; box.innerHTML = EMOJIS.map(e => `<button type="button" data-emoji="${e}">${e}</button>`).join(""); box.querySelectorAll("button").forEach(b => { b.onclick = () => { const i = $("chatInput"); if (i) { i.value += b.dataset.emoji; i.focus(); } }; }); }
-function clearRoomChat() { roomChatClearedAt = Date.now(); roomChatMsgs = []; chatUnread = 0; updateUnreadBadges(); renderRoomChat(); roomToast("Chat cleared"); }
-
-function renderRoomOpenAvatars() {
-  const wrap = $("roomSocialOpenAvatars"); if (!wrap) return;
-  wrap.innerHTML = roomOpenDmTabs.map(p => `<button type="button" class="social-open-tab ${privateSession?.kind === "pm" && privateSession.peer.socketId === p.socketId ? "active" : ""}" data-rs-open-sid="${escapeHtml(p.socketId)}" title="${escapeHtml(p.name)}"><img src="${escapeHtml(p.img || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'"/>${isUserOnline(p.uid) ? `<span class="online-dot" style="width:9px;height:9px;"></span>` : ""}</button>`).join("");
-}
-function renderRoomSocial() {
-  const el = $("roomSocialList"); if (!el) return; const members = currentRoom()?.members || [];
-  let list = roomSocialFilter === "friends" ? getMutualFriends().map(f => ({ ...f, here: Boolean(roomMemberByUid(f.uid)) })) : roomSocialFilter === "following" ? myFollowing.filter(f => !myFollowers.includes(f.uid)).map(f => ({ ...f, here: Boolean(roomMemberByUid(f.uid)) })) : members.map(m => ({ ...m, here: true }));
-  if (roomSocialSearch) list = list.filter(u => (u.name || "").toLowerCase().includes(roomSocialSearch));
-  list = sortPinnedFirst(list);
-  el.innerHTML = list.length ? list.map(f => {
-    const pinned = Boolean(f.uid) && pinnedFriendUids.includes(String(f.uid)), isTarget = roomPendingUnfollowUid === f.uid, isMe = isMeMember(f);
-    return `<div class="social-item ${isTarget ? "unfollow-target" : ""}">${f.uid && !isMe ? `<button type="button" class="btn-star-pin ${pinned ? "pinned" : ""}" data-room-pin="${escapeHtml(f.uid)}">${pinned ? "★" : "☆"}</button>` : ""}<div class="social-item-left" ${isMe ? "" : 'data-room-pm="1"'} data-pm-sid="${escapeHtml(f.socketId || "")}" data-pm-uid="${escapeHtml(f.uid || "")}" data-pm-name="${escapeHtml(f.name || "")}" data-pm-img="${escapeHtml(f.img || "")}" data-pm-role="${escapeHtml(f.role || "Guest")}" data-pm-here="${f.here ? "1" : "0"}"><div class="avatar-status-wrap"><img src="${escapeHtml(f.img || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'"/>${f.here || isUserOnline(f.uid) ? `<span class="online-dot"></span>` : ""}</div><div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name || f.uid)}${isTarget ? `<span class="warn-badge">⚠️</span>` : ""}</span>${f.here ? `<span class="social-item-sub">In this room</span>` : ""}</div></div><div class="social-actions">${f.uid && !isMe && myFollowing.some(x => x.uid === f.uid) ? `<button type="button" class="btn-icon-clean unfollow" data-room-unfollow="${escapeHtml(f.uid)}" data-room-unfollow-name="${escapeHtml(f.name || "")}">${SVG_UNFOLLOW}</button>` : ""}</div></div>`;
-  }).join("") : `<div class="chat-msg system">No users found.</div>`;
-}
-function renderRoomSocialChats() {
-  const el = $("roomSocialChats"); if (!el) return;
-  const items = Object.values(pmSessions).map(s => ({ sid: s.peer.socketId, name: s.peer.name, img: s.peer.img, unread: s.unread || 0 }));
-  el.innerHTML = items.length ? items.map(it => `<div class="social-item"><div class="social-item-left" data-room-open-chat="1" data-sid="${escapeHtml(it.sid)}"><img src="${escapeHtml(it.img || FALLBACK_IMG)}" style="width:34px;height:34px;border-radius:50%;"/><span>${escapeHtml(it.name)}</span></div>${it.unread ? `<span class="blue-unread-dot"></span>` : ""}</div>`).join("") : `<div class="chat-msg system">No private chats yet.</div>`;
-}
-function renderSettingsPane() {
-  if (!$("rsAvatar")) return; $("rsAvatar").src = currentUser.img || FALLBACK_IMG; $("rsName").textContent = currentUser.name; $("rsUserId").textContent = currentUser.uid ? currentUser.uid.slice(0, 12).toUpperCase() : "—";
-  $("rsFollowers").textContent = myFollowers.length; $("rsFriends").textContent = getMutualFriends().length; $("rsFollowing").textContent = myFollowing.length;
-  const room = currentRoom(), owner = Boolean(room && currentUser.uid && room.ownerUid === currentUser.uid);
-  $("rsOwnerControls").style.display = owner ? "" : "none"; $("myRoleBadge").textContent = myRoleInRoom(room); syncSettingsToggles();
-}
-function syncSettingsToggles() {
-  const map = { setJoinMsg: "chatJoin", setLeaveMsg: "chatLeave", setSystemMsg: "chatSystem", setMyVoice: "myVoice", setPartVoice: "partVoice", setJoinSound: "joinSound", setLeaveSound: "leaveSound", setAec: "aec", setKrisp: "krisp", setAgc: "agc" };
-  for (const id in map) { const el = $(id); if (el) el.checked = Boolean(roomSettings[map[id]]); }
-  if ($("rsSampleRate")) $("rsSampleRate").value = roomSettings.sampleRate;
-  document.querySelectorAll("#rsDeviceTab [data-mm-quality]").forEach(b => b.classList.toggle("active", b.dataset.mmQuality === roomSettings.quality));
-  $("magicMicTile")?.classList.toggle("active", roomSettings.krisp); $("ipShieldTile")?.classList.toggle("active", ipShieldEnabled);
-}
-function switchSettingsTab(tab) { document.querySelectorAll(".rs-tab").forEach(b => b.classList.toggle("active", b.dataset.rsTab === tab)); ["group", "room", "device"].forEach(n => { const el = $("rs" + n[0].toUpperCase() + n.slice(1) + "Tab"); if (el) el.style.display = n === tab ? "flex" : "none"; }); if (tab === "device") enumerateDevices(); }
-async function enumerateDevices() { try { if (!navigator.mediaDevices?.enumerateDevices) return; const devs = await navigator.mediaDevices.enumerateDevices(); const fill = (sel, kind, saved, label) => { const el = $(sel); if (!el) return; el.innerHTML = `<option value="">System default</option>` + devs.filter(d => d.kind === kind).map((d, i) => `<option value="${escapeHtml(d.deviceId)}" ${d.deviceId === saved ? "selected" : ""}>${escapeHtml(d.label || `${label} ${i + 1}`)}</option>`).join(""); }; fill("rsMicDevice", "audioinput", roomSettings.micDeviceId, "Microphone"); fill("rsSpkDevice", "audiooutput", roomSettings.spkDeviceId, "Speaker"); } catch (e) {} }
-function showAppSubpanel() { $("appsGridMenu").style.display = "none"; $("ytSearchContainer").style.display = "none"; $("appSubpanel").style.display = "flex"; }
-function openAppPanel(name, title, html, mount) { appPanelName = name; showAppSubpanel(); $("appSubpanelTitle").textContent = title; $("appSubpanelBody").innerHTML = html; if ($("roomAppsPane").style.display === "none") switchRoomSidebar("apps"); mount?.(); }
-function openScreenSharePanel() { openAppPanel("screenshare", "Screen Share", `<button type="button" class="app-btn" id="ssStartBtn">${isScreenSharing ? "Stop Sharing" : "Start Sharing"}</button>`, () => { $("ssStartBtn").onclick = async () => { if (isScreenSharing) { stopScreenShare(); resetSpotlightHint(); } else await startScreenShare({ audio: true }); }; }); }
-function openMagicMicPanel(tab = "krisp") {
-  const s = roomSettings;
-  openAppPanel("magicmic", "Magic Mic", `<div class="mm-tabs">${[["krisp","Krisp"],["agc","AGC"],["aec","AEC"]].map(([k,n]) => `<button type="button" class="mm-tab ${k===tab?"active":""}" data-mm-tab="${k}">${n}</button>`).join("")}</div><button type="button" class="app-btn" id="mmToggleBtn">Toggle ${tab.toUpperCase()}</button>`, () => {
-    document.querySelectorAll("#appSubpanelBody [data-mm-tab]").forEach(b => { b.onclick = () => openMagicMicPanel(b.dataset.mmTab); });
-    $("mmToggleBtn").onclick = () => { if (tab === "krisp") s.krisp = !s.krisp; else if (tab === "agc") s.agc = !s.agc; else s.aec = !s.aec; saveRoomSettings(); applyMicSettings(); syncSettingsToggles(); };
-  });
-}
-function openMagicCamPanel() { openAppPanel("magiccam", "Magic Camera", `<button type="button" class="app-btn" id="mcBeautyBtn">${roomSettings.beauty ? "Turn OFF Beauty AR" : "Turn ON Beauty AR"}</button>`, () => { $("mcBeautyBtn").onclick = () => { if (!roomSettings.beauty && !isVerifiedUser()) { openVerifiedModal(); return; } roomSettings.beauty = !roomSettings.beauty; saveRoomSettings(); applyBeautyFilter(); openMagicCamPanel(); }; }); }
-function applyBeautyFilter() { const v = $("spotlightLiveVideo"); if (v) v.style.filter = roomSettings.beauty ? "brightness(1.1) contrast(1.04) saturate(1.18) blur(0.4px)" : magicCamEnabled ? "contrast(1.12) saturate(1.2)" : "none"; }
-function openModerationTab(mode) {
-  const room = currentRoom(), members = room?.members || [], mod = ["Owner", "Co-Owner"].includes(myRoleInRoom(room));
-  const body = mode === "mod" && mod ? members.map(m => `<div class="mod-row"><span>${escapeHtml(m.name)}</span><button type="button" data-mod-kick-sid="${escapeHtml(m.socketId)}">Kick</button></div>`).join("") : `<div class="chat-msg system">${mode} list</div>`;
-  openAppPanel("mod-" + mode, mode.toUpperCase(), body, () => { $("appSubpanelBody").querySelectorAll("[data-mod-kick-sid]").forEach(b => { b.onclick = () => moderate("kick", { targetSocketId: b.dataset.modKickSid }); }); });
-}
-function bindRoomSockets() {
-  if (!socket) return;
-  socket.on("member-joined", ({ socketId, member }) => { if (!currentRoomId || (member?.uid && isBlocked(member.uid))) return; if (roomSettings.chatJoin) pushRoomMsg({ type: "system", kind: "join", name: member.name, img: member.img, uid: member.uid }); playRoomSound("join"); const r = currentRoom(); if (r && !r.members.some(m => m.socketId === socketId)) { r.members.push(member); renderRoomStage(r.members, true); renderRoomSocial(); renderSettingsPane(); } });
-  socket.on("member-left", ({ socketId, name, img, uid }) => { if (!currentRoomId) return; if (roomSettings.chatLeave) pushRoomMsg({ type: "system", kind: "leave", name, img, uid }); playRoomSound("leave"); closePeer(socketId); const r = currentRoom(); if (r) { r.members = r.members.filter(m => m.socketId !== socketId); renderRoomStage(r.members, true); renderRoomSocial(); renderSettingsPane(); } });
-  socket.on("user-joined", id => { if (id && currentRoomId) ensurePeer(id); });
-  socket.on("user-left", id => { if (id) closePeer(id); });
-  socket.on("webrtc-offer", async ({ senderId, offer }) => { if (!senderId || !offer) return; const isNew = !peers[senderId], p = isNew ? createPeerConnection(senderId, { answerer: true }) : peers[senderId]; try { const collision = p.makingOffer || p.pc.signalingState !== "stable"; p.ignoreOffer = !p.polite && collision; if (p.ignoreOffer) return; await p.pc.setRemoteDescription(offer); p.skipNextNegotiation = true; p.pc.getTransceivers().forEach(t => { if (t.direction === "recvonly") { try { t.direction = "sendrecv"; } catch (e) {} } }); if (isNew) bindAnswererTransceivers(p); const a = await p.pc.createAnswer(); await p.pc.setLocalDescription(a); tuneSenders(p.pc); socket.emit("webrtc-answer", { targetId: senderId, answer: p.pc.localDescription }); } catch (e) {} });
-  socket.on("webrtc-answer", async ({ senderId, answer }) => { const p = peers[senderId]; if (!p || !answer) return; try { await p.pc.setRemoteDescription(answer); tuneSenders(p.pc); } catch (e) {} });
-  socket.on("webrtc-ice-candidate", async ({ senderId, candidate }) => { const p = peers[senderId]; if (!p || !candidate) return; try { await p.pc.addIceCandidate(candidate); } catch (e) {} });
-  socket.on("chat-message", m => { if (!currentRoomId || !m || String(m.roomId) !== String(currentRoomId) || (m.uid && isBlocked(m.uid))) return; pushRoomMsg({ ...m, type: "user" }); });
-  socket.on("pm", ({ from, msg }) => { if (!from || !msg || (from.uid && isBlocked(from.uid))) return; const s = pmSessions[from.socketId] || (pmSessions[from.socketId] = { peer: from, msgs: [], unread: 0 }); s.msgs.push(msg); if (!(privateSession?.kind === "pm" && privateSession.peer.socketId === from.socketId)) s.unread = (s.unread || 0) + 1; onNewChat(from.socketId); renderRoomSocialChats(); });
-  socket.on("pm-sent", ({ targetSocketId, msg }) => { const s = pmSessions[targetSocketId]; if (!s) return; s.msgs.push(msg); onNewChat(targetSocketId); renderRoomSocialChats(); });
-  socket.on("typing", ({ socketId }) => { const m = memberBySocketId(socketId); if (!m || privateSession) return; const el = $("chatTyping"); if (el) { el.textContent = `${m.name} is typing…`; clearTimeout(chatTypingTimer); chatTypingTimer = setTimeout(() => { el.textContent = ""; }, 2200); } });
-  socket.on("reaction", ({ socketId, emoji }) => showReaction(socketId, emoji));
-  socket.on("force-muted", ({ by }) => { if (isMicOn) { isMicOn = false; syncMicUi(); emitMicState(); } roomToast(`Muted by ${by || "moderator"}`); });
-  socket.on("room-notice", ({ text, kind }) => { if (text) pushRoomMsg({ type: kind === "mod" ? "mod" : "notice", text }); });
-  socket.on("room-join-denied", ({ reason }) => { alert(reason || "Cannot join room."); leaveRoomCompletely(); });
-  socket.on("kicked-from-room", ({ by }) => { alert(`Kicked by ${by || "moderator"}.`); leaveRoomCompletely(); });
-  socket.on("room-moderated", ({ targetUid, role }) => { if (targetUid === currentUser.uid) { $("myRoleBadge").textContent = role; renderSettingsPane(); } });
-  socket.on("rooms-updated", sr => { if (!sr?.length) return; rooms = sr; buildLanguageUI(); renderRooms(); renderSocialList(); const a = currentRoom(); if (a) { renderRoomStage(a.members); $("myRoleBadge").textContent = myRoleInRoom(a); renderSettingsPane(); } updateSignal(); });
-}
-function bindRoomUi() {
-  $("chatForm")?.addEventListener("submit", e => { e.preventDefault(); sendChat(); });
-  $("chatInput")?.addEventListener("input", () => { if (privateSession || !currentRoomId) return; const now = Date.now(); if (now - lastTypingSent > 1500) { lastTypingSent = now; socket?.emit("typing", { roomId: currentRoomId }); } });
-  $("emojiBtn")?.addEventListener("click", e => { e.stopPropagation(); buildEmojiPicker(); const p = $("emojiPicker"); p.style.display = p.style.display === "none" ? "grid" : "none"; });
-  $("attachBtn")?.addEventListener("click", () => $("chatFileInput")?.click());
-  $("chatFileInput")?.addEventListener("change", async e => { const f = e.target.files?.[0]; if (!f) return; const d = await resizeImage(f); if (d) { chatAttach = d; renderAttachPreview(); } e.target.value = ""; });
-  $("clearChatBtn")?.addEventListener("click", clearRoomChat);
-  $("pmBarCloseBtn")?.addEventListener("click", closePmSession);
-  document.addEventListener("click", e => { if (!e.target.closest("#learnerPopover") && !e.target.closest(".strip-gear")) $("learnerPopover")?.classList.remove("open"); if (!e.target.closest("#statusPopover") && !e.target.closest("#my-strip-tile")) $("statusPopover")?.classList.remove("open"); if (!e.target.closest("#emojiPicker") && !e.target.closest("#emojiBtn")) { if ($("emojiPicker")) $("emojiPicker").style.display = "none"; } });
-  document.querySelectorAll("[data-room-social-tab]").forEach(b => b.addEventListener("click", () => { roomSocialTab = b.dataset.roomSocialTab; document.querySelectorAll("[data-room-social-tab]").forEach(x => x.classList.toggle("active", x === b)); $("roomSocialPeople").style.display = roomSocialTab === "people" ? "flex" : "none"; $("roomSocialChats").style.display = roomSocialTab === "chats" ? "flex" : "none"; renderRoomSocial(); renderRoomSocialChats(); }));
-  document.querySelectorAll('input[name="roomSocialFilter"]').forEach(r => r.addEventListener("change", () => { roomSocialFilter = r.value; renderRoomSocial(); }));
-  $("roomSocialSearch")?.addEventListener("input", e => { roomSocialSearch = e.target.value.toLowerCase(); renderRoomSocial(); });
-  $("roomSocialOpenAvatars")?.addEventListener("click", e => { const b = e.target.closest("[data-rs-open-sid]"); if (!b) return; const s = pmSessions[b.dataset.rsOpenSid]; if (s) openPmSession(s.peer); });
-  $("roomUnfollowYes")?.addEventListener("click", async () => { const uid = roomPendingUnfollowUid; roomPendingUnfollowUid = null; $("roomUnfollowBar").style.display = "none"; if (uid) await unfollowUser(uid); });
-  $("roomUnfollowNo")?.addEventListener("click", () => { roomPendingUnfollowUid = null; $("roomUnfollowBar").style.display = "none"; renderRoomSocial(); });
-  $("roomSocialList")?.addEventListener("click", e => {
-    const pin = e.target.closest("[data-room-pin]"); if (pin) { togglePinFriend(pin.dataset.roomPin); return; }
-    const unf = e.target.closest("[data-room-unfollow]"); if (unf) { roomPendingUnfollowUid = unf.dataset.roomUnfollow; $("roomUnfollowText").textContent = `⚠️ Unfollow ${unf.dataset.roomUnfollowName || "user"}?`; $("roomUnfollowBar").style.display = "flex"; renderRoomSocial(); return; }
-    const row = e.target.closest("[data-room-pm]"); if (!row) return;
-    if (row.dataset.pmHere === "1" && row.dataset.pmSid) openPmSession({ socketId: row.dataset.pmSid, uid: row.dataset.pmUid || null, name: row.dataset.pmName, img: row.dataset.pmImg, role: row.dataset.pmRole });
-  });
-  $("roomSocialChats")?.addEventListener("click", e => { const row = e.target.closest("[data-room-open-chat]"); if (!row) return; const s = pmSessions[row.dataset.sid]; if (s) openPmSession(s.peer); });
-  document.querySelectorAll(".rs-tab").forEach(b => b.addEventListener("click", () => switchSettingsTab(b.dataset.rsTab)));
-  $("applyLayoutBtn")?.addEventListener("click", applyLayout);
-  $("blockCancelBtn")?.addEventListener("click", () => { pendingBlock = null; $("blockConfirmModal").classList.remove("show"); });
-  $("blockOkBtn")?.addEventListener("click", () => { if (pendingBlock) setBlocked(pendingBlock.uid, pendingBlock.name, true); pendingBlock = null; $("blockConfirmModal").classList.remove("show"); });
-  $("verifiedUpgradeBtn")?.addEventListener("click", () => { closeModalById("verifiedModal"); openPremiumModal(); });
-  $("roomConfirmCancelBtn")?.addEventListener("click", () => { roomConfirmCb = null; $("roomConfirmModal").classList.remove("show"); });
-  $("roomConfirmOkBtn")?.addEventListener("click", () => { const cb = roomConfirmCb; roomConfirmCb = null; $("roomConfirmModal").classList.remove("show"); cb?.(); });
-  window.addEventListener("resize", updateStageLayout);
-  syncDeafenUi(); syncSettingsToggles(); renderPmBar();
-}
+      audioCtx = new (window.AudioContext
