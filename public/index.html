@@ -18,12 +18,9 @@
 
   <header class="navbar glass-surface">
     <div class="brand" onclick="minimizeToLobby()">
-      <svg viewBox="0 0 36 36" width="30" height="30" aria-label="VoiceHub Logo">
-        <defs><linearGradient id="vhBrandGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0a84ff"/></linearGradient></defs>
-        <path d="M18 3C9.7 3 3 9.2 3 16.9c0 3.7 1.6 7.1 4.2 9.5-.4 2.2-1.4 4.1-2.5 5.4-.3.4 0 1 .5.9 2.7-.4 5.2-1.5 7.1-2.7 1.8.5 3.7.8 5.7.8 8.3 0 15-6.2 15-13.9C33 9.2 26.3 3 18 3z" fill="url(#vhBrandGrad)"/>
-        <rect x="11.5" y="13.5" width="3" height="7" rx="1.5" fill="#070d18"/>
-        <rect x="16.5" y="10" width="3" height="14" rx="1.5" fill="#070d18"/>
-        <rect x="21.5" y="13.5" width="3" height="7" rx="1.5" fill="#070d18"/>
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-label="VoiceHub Logo">
+        <rect x="2" y="2" width="28" height="28" rx="9" fill="none" stroke="#38bdf8" stroke-width="2.2"/>
+        <path d="M9.5 16h3l2-5 3 10 2-5h3" fill="none" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
       <span class="brand-name">VoiceHub</span>
     </div>
@@ -119,9 +116,6 @@
         </button>
         <button type="button" class="ctrl-icon-btn" id="shareBtn" title="Screen Share" onclick="promptMediaPermission('screen')">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-        </button>
-        <button type="button" class="ctrl-icon-btn" id="handBtn" title="Raise Hand" onclick="toggleHand()">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
         </button>
         <span class="signal-ind" id="signalInd" title="Connection quality"><i></i><i></i><i></i></span>
         <button type="button" class="ctrl-icon-btn leave" title="Leave Room" onclick="leaveRoomCompletely()">
@@ -391,12 +385,14 @@
         </div>
         <label>Max Users</label>
         <div style="position:relative;">
-          <div id="roomMaxBox" class="lang-box-compact"><span id="roomMaxText">Unlimited</span><span class="lang-caret">▾</span></div>
+          <div class="cm-limit-inline">
+            <div id="roomMaxBox" class="lang-box-compact" style="flex:1;"><span id="roomMaxText">Unlimited</span><span class="lang-caret">▾</span></div>
+            <div id="limitStepperBox" class="stepper-mini" style="display:none;"><button type="button" id="limitMinusBtn">−</button><span id="limitValueText">2</span><button type="button" id="limitPlusBtn">+</button></div>
+          </div>
           <div id="roomMaxListBox" class="lang-scroll-list thin-scroll" style="display:none;">
             <div class="lang-list-row" data-pick-max="unlimited">Unlimited</div>
             <div class="lang-list-row" data-pick-max="limited">Limited</div>
           </div>
-          <div id="limitStepperBox" class="stepper-mini" style="display:none;margin-top:6px;"><button type="button" id="limitMinusBtn">−</button><span id="limitValueText">2</span><button type="button" id="limitPlusBtn">+</button></div>
         </div>
         <div class="cm-bottom-bar">
           <button type="button" id="roomLockToggleBtn" class="mini-lock-btn unlocked" aria-pressed="false"><span id="lockIconSpan" class="lock-big-icon">🔓</span><span id="lockLabelSpan" class="lock-small-txt">Private</span></button>
