@@ -74,7 +74,7 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
 .grid-btn { background:transparent; color:#94a3b8; border:none; padding:0 12px; cursor:pointer; font-weight:700; border-radius:9px; font-size:12.5px; }
 .grid-btn.active { color:#fff; background:rgba(10,132,255,0.22); border:1px solid #38bdf8; }
 .lang-bar-wrapper { width:100%; display:flex; justify-content:center; margin-bottom:14px; }
-.filter-tabs { width:100%; display:flex; gap:7px; flex-wrap:wrap; align-items:center; justify-content:center; overflow:hidden; transition:max-height .28s ease; }
+.filter-tabs { width:100%; display:flex; gap:7px; flex-wrap:wrap; align-items:center; justify-content:center; overflow:hidden; transition:max-height .32s cubic-bezier(0.22, 1, 0.36, 1); will-change:max-height; }
 .filter-tabs.collapsed { justify-content:flex-start; }
 .expand-toggle-btn { flex-shrink:0; height:32px; font-weight:700; gap:5px; }
 .expand-chevron { display:inline-block; transition:transform .25s ease; }
