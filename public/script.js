@@ -1,4 +1,3 @@
-```javascript
 const TAB_ID = "vh_" + Date.now() + "_" + Math.random().toString(36).slice(2);
 try { localStorage.setItem("vh_active_tab", TAB_ID); } catch (e) {}
 
@@ -23,9 +22,9 @@ const SVG_PHONE = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" s
 const SVG_UNFOLLOW = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="18" y1="8" x2="23" y2="13"/><line x1="23" y1="8" x2="18" y2="13"/></svg>`;
 
 let rooms = [
-  { id: 1, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "[https://i.pravatar.cc/120?img=12](https://i.pravatar.cc/120?img=12)", createdAt: Date.now(), language: "Tamil", level: "Any Level", topic: "Live Tamil Voice Practice", maxUsers: 0, micPerm: "all", camPerm: "all", members: [], kickedUids: [], kicked: [], roles: {} },
-  { id: 2, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "[https://i.pravatar.cc/120?img=11](https://i.pravatar.cc/120?img=11)", createdAt: Date.now(), language: "English", level: "Any Level", topic: "Live English Voice Practice", maxUsers: 0, micPerm: "all", camPerm: "all", members: [], kickedUids: [], kicked: [], roles: {} },
-  { id: 3, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "[https://i.pravatar.cc/120?img=33](https://i.pravatar.cc/120?img=33)", createdAt: Date.now(), language: "Hindi", level: "Any Level", topic: "Live Hindi Voice Practice", maxUsers: 0, micPerm: "all", camPerm: "all", members: [], kickedUids: [], kicked: [], roles: {} }
+  { id: 1, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "https://i.pravatar.cc/120?img=12", createdAt: Date.now(), language: "Tamil", level: "Any Level", topic: "Live Tamil Voice Practice", maxUsers: 0, micPerm: "all", camPerm: "all", members: [], kickedUids: [], kicked: [], roles: {} },
+  { id: 2, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "https://i.pravatar.cc/120?img=11", createdAt: Date.now(), language: "English", level: "Any Level", topic: "Live English Voice Practice", maxUsers: 0, micPerm: "all", camPerm: "all", members: [], kickedUids: [], kicked: [], roles: {} },
+  { id: 3, isPermanent: true, locked: false, owner: "VoiceHub Admin", ownerUid: "admin", ownerImg: "https://i.pravatar.cc/120?img=33", createdAt: Date.now(), language: "Hindi", level: "Any Level", topic: "Live Hindi Voice Practice", maxUsers: 0, micPerm: "all", camPerm: "all", members: [], kickedUids: [], kicked: [], roles: {} }
 ];
 
 let sessionRecentRoomIds = [];
@@ -43,7 +42,7 @@ let magicMicEnabled = false, magicCamEnabled = false, ipShieldEnabled = false;
 let generatedSelfBanOtp = null;
 
 let socialView = "people", openDmTabs = [], activeDmPeer = null, showingFollowersMode = false;
-let currentUser = { uid: null, name: "Guest", email: "", initials: "GU", img: "[https://i.pravatar.cc/120?img=11](https://i.pravatar.cc/120?img=11)" };
+let currentUser = { uid: null, name: "Guest", email: "", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
 let myFollowing = [], myFollowers = [], allUsersCache = [], onlineUsersMap = {}, socialFilter = "all", socialSearch = "", socialChatSearch = "", friendsChatMsgs = [];
 let lastReadDmAt = 0, unsubscribeFriendsChat = null, unsubscribeUsersPresence = null;
 
@@ -68,7 +67,7 @@ let roomChatMsgs = [], roomChatClearedAt = 0, pmSessions = {}, privateSession = 
 let roomSocialFilter = "all", roomSocialSearch = "", roomSocialTab = "people", roomOpenDmTabs = [];
 let myHandRaised = false, myStatus = "", isDeafened = false, chatAttach = null, chatTypingTimer = null, lastTypingSent = 0;
 let tileEls = {}, levelRaf = 0, roomConfirmCb = null, pendingBlock = null, appPanelName = "", lastStageKey = "", toastTimer = null, openRoomPopId = null;
-const FALLBACK_IMG = "[https://i.pravatar.cc/120?img=11](https://i.pravatar.cc/120?img=11)";
+const FALLBACK_IMG = "https://i.pravatar.cc/120?img=11";
 const EMOJIS = ["😍","🤩","🤣","😂","😮","😱","😭","😡","👏","❤️","🎉","👍","🙏","🔥","💪","😊","🤔","😴","🤝","🎤","❌","✅","⭐","🚀"];
 const STATUS_LIST = ["", "AFK", "BRB", "Busy", ".zZ"];
 const $ = (id) => document.getElementById(id);
@@ -262,7 +261,7 @@ function closeRoomAppSubpanel() { $("appSubpanel").style.display = "none"; $("yt
 function openYoutubeSearch() { $("appsGridMenu").style.display = "none"; $("appSubpanel").style.display = "none"; $("ytSearchContainer").style.display = "flex"; appPanelName = "youtube"; }
 function playYoutubeAsStream(v) { myYtVideo = v; $("stopYtBtn").style.display = "flex"; showYoutubeInSpotlight(v, currentUser.name); socket?.emit("yt-stream-update", { roomId: currentRoomId, video: v }); }
 function stopMyYoutubeStream() { myYtVideo = null; $("stopYtBtn").style.display = "none"; resetSpotlightHint(); socket?.emit("yt-stream-update", { roomId: currentRoomId, video: null }); }
-function showYoutubeInSpotlight(v, name) { $("spotlightArea").innerHTML = `<iframe id="yt-iframe" class="spotlight-yt-frame" src="[https://www.youtube-nocookie.com/embed/$](https://www.youtube-nocookie.com/embed/$){encodeURIComponent(v.videoId)}?enablejsapi=1&autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe><div style="font-size:13px;color:#f87171;">${escapeHtml(name)}: ${escapeHtml(v.title || "YouTube")}</div>`; }
+function showYoutubeInSpotlight(v, name) { $("spotlightArea").innerHTML = `<iframe id="yt-iframe" class="spotlight-yt-frame" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.videoId)}?enablejsapi=1&autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe><div style="font-size:13px;color:#f87171;">${escapeHtml(name)}: ${escapeHtml(v.title || "YouTube")}</div>`; }
 function toggleIpShield() { ipShieldEnabled = !ipShieldEnabled; roomSettings.ipShield = ipShieldEnabled; saveRoomSettings(); $("ipShieldTile")?.classList.toggle("active", ipShieldEnabled); }
 
 function showUnfollowConfirm(uid, name) { pendingUnfollowUid = uid; $("unfollowConfirmText").textContent = `⚠️ Unfollow ${name || "this user"}?`; $("unfollowConfirmBar").style.display = "flex"; renderSocialList(); }
