@@ -367,7 +367,11 @@ async function unfollowUser(uid) {
   updateProfileStats(); renderSocialList(); renderRoomSocial(); renderSocialChatList();
 }
 
-function applyLangBarHeight() { const t = $("filterTabs"); if (!t) return; t.classList.toggle("collapsed", !isLangExpanded); t.style.maxHeight = isLangExpanded ? `${t.scrollHeight}px` : "32px"; }
+function applyLangBarHeight() {
+  const t = $("filterTabs"); if (!t) return;
+  t.classList.toggle("collapsed", !isLangExpanded);
+  t.style.maxHeight = isLangExpanded ? `${t.scrollHeight}px` : "32px";
+}
 function getLanguagePopularity(lang) { return rooms.reduce((a, r) => a + (String(r.language).toLowerCase().includes(lang.toLowerCase()) ? 1 + (r.members?.length || 0) : 0), 0); }
 function buildLanguageUI() {
   const tabs = $("filterTabs"); if (!tabs) return; tabs.innerHTML = "";
