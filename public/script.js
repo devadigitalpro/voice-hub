@@ -44,7 +44,7 @@ let pendingUnfollowUid = null, roomPendingUnfollowUid = null, isRoomMinimized = 
 let magicMicEnabled = false, magicCamEnabled = false, ipShieldEnabled = false;
 let generatedSelfBanOtp = null;
 
-let socialView = "people", openDmTabs = [], activeDmPeer = null, showingFollowersMode = false;
+let socialView = "people", openDmTabs = [], activeDmPeer = null, showingFollowersMode = false, roomShowingFollowersMode = false;
 let currentUser = { uid: null, name: "Guest", email: "", initials: "GU", img: "https://i.pravatar.cc/120?img=11" };
 let myFollowing = [], myFollowers = [], allUsersCache = [], onlineUsersMap = {}, socialFilter = "all", socialSearch = "", socialChatSearch = "", friendsChatMsgs = [];
 let lastReadDmAt = 0, unsubscribeFriendsChat = null, unsubscribeUsersPresence = null;
@@ -281,6 +281,11 @@ function isUserOnline(uid) { const t = onlineUsersMap[uid]; return typeof t === 
 function getMutualFriends() { return myFollowing.filter(f => myFollowers.includes(f.uid)); }
 function updateProfileStats() { $("pdFollowers").textContent = myFollowers.length; $("pdFriends").textContent = getMutualFriends().length; $("pdFollowing").textContent = myFollowing.length; }
 function toggleFollowersMode() { showingFollowersMode = !showingFollowersMode; document.querySelector(".btn-followers-pill")?.classList.toggle("active", showingFollowersMode); renderSocialList(); }
+function toggleRoomFollowersMode() {
+  roomShowingFollowersMode = !roomShowingFollowersMode;
+  $("roomFollowersBtn")?.classList.toggle("active", roomShowingFollowersMode);
+  renderRoomSocial();
+}
 function formatRelativeTime(ms) { if (!ms) return ""; const m = Math.floor(Math.max(0, Date.now() - ms) / 60000); return m < 1 ? "Just now" : m < 60 ? `${m}m ago` : `${Math.floor(m / 60)}h ago`; }
 function formatDmDateLabel(ms) {
   if (!ms) return "Today";
@@ -833,16 +838,21 @@ function renderRoomOpenAvatars() {
 function renderRoomSocial() {
   const el = $("roomSocialList"); if (!el) return;
   const members = (currentRoom()?.members || []).filter(m => !isMeMember(m));
-  let list = roomSocialFilter === "friends"
-    ? getMutualFriends().filter(f => f.uid !== currentUser.uid).map(f => ({ ...f, here: Boolean(roomMemberByUid(f.uid)) }))
-    : roomSocialFilter === "following"
-      ? myFollowing.filter(f => f.uid !== currentUser.uid && !myFollowers.includes(f.uid)).map(f => ({ ...f, here: Boolean(roomMemberByUid(f.uid)) }))
-      : members.map(m => ({ ...m, here: true }));
+  let list = roomShowingFollowersMode
+    ? allUsersCache.filter(u => u.uid !== currentUser.uid && myFollowers.includes(u.uid)).map(u => ({ ...u, here: Boolean(roomMemberByUid(u.uid)) }))
+    : roomSocialFilter === "friends"
+      ? getMutualFriends().filter(f => f.uid !== currentUser.uid).map(f => ({ ...f, here: Boolean(roomMemberByUid(f.uid)) }))
+      : roomSocialFilter === "following"
+        ? myFollowing.filter(f => f.uid !== currentUser.uid && !myFollowers.includes(f.uid)).map(f => ({ ...f, here: Boolean(roomMemberByUid(f.uid)) }))
+        : members.map(m => ({ ...m, here: true }));
   if (roomSocialSearch) list = list.filter(u => (u.name || "").toLowerCase().includes(roomSocialSearch));
   list = sortPinnedFirst(list);
   el.innerHTML = list.length ? list.map(f => {
-    const pinned = Boolean(f.uid) && pinnedFriendUids.includes(String(f.uid)), isTarget = roomPendingUnfollowUid === f.uid;
-    return `<div class="social-item ${isTarget ? "unfollow-target" : ""}">${f.uid ? `<button type="button" class="btn-star-pin ${pinned ? "pinned" : ""}" data-room-pin="${escapeHtml(f.uid)}">${pinned ? "★" : "☆"}</button>` : ""}<div class="social-item-left" data-room-pm="1" data-pm-sid="${escapeHtml(f.socketId || "")}" data-pm-uid="${escapeHtml(f.uid || "")}" data-pm-name="${escapeHtml(f.name || "")}" data-pm-img="${escapeHtml(f.img || "")}" data-pm-role="${escapeHtml(f.role || "Guest")}" data-pm-here="${f.here ? "1" : "0"}"><div class="avatar-status-wrap"><img src="${escapeHtml(f.img || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'"/>${f.here || isUserOnline(f.uid) ? `<span class="online-dot"></span>` : ""}</div><div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name || f.uid)}${isTarget ? `<span class="warn-badge">⚠️</span>` : ""}</span>${f.here ? `<span class="social-item-sub">In this room</span>` : ""}</div></div><div class="social-actions">${f.uid && myFollowing.some(x => x.uid === f.uid) ? `<button type="button" class="btn-icon-clean unfollow" data-room-unfollow="${escapeHtml(f.uid)}" data-room-unfollow-name="${escapeHtml(f.name || "")}">${SVG_UNFOLLOW}</button>` : ""}</div></div>`;
+    const pinned = Boolean(f.uid) && pinnedFriendUids.includes(String(f.uid));
+    const isTarget = roomPendingUnfollowUid === f.uid;
+    const hasUnread = Boolean(f.uid) && friendsChatMsgs.some(m => (m.createdAt?.toMillis ? m.createdAt.toMillis() : 0) > lastReadDmAt && m.uid === f.uid && (!m.toUid || m.toUid === currentUser.uid));
+    const peerObj = roomMemberByUid(f.uid) || f;
+    return `<div class="social-item ${isTarget ? "unfollow-target" : ""}">${f.uid ? `<button type="button" class="btn-star-pin ${pinned ? "pinned" : ""}" data-room-pin="${escapeHtml(f.uid)}">${pinned ? "★" : "☆"}</button>` : ""}<div class="social-item-left" data-room-pm="1" data-pm-sid="${escapeHtml(peerObj.socketId || "")}" data-pm-uid="${escapeHtml(f.uid || "")}" data-pm-name="${escapeHtml(f.name || "")}" data-pm-img="${escapeHtml(f.img || "")}" data-pm-role="${escapeHtml(peerObj.role || "Guest")}" data-pm-here="${f.here ? "1" : "0"}"><div class="avatar-status-wrap"><img src="${escapeHtml(f.img || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'"/>${f.here || isUserOnline(f.uid) ? `<span class="online-dot"></span>` : ""}</div><div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name || f.uid)}${isTarget ? `<span class="warn-badge">⚠️</span>` : ""}</span>${f.here ? `<span class="social-item-sub">In this room</span>` : ""}</div></div><div class="social-actions">${hasUnread ? `<span class="blue-unread-dot"></span>` : ""}${f.uid && myFollowing.some(x => x.uid === f.uid) ? `<button type="button" class="btn-icon-clean unfollow" data-room-unfollow="${escapeHtml(f.uid)}" data-room-unfollow-name="${escapeHtml(f.name || "")}">${SVG_UNFOLLOW}</button>` : ""}</div></div>`;
   }).join("") : "";
 }
 function renderRoomSocialChats() {
@@ -922,7 +932,7 @@ function bindRoomUi() {
   $("pmBarCloseBtn")?.addEventListener("click", closePmSession);
   document.addEventListener("click", e => { if (!e.target.closest("#learnerPopover") && !e.target.closest(".strip-gear")) $("learnerPopover")?.classList.remove("open"); if (!e.target.closest("#statusPopover") && !e.target.closest("#my-strip-tile")) $("statusPopover")?.classList.remove("open"); if (!e.target.closest("#emojiPicker") && !e.target.closest("#emojiBtn")) { if ($("emojiPicker")) $("emojiPicker").style.display = "none"; } });
   document.querySelectorAll("[data-room-social-tab]").forEach(b => b.addEventListener("click", () => { roomSocialTab = b.dataset.roomSocialTab; document.querySelectorAll("[data-room-social-tab]").forEach(x => x.classList.toggle("active", x === b)); $("roomSocialPeople").style.display = roomSocialTab === "people" ? "flex" : "none"; $("roomSocialChats").style.display = roomSocialTab === "chats" ? "flex" : "none"; renderRoomSocial(); renderRoomSocialChats(); }));
-  document.querySelectorAll('input[name="roomSocialFilter"]').forEach(r => r.addEventListener("change", () => { roomSocialFilter = r.value; renderRoomSocial(); }));
+  document.querySelectorAll('input[name="roomSocialFilter"]').forEach(r => r.addEventListener("change", () => { roomShowingFollowersMode = false; $("roomFollowersBtn")?.classList.remove("active"); roomSocialFilter = r.value; renderRoomSocial(); }));
   $("roomSocialSearch")?.addEventListener("input", e => { roomSocialSearch = e.target.value.toLowerCase(); renderRoomSocial(); });
   $("roomSocialOpenAvatars")?.addEventListener("click", e => { const b = e.target.closest("[data-rs-open-sid]"); if (!b) return; const s = pmSessions[b.dataset.rsOpenSid]; if (s) openPmSession(s.peer); });
   $("roomSocialOpenAvatars")?.addEventListener("dblclick", e => {
