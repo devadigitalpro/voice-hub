@@ -301,6 +301,34 @@ io.on("connection", socket => {
     io.to(target.socketId).emit("pm", { from: { socketId: me.socketId, uid: me.uid || null, name: me.name, img: me.img, role: msg.role }, msg });
     socket.emit("pm-sent", { targetSocketId: target.socketId, msg });
   });
+  socket.on("room-pm", ({ roomId, toSocketId, text, image }) => {
+    const r = rooms.find(x => String(x.id) === String(roomId));
+    const sender = r?.members.find(m => m.socketId === socket.id);
+    const target = r?.members.find(m => m.socketId === toSocketId);
+    if (!r || !sender || !target || target.socketId === sender.socketId || !throttle(() => pmTimes, 10, 4000)) return;
+    const cleanText = cleanStr(text, MAX_TEXT);
+    const cleanImage = typeof image === "string" && image.startsWith("data:image/") && image.length <= MAX_IMAGE ? image : null;
+    if (!cleanText && !cleanImage) return;
+    const payload = {
+      id: crypto.randomUUID(),
+      isPm: true,
+      roomId: String(r.id),
+      fromSocketId: sender.socketId,
+      fromUid: sender.uid || "",
+      fromName: sender.name || "Member",
+      fromImg: sender.img || "",
+      fromRole: getRole(r, sender),
+      toSocketId: target.socketId,
+      toUid: target.uid || "",
+      toName: target.name || "Member",
+      toRole: getRole(r, target),
+      text: cleanText,
+      image: cleanImage,
+      ts: Date.now()
+    };
+    io.to(target.socketId).emit("room-pm", payload);
+    socket.emit("room-pm", payload);
+  });
   socket.on("report", ({ roomId, targetUid, targetName, text }) => {
     reports.push({ at: Date.now(), fromSocket: socket.id, roomId: cleanStr(roomId, 20), targetUid: cleanStr(targetUid, 60), targetName: cleanStr(targetName, 40), text: cleanStr(text, 200) });
     while (reports.length > 200) reports.shift();

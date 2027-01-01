@@ -22,6 +22,7 @@ const SVG_STUDIO_MIC_OFF = `<svg viewBox="0 0 24 24" width="14" height="14" fill
 const SVG_GEAR = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
 const SVG_EDIT = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
 const SVG_PHONE = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`;
+const SVG_MAIL = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>`;
 const SVG_UNFOLLOW = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="18" y1="8" x2="23" y2="13"/><line x1="23" y1="8" x2="18" y2="13"/></svg>`;
 const SVG_FOLLOW_HEART = `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
 
@@ -505,7 +506,7 @@ function renderSocialList() {
     const pinned = pinnedFriendUids.includes(String(f.uid)), isTarget = pendingUnfollowUid === f.uid;
     const isFollowing = myFollowing.some(x => x.uid === f.uid);
     const hasUnread = hasUnreadFriendDm(f.uid);
-    return `<div class="social-item ${isTarget ? "unfollow-target" : ""}"><button type="button" class="btn-star-pin ${pinned ? "pinned" : ""}" data-pin-uid="${escapeHtml(f.uid)}">${pinned ? "★" : "☆"}</button><div class="social-item-left" data-open-dm="${escapeHtml(f.uid)}" data-open-name="${escapeHtml(f.name || "")}" data-open-img="${escapeHtml(f.img || "")}"><div class="avatar-status-wrap"><img src="${escapeHtml(f.img || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'"/>${isUserOnline(f.uid) ? `<span class="online-dot"></span>` : ""}${hasUnread ? `<span class="dm-unread-dot" aria-label="Unread message"></span>` : ""}</div><div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name || f.uid)}</span>${uRoom ? `<span class="social-item-sub">In: ${escapeHtml(uRoom.topic)}</span>` : ""}</div></div><div class="social-actions">${showingFollowersMode && !isFollowing ? `<button type="button" class="btn-follow-green" data-follow-uid="${escapeHtml(f.uid)}" data-follow-name="${escapeHtml(f.name || "")}" data-follow-img="${escapeHtml(f.img || "")}" aria-label="Follow ${escapeHtml(f.name || "user")}" title="Follow">${SVG_FOLLOW_HEART}<span>Follow</span></button>` : ""}${uRoom && !inMyRoom ? `<button type="button" class="btn-icon-clean" data-preview-room="${escapeHtml(f.uid)}">${SVG_PHONE}</button>` : ""}${!showingFollowersMode ? `<button type="button" class="btn-icon-clean unfollow" data-unfollow="${escapeHtml(f.uid)}" data-unfollow-name="${escapeHtml(f.name || "")}">${SVG_UNFOLLOW}</button>` : ""}</div></div>`;
+    return `<div class="social-item ${isTarget ? "unfollow-target" : ""}"><button type="button" class="btn-star-pin ${pinned ? "pinned" : ""}" data-pin-uid="${escapeHtml(f.uid)}">${pinned ? "★" : "☆"}</button><div class="social-item-left" data-open-dm="${escapeHtml(f.uid)}" data-open-name="${escapeHtml(f.name || "")}" data-open-img="${escapeHtml(f.img || "")}"><div class="avatar-status-wrap"><img src="${escapeHtml(f.img || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'"/>${isUserOnline(f.uid) ? `<span class="online-dot"></span>` : ""}${hasUnread ? `<span class="dm-unread-dot" aria-label="Unread message"></span>` : ""}</div><div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name || f.uid)}</span>${uRoom ? `<span class="social-item-sub">In: ${escapeHtml(uRoom.topic)}</span>` : ""}</div></div><div class="social-actions vh-social-actions"><button type="button" class="vh-social-mail-btn ${hasUnread ? "has-unread" : ""}" data-social-mail-uid="${escapeHtml(f.uid)}" title="Open Chat" aria-label="Open chat with ${escapeHtml(f.name || "user")}">${SVG_MAIL}</button>${uRoom && !inMyRoom ? `<button type="button" class="vh-social-call-btn" data-preview-room="${escapeHtml(f.uid)}" title="Join Room" aria-label="Preview ${escapeHtml(f.name || "user")}'s room">${SVG_PHONE}</button>` : ""}${showingFollowersMode && !isFollowing ? `<button type="button" class="btn-follow-green" data-follow-uid="${escapeHtml(f.uid)}" data-follow-name="${escapeHtml(f.name || "")}" data-follow-img="${escapeHtml(f.img || "")}" aria-label="Follow ${escapeHtml(f.name || "user")}" title="Follow">${SVG_FOLLOW_HEART}<span>Follow</span></button>` : !showingFollowersMode ? `<button type="button" class="btn-icon-clean unfollow" data-unfollow="${escapeHtml(f.uid)}" data-unfollow-name="${escapeHtml(f.name || "")}" aria-label="Unfollow ${escapeHtml(f.name || "user")}" title="Unfollow">${SVG_UNFOLLOW}</button>` : ""}</div></div>`;
   }).join("") : `<div class="chat-msg system">No users found.</div>`;
 }
 function renderSocialChatList() {
@@ -637,6 +638,21 @@ function spotlightMember(m, color, tile) {
     $("spPmBtn")?.addEventListener("click", () => openPmSession(peerFromMember(m)));
   }
 }
+function openTilePhotoPreview(member, tile) {
+  const modal = $("tilePhotoPreview"), image = $("tilePhotoPreviewImage"), caption = $("tilePhotoCaption");
+  if (!modal || !image || !tile) return;
+  const img = tile.querySelector("img");
+  image.src = member?.img || img?.src || FALLBACK_IMG;
+  image.alt = `${member?.name || "Member"} photo`;
+  caption.textContent = [member?.name || "Member", member?.role || "Guest"].join(" · ");
+  modal.style.display = "flex";
+  $("tilePhotoPreviewClose")?.focus();
+}
+function closeTilePhotoPreview(event) {
+  if (event && event.target !== $("tilePhotoPreview")) return;
+  const modal = $("tilePhotoPreview");
+  if (modal) modal.style.display = "none";
+}
 
 async function joinRoom(id) {
   const r = rooms.find(x => String(x.id) === String(id)); if (!r) return;
@@ -737,6 +753,8 @@ document.addEventListener("DOMContentLoaded", () => {
   $("socialOpenAvatars")?.addEventListener("click", e => { const b = e.target.closest("[data-open-tab-uid]"); if (!b) return; const p = openDmTabs.find(x => x.uid === b.dataset.openTabUid); if (p) { activeDmPeer = p; markFriendDmRead(p.uid); updateSocialUnreadDot(); setSocialView("dm"); } });
   $("socialSignInBtn")?.addEventListener("click", () => auth?.signInWithPopup(provider));
   const handleSocialRowClick = async (e) => {
+    const mail = e.target.closest("[data-social-mail-uid]");
+    if (mail) { openFriendDm(mail.dataset.socialMailUid); return; }
     const follow = e.target.closest("[data-follow-uid]");
     if (follow) {
       await followUser({ uid: follow.dataset.followUid, name: follow.dataset.followName, img: follow.dataset.followImg });
@@ -1037,7 +1055,7 @@ function renderRoomStage(members, force) {
     const tile = document.createElement("div"); tile.className = "strip-tile"; tile.dataset.sid = m.socketId; if (isMe) tile.id = "my-strip-tile";
     tile.innerHTML = `<img src="${escapeHtml(m.img || FALLBACK_IMG)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"/><div class="strip-fallback" style="display:none;background:${color}">${escapeHtml(m.initials || "U")}</div>${m.status ? `<span class="strip-status">${escapeHtml(m.status)}</span>` : ""}${m.hand ? `<span class="strip-hand">✋</span>` : ""}${mediaBadge ? `<span class="strip-media-tag">${mediaBadge}</span>` : ""}<span class="strip-role ${role === "Co-Owner" ? "co" : ""}" ${role === "Guest" ? 'style="display:none"' : ""}>${escapeHtml(role)}</span>${blocked ? `<span class="strip-blocked">Blocked</span>` : ""}<button type="button" class="strip-gear ${list.length === 1 ? "always" : ""}">⚙</button><span class="strip-muted" style="${micOn ? "display:none" : ""}">🔇</span><span class="strip-name">${escapeHtml(m.name)}${isMe ? " (You)" : ""}</span><div class="vh-meter-track" aria-hidden="true"><span class="vh-meter-fill"></span></div>`;
     tile.querySelector(".strip-gear").onclick = ev => { ev.stopPropagation(); openLearnerPopover(ev, m, tile); };
-    tile.onclick = ev => { ev.stopPropagation(); if (isMe) openStatusPopover(tile); else spotlightMember(m, color, tile); };
+    tile.onclick = ev => { ev.stopPropagation(); openTilePhotoPreview(m, tile); };
     strip.appendChild(tile); tileEls[m.socketId] = tile;
   });
   const more = document.createElement("button"); more.type = "button"; more.className = "stage-more-btn"; more.textContent = "☰"; more.onclick = openLayoutModal; strip.appendChild(more);
@@ -1087,18 +1105,57 @@ function roomMsgHtml(m) {
   if (m.type === "mod" || m.type === "notice") return `<div class="rc-msg ${m.type}"><span class="rc-text">${escapeHtml(m.text)}</span></div>`;
   return userMsgHtml(m, m.socketId === socket?.id || (m.uid && m.uid === currentUser.uid), true);
 }
+function roomPmMsgHtml(m) {
+  const mine = m.socketId === socket?.id;
+  return `<div class="vh-pm-row"><img class="rc-avatar" src="${escapeHtml(m.img || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'" alt=""/><div class="rc-body"><div class="rc-head"><span class="rc-name">${escapeHtml(m.name || "Member")}${mine ? " (You)" : ""}</span><span class="vh-pm-tag">${mine ? `PM to @${escapeHtml(m.toName || "Member")}` : "Private message"}</span><span class="rc-role ${m.role === "Owner" ? "owner" : m.role === "Guest" ? "guest" : ""}">${escapeHtml(m.role || "Guest")}</span></div>${m.text ? `<div class="rc-text">${linkify(escapeHtml(m.text))}</div>` : ""}${m.image ? `<img class="rc-img" src="${escapeHtml(m.image)}" alt=""/>` : ""}</div><span class="rc-time">${fmtTime(m.at)}</span></div>`;
+}
 function dmBubbleHtml(m) { const ms = m.createdAt?.toMillis ? m.createdAt.toMillis() : (typeof m.createdAt === "number" ? m.createdAt : 0); return `<div class="dm-bubble ${m.uid === currentUser.uid ? "outgoing" : "incoming"}"><span>${escapeHtml(m.text)}</span><span class="dm-meta">${fmtTime(ms)}</span></div>`; }
 function renderRoomChat() {
   const box = $("chatMessages"); if (!box) return;
   box.innerHTML = privateSession
-    ? (privateSession.kind === "pm" ? (pmSessions[privateSession.peer.socketId]?.msgs || []).map(m => userMsgHtml(m, m.socketId === socket?.id, false)).join("") : friendsChatMsgs.filter(m => (m.uid === currentUser.uid && m.toUid === privateSession.peer.uid) || (m.uid === privateSession.peer.uid && m.toUid === currentUser.uid)).map(dmBubbleHtml).join(""))
+    ? (privateSession.kind === "pm" ? (pmSessions[privateSession.peer.socketId]?.msgs || []).map(roomPmMsgHtml).join("") : friendsChatMsgs.filter(m => (m.uid === currentUser.uid && m.toUid === privateSession.peer.uid) || (m.uid === privateSession.peer.uid && m.toUid === currentUser.uid)).map(dmBubbleHtml).join(""))
     : roomChatMsgs.filter(m => (m.at || 0) >= roomChatClearedAt && !(m.uid && isBlocked(m.uid))).map(roomMsgHtml).join("");
   box.scrollTop = box.scrollHeight;
   box.querySelectorAll(".rc-img").forEach(img => { img.onclick = () => { const v = document.createElement("div"); v.className = "chat-img-viewer"; v.innerHTML = `<img src="${img.src}" alt=""/>`; v.onclick = () => v.remove(); document.body.appendChild(v); }; });
 }
+function handleRoomPmMessage(message) {
+  if (!message || !currentRoomId || String(message.roomId) !== String(currentRoomId)) return;
+  const sentByMe = String(message.fromSocketId) === String(socket?.id);
+  if (!sentByMe && message.fromUid && isBlocked(message.fromUid)) return;
+  const peer = sentByMe
+    ? { socketId: message.toSocketId, uid: message.toUid || null, name: message.toName || "Member", img: message.toImg || FALLBACK_IMG, role: message.toRole || "Guest" }
+    : { socketId: message.fromSocketId, uid: message.fromUid || null, name: message.fromName || "Member", img: message.fromImg || FALLBACK_IMG, role: message.fromRole || "Guest" };
+  if (!peer.socketId || peer.socketId === socket?.id) return;
+  const session = pmSessions[peer.socketId] || (pmSessions[peer.socketId] = { peer, msgs: [], unread: 0 });
+  session.peer = peer;
+  session.msgs.push({
+    id: message.id,
+    roomId: String(message.roomId),
+    socketId: message.fromSocketId,
+    uid: message.fromUid || null,
+    name: message.fromName || "Member",
+    img: message.fromImg || FALLBACK_IMG,
+    role: message.fromRole || "Guest",
+    text: message.text || "",
+    image: message.image || null,
+    toName: message.toName || peer.name,
+    at: Number(message.ts) || Date.now(),
+    isPm: true
+  });
+  const isActive = privateSession?.kind === "pm" && String(privateSession.peer.socketId) === String(peer.socketId);
+  if (sentByMe || isActive) {
+    if (isActive) session.unread = 0;
+  } else {
+    session.unread = (session.unread || 0) + 1;
+  }
+  updateUnreadBadges();
+  renderRoomSocial();
+  renderRoomSocialChats();
+  renderRoomChat();
+}
 async function sendChat() {
   const input = $("chatInput"), t = (input?.value || "").trim(); if ((!t && !chatAttach) || !currentRoomId) return;
-  if (privateSession) { if (privateSession.kind === "pm") socket?.emit("pm", { roomId: currentRoomId, targetSocketId: privateSession.peer.socketId, text: t, image: chatAttach }); else if (currentUser.uid && db) await db.collection("friendsChat").add({ uid: currentUser.uid, toUid: privateSession.peer.uid, user: currentUser.name, text: t, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); }
+  if (privateSession) { if (privateSession.kind === "pm") socket?.emit("room-pm", { roomId: currentRoomId, toSocketId: privateSession.peer.socketId, text: t, image: chatAttach }); else if (currentUser.uid && db) await db.collection("friendsChat").add({ uid: currentUser.uid, toUid: privateSession.peer.uid, user: currentUser.name, text: t, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); }
   else socket?.emit("chat-message", { roomId: currentRoomId, user: currentUser.name, text: t, image: chatAttach });
   if (input) input.value = ""; chatAttach = null; renderAttachPreview();
 }
@@ -1149,9 +1206,11 @@ function renderRoomSocial() {
     const pinned = Boolean(f.uid) && pinnedFriendUids.includes(String(f.uid));
     const isTarget = roomPendingUnfollowUid === f.uid;
     const isFollowing = Boolean(f.uid) && myFollowing.some(x => x.uid === f.uid);
-    const hasUnread = hasUnreadFriendDm(f.uid);
     const peerObj = roomMemberByUid(f.uid) || f;
-    return `<div class="social-item ${isTarget ? "unfollow-target" : ""}">${f.uid ? `<button type="button" class="btn-star-pin ${pinned ? "pinned" : ""}" data-room-pin="${escapeHtml(f.uid)}">${pinned ? "★" : "☆"}</button>` : ""}<div class="social-item-left" data-room-pm="1" data-pm-sid="${escapeHtml(peerObj.socketId || "")}" data-pm-uid="${escapeHtml(f.uid || "")}" data-pm-name="${escapeHtml(f.name || "")}" data-pm-img="${escapeHtml(f.img || "")}" data-pm-role="${escapeHtml(peerObj.role || "Guest")}" data-pm-here="${f.here ? "1" : "0"}"><div class="avatar-status-wrap"><img src="${escapeHtml(f.img || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'"/>${f.here || isUserOnline(f.uid) ? `<span class="online-dot"></span>` : ""}${hasUnread ? `<span class="dm-unread-dot" aria-label="Unread message"></span>` : ""}</div><div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name || f.uid)}</span>${f.here ? `<span class="social-item-sub">In this room</span>` : ""}</div></div><div class="social-actions">${roomShowingFollowersMode && f.uid && !isFollowing ? `<button type="button" class="btn-follow-green" data-follow-uid="${escapeHtml(f.uid)}" data-follow-name="${escapeHtml(f.name || "")}" data-follow-img="${escapeHtml(f.img || "")}" aria-label="Follow ${escapeHtml(f.name || "user")}" title="Follow">${SVG_FOLLOW_HEART}<span>Follow</span></button>` : ""}${isFollowing ? `<button type="button" class="btn-icon-clean unfollow" data-room-unfollow="${escapeHtml(f.uid)}" data-room-unfollow-name="${escapeHtml(f.name || "")}">${SVG_UNFOLLOW}</button>` : ""}</div></div>`;
+    const hasUnread = hasUnreadFriendDm(f.uid) || Boolean(peerObj.socketId && pmSessions[peerObj.socketId]?.unread);
+    const userRoom = f.uid ? findUserRoom(f.uid) : null;
+    const canJoinRoom = userRoom && String(userRoom.id) !== String(currentRoomId);
+    return `<div class="social-item ${isTarget ? "unfollow-target" : ""}">${f.uid ? `<button type="button" class="btn-star-pin ${pinned ? "pinned" : ""}" data-room-pin="${escapeHtml(f.uid)}">${pinned ? "★" : "☆"}</button>` : ""}<div class="social-item-left" data-room-pm="1" data-pm-sid="${escapeHtml(peerObj.socketId || "")}" data-pm-uid="${escapeHtml(f.uid || "")}" data-pm-name="${escapeHtml(f.name || "")}" data-pm-img="${escapeHtml(f.img || "")}" data-pm-role="${escapeHtml(peerObj.role || "Guest")}" data-pm-here="${f.here ? "1" : "0"}"><div class="avatar-status-wrap"><img src="${escapeHtml(f.img || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'"/>${f.here || isUserOnline(f.uid) ? `<span class="online-dot"></span>` : ""}${hasUnread ? `<span class="dm-unread-dot" aria-label="Unread message"></span>` : ""}</div><div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name || f.uid)}</span>${f.here ? `<span class="social-item-sub">In this room</span>` : ""}</div></div><div class="social-actions vh-social-actions">${f.uid ? `<button type="button" class="vh-social-mail-btn ${hasUnread ? "has-unread" : ""}" data-room-mail-sid="${escapeHtml(peerObj.socketId || "")}" data-room-mail-uid="${escapeHtml(f.uid)}" data-room-mail-name="${escapeHtml(f.name || "")}" data-room-mail-img="${escapeHtml(f.img || "")}" data-room-mail-role="${escapeHtml(peerObj.role || "Guest")}" title="Open Chat" aria-label="Message ${escapeHtml(f.name || "user")}">${SVG_MAIL}</button>` : ""}${canJoinRoom ? `<button type="button" class="vh-social-call-btn" data-preview-room="${escapeHtml(f.uid)}" title="Join Room" aria-label="Preview ${escapeHtml(f.name || "user")}'s room">${SVG_PHONE}</button>` : ""}${f.uid ? (isFollowing ? `<button type="button" class="btn-icon-clean unfollow" data-room-unfollow="${escapeHtml(f.uid)}" data-room-unfollow-name="${escapeHtml(f.name || "")}" aria-label="Unfollow ${escapeHtml(f.name || "user")}" title="Unfollow">${SVG_UNFOLLOW}</button>` : `<button type="button" class="btn-follow-green" data-follow-uid="${escapeHtml(f.uid)}" data-follow-name="${escapeHtml(f.name || "")}" data-follow-img="${escapeHtml(f.img || "")}" aria-label="Follow ${escapeHtml(f.name || "user")}" title="Follow">${SVG_FOLLOW_HEART}<span>Follow</span></button>`) : ""}</div></div>`;
   }).join("") : "";
 }
 function renderRoomSocialChats() {
@@ -1233,6 +1292,7 @@ function bindRoomSockets() {
   socket.on("webrtc-answer", async ({ senderId, answer }) => { const p = peers[senderId]; if (!p || !answer) return; try { await p.pc.setRemoteDescription(answer); tuneSenders(p.pc); } catch (e) {} });
   socket.on("webrtc-ice-candidate", async ({ senderId, candidate }) => { const p = peers[senderId]; if (!p || !candidate) return; try { await p.pc.addIceCandidate(candidate); } catch (e) {} });
   socket.on("chat-message", m => { if (!currentRoomId || !m || String(m.roomId) !== String(currentRoomId) || (m.uid && isBlocked(m.uid))) return; pushRoomMsg({ ...m, type: "user" }); });
+  socket.on("room-pm", handleRoomPmMessage);
   socket.on("pm", ({ from, msg }) => { if (!from || !msg || (from.uid && isBlocked(from.uid))) return; const s = pmSessions[from.socketId] || (pmSessions[from.socketId] = { peer: from, msgs: [], unread: 0 }); s.msgs.push(msg); if (!(privateSession?.kind === "pm" && privateSession.peer.socketId === from.socketId)) s.unread = (s.unread || 0) + 1; onNewChat(from.socketId); renderRoomSocialChats(); });
   socket.on("pm-sent", ({ targetSocketId, msg }) => { const s = pmSessions[targetSocketId]; if (!s) return; s.msgs.push(msg); onNewChat(targetSocketId); renderRoomSocialChats(); });
   socket.on("typing", ({ socketId }) => { const m = memberBySocketId(socketId); if (!m || privateSession) return; const el = $("chatTyping"); if (el) { el.textContent = `${m.name} is typing…`; clearTimeout(chatTypingTimer); chatTypingTimer = setTimeout(() => { el.textContent = ""; }, 2200); } });
@@ -1255,9 +1315,13 @@ function bindRoomSockets() {
 }
 function bindRoomUi() {
   $("chatForm")?.addEventListener("submit", e => { e.preventDefault(); sendChat(); });
+  $("tilePhotoPreviewClose")?.addEventListener("click", () => closeTilePhotoPreview());
+  $("tilePhotoPreview")?.addEventListener("click", closeTilePhotoPreview);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && $("tilePhotoPreview")?.style.display === "flex") closeTilePhotoPreview(); });
   $("chatInput")?.addEventListener("input", () => { if (privateSession || !currentRoomId) return; const now = Date.now(); if (now - lastTypingSent > 1500) { lastTypingSent = now; socket?.emit("typing", { roomId: currentRoomId }); } });
   $("emojiBtn")?.addEventListener("click", e => { e.stopPropagation(); buildEmojiPicker(); const p = $("emojiPicker"); p.style.display = p.style.display === "none" ? "grid" : "none"; });
   $("attachBtn")?.addEventListener("click", () => $("chatFileInput")?.click());
+  $("chatImageBtn")?.addEventListener("click", () => $("chatFileInput")?.click());
   $("chatFileInput")?.addEventListener("change", async e => { const f = e.target.files?.[0]; if (!f) return; const d = await resizeImage(f); if (d) { chatAttach = d; renderAttachPreview(); } e.target.value = ""; });
   $("clearChatBtn")?.addEventListener("click", clearRoomChat);
   $("pmBarCloseBtn")?.addEventListener("click", closePmSession);
@@ -1294,12 +1358,22 @@ function bindRoomUi() {
   $("roomUnfollowYes")?.addEventListener("click", async () => { const uid = roomPendingUnfollowUid; roomPendingUnfollowUid = null; $("roomUnfollowBar").style.display = "none"; if (uid) await unfollowUser(uid); });
   $("roomUnfollowNo")?.addEventListener("click", () => { roomPendingUnfollowUid = null; $("roomUnfollowBar").style.display = "none"; renderRoomSocial(); });
   $("roomSocialList")?.addEventListener("click", e => {
+    const mail = e.target.closest("[data-room-mail-uid]");
+    if (mail) {
+      if (mail.dataset.roomMailSid) {
+        openPmSession({ socketId: mail.dataset.roomMailSid, uid: mail.dataset.roomMailUid, name: mail.dataset.roomMailName, img: mail.dataset.roomMailImg, role: mail.dataset.roomMailRole });
+      } else {
+        openPmSession({ uid: mail.dataset.roomMailUid, name: mail.dataset.roomMailName, img: mail.dataset.roomMailImg }, "dm");
+      }
+      return;
+    }
     const follow = e.target.closest("[data-follow-uid]");
     if (follow) {
       followUser({ uid: follow.dataset.followUid, name: follow.dataset.followName, img: follow.dataset.followImg });
       return;
     }
     const pin = e.target.closest("[data-room-pin]"); if (pin) { togglePinFriend(pin.dataset.roomPin); return; }
+    const preview = e.target.closest("[data-preview-room]"); if (preview) { openRoomPreviewModal(preview.dataset.previewRoom); return; }
     const unf = e.target.closest("[data-room-unfollow]"); if (unf) { roomPendingUnfollowUid = unf.dataset.roomUnfollow; $("roomUnfollowText").textContent = `Unfollow ${unf.dataset.roomUnfollowName || "user"}?`; $("roomUnfollowBar").style.display = "flex"; renderRoomSocial(); return; }
     const row = e.target.closest("[data-room-pm]"); if (!row) return;
     if (row.dataset.pmHere === "1" && row.dataset.pmSid) {
