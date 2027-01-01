@@ -1250,8 +1250,34 @@ async function vhAttachGif(file) {
   chatAttach = data;
   renderAttachPreview();
 }
-function vhNotifySetting(name) { return Boolean(document.querySelector(`[data-notify="${name}"]`)?.checked); }
-function vhTriggerAlarmSound(showToast = false) {
+const VH_NOTIFY_STORAGE_KEY = "vh_room_notify_prefs_v1";
+function vhLoadNotifyPrefs() {
+  try {
+    const prefs = JSON.parse(localStorage.getItem(VH_NOTIFY_STORAGE_KEY) || "{}");
+    return prefs && typeof prefs === "object" && !Array.isArray(prefs) ? prefs : {};
+  } catch (error) {
+    return {};
+  }
+}
+function vhSaveNotifyPrefs() {
+  const prefs = {};
+  document.querySelectorAll("[data-vh-notify]").forEach(el => { prefs[el.dataset.vhNotify] = Boolean(el.checked); });
+  try {
+    localStorage.setItem(VH_NOTIFY_STORAGE_KEY, JSON.stringify(prefs));
+  } catch (error) {
+    roomToast("Notification preferences could not be saved in this browser.");
+  }
+}
+function vhInitNotifyPrefs() {
+  const prefs = vhLoadNotifyPrefs();
+  document.querySelectorAll("[data-vh-notify]").forEach(el => {
+    const key = el.dataset.vhNotify;
+    if (typeof prefs[key] === "boolean") el.checked = prefs[key];
+    el.addEventListener("change", vhSaveNotifyPrefs);
+  });
+}
+function vhNotifySetting(name) { return Boolean(document.querySelector(`[data-vh-notify="${name}"]`)?.checked); }
+function vhTriggerAlarmSound(showToast = false, frequency = 880, duration = 0.28) {
   if (!$("vhSoundNotifyToggle")?.checked) {
     if (showToast) roomToast("Sound notifications are turned off.");
     return false;
@@ -1265,14 +1291,14 @@ function vhTriggerAlarmSound(showToast = false) {
     const now = ctx.currentTime;
     const oscillator = ctx.createOscillator(), gain = ctx.createGain();
     oscillator.type = "triangle";
-    oscillator.frequency.setValueAtTime(880, now);
+    oscillator.frequency.setValueAtTime(frequency, now);
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.exponentialRampToValueAtTime(0.12, now + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     oscillator.connect(gain);
     gain.connect(ctx.destination);
     oscillator.start(now);
-    oscillator.stop(now + 0.29);
+    oscillator.stop(now + duration + 0.01);
   } catch (error) {
     roomToast("Could not play the notification sound.");
     return false;
@@ -1284,9 +1310,65 @@ function vhNotifyIncomingMessage(message = {}) {
   if ((message.uid && String(message.uid) === String(currentUser.uid)) || (message.socketId && message.socketId === socket?.id)) return;
   const text = String(message.text || "").toLowerCase();
   const mentionsMe = [currentUser.name, currentUser.uid].some(value => value && text.includes(`@${String(value).toLowerCase()}`));
-  if (vhNotifySetting("msg") && (!vhNotifySetting("mention") || mentionsMe)) vhTriggerAlarmSound();
+  if (!vhNotifySetting("msg") || (vhNotifySetting("mention") && !mentionsMe)) return;
+  vhNotifyRoomEvent(mentionsMe ? "mention" : "msg", mentionsMe ? "A message mentions you." : "New chat message.");
 }
-function vhNotifyRoomEvent(kind) { if (vhNotifySetting(kind)) vhTriggerAlarmSound(); }
+function vhNotifyRoomEvent(kind, text = "") {
+  if (!vhNotifySetting(kind)) return false;
+  const toneMap = { joined: 740, left: 520, requested: 960, system: 660, msg: 880, mention: 1046 };
+  const played = vhTriggerAlarmSound(false, toneMap[kind] || 880, 0.22);
+  if (text && typeof showToastMsg === "function") showToastMsg(text);
+  if ("Notification" in window && Notification.permission === "granted") {
+    try {
+      new Notification("VoiceHub", { body: text || "You have a room notification." });
+    } catch (error) {
+      roomToast("Browser notification could not be displayed.");
+    }
+  }
+  return played;
+}
+function vhUseAiBotAction() {
+  const input = $("chatInput");
+  if (!input) return;
+  const raw = input.value.trim();
+  vhCloseComposerPopovers();
+  if (!raw || /^\/ai\s*$/i.test(raw)) {
+    input.value = "/ai ";
+    input.focus();
+    return;
+  }
+  if (!/^\/ai(?:\s|$)/i.test(raw)) input.value = `/ai ${raw}`;
+  void sendChat();
+}
+function vhTestAllNotifications() {
+  const played = vhTriggerAlarmSound(true);
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  try {
+    new Notification("VoiceHub", { body: played ? "Notification sound test succeeded." : "Browser notification test." });
+  } catch (error) {
+    roomToast("Browser notification could not be displayed.");
+  }
+}
+async function vhRequestBrowserNotifyPermission() {
+  if (!("Notification" in window)) {
+    roomToast("Browser notifications are not supported here.");
+    return;
+  }
+  if (Notification.permission === "granted") {
+    roomToast("Browser notifications are already enabled.");
+    return;
+  }
+  if (Notification.permission === "denied") {
+    roomToast("Allow notifications for this site in your browser settings.");
+    return;
+  }
+  try {
+    const permission = await Notification.requestPermission();
+    roomToast(permission === "granted" ? "Browser notifications enabled." : "Browser notification permission was not granted.");
+  } catch (error) {
+    roomToast("Could not request browser notification permission.");
+  }
+}
 function clearRoomChat() { roomChatClearedAt = Date.now(); roomChatMsgs = []; chatUnread = 0; updateUnreadBadges(); renderRoomChat(); roomToast("Chat cleared"); }
 
 function renderRoomOpenAvatars() {
@@ -1471,6 +1553,7 @@ function bindRoomSockets() {
 }
 function bindRoomUi() {
   $("chatForm")?.addEventListener("submit", e => { e.preventDefault(); sendChat(); });
+  vhInitNotifyPrefs();
   $("tilePhotoPreviewClose")?.addEventListener("click", () => closeTilePhotoPreview());
   $("tilePhotoPreview")?.addEventListener("click", closeTilePhotoPreview);
   document.addEventListener("keydown", e => { if (e.key === "Escape" && $("tilePhotoPreview")?.style.display === "flex") closeTilePhotoPreview(); });
@@ -1482,8 +1565,9 @@ function bindRoomUi() {
   $("chatPhotoBtn")?.addEventListener("click", () => $("chatFileInput")?.click());
   $("chatAiBtn")?.addEventListener("click", e => { e.stopPropagation(); vhToggleComposerPopover("vhAiBotPopover", e.currentTarget); });
   $("chatAlarmBtn")?.addEventListener("click", e => { e.stopPropagation(); vhToggleComposerPopover("vhAlarmPopover", e.currentTarget); });
-  $("vhAiSyntaxBtn")?.addEventListener("click", () => { const input = $("chatInput"); if (input) { input.value = "/ai "; input.focus(); } vhCloseComposerPopovers(); });
-  $("vhAlarmTestBtn")?.addEventListener("click", () => vhTriggerAlarmSound(true));
+  $("vhAiSyntaxBtn")?.addEventListener("click", vhUseAiBotAction);
+  $("vhAlarmTestBtn")?.addEventListener("click", vhTestAllNotifications);
+  $("vhAlarmHelpBtn")?.addEventListener("click", vhRequestBrowserNotifyPermission);
   $("chatGifFileInput")?.addEventListener("change", async e => {
     const file = e.target.files?.[0];
     if (!file) return;

@@ -176,31 +176,25 @@
         <div class="chat-messages thin-scroll" id="chatMessages"></div>
         <div id="chatAttachPreview" class="attach-preview" style="display:none;"></div>
         <form class="chat-form vh-chat-composer" id="chatForm">
-          <div class="vh-chat-input-wrap">
-            <input type="text" id="chatInput" class="vh-chat-input" placeholder="Type a message..." autocomplete="off" />
+          <div id="vhChatTopToolbar" class="vh-chat-top-toolbar" aria-label="Chat actions">
+            <button type="button" id="emojiBtn" class="vh-tool-icon-btn" title="Emoji" aria-label="Emoji">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1" fill="currentColor" stroke="none"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/></svg>
+            </button>
+            <button type="button" id="chatStickerBtn" class="vh-tool-icon-btn" title="Sticker" aria-label="Sticker">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h9l6-6V6a3 3 0 0 0-3-3z"/><path d="M15 21v-4a2 2 0 0 1 2-2h4"/><circle cx="9.5" cy="10.5" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="10.5" r="1" fill="currentColor" stroke="none"/><path d="M9.5 14c.8.9 1.6 1.3 2.5 1.3s1.7-.4 2.5-1.3"/></svg>
+            </button>
+            <button type="button" id="chatGifBtn" class="vh-tool-text-btn" title="GIF" aria-label="Choose GIF">GIF</button>
+            <button type="button" id="chatPhotoBtn" class="vh-tool-icon-btn" title="Photo" aria-label="Choose photo">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-6.5 6.5-2.5-2.5L3 19"/></svg>
+            </button>
+            <button type="button" id="chatAiBtn" class="vh-tool-text-btn" title="AI Chat Bot" aria-label="AI Chat Bot">AI</button>
+            <button type="button" id="chatAlarmBtn" class="vh-tool-icon-btn" title="Alarm &amp; Notifications" aria-label="Alarm and notifications">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            </button>
+            <span id="chatTyping" class="chat-typing"></span>
           </div>
-          <div class="vh-chat-composer-bottom">
-            <div class="chat-toolbar vh-chat-tools" id="chatToolbar">
-              <button type="button" id="emojiBtn" class="chat-toolbar-btn" title="Emoji" aria-label="Emoji">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1" fill="currentColor" stroke="none"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/></svg>
-              </button>
-              <button type="button" id="chatStickerBtn" class="chat-toolbar-btn" title="Sticker" aria-label="Sticker">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h9l6-6V6a3 3 0 0 0-3-3z"/><path d="M15 21v-4a2 2 0 0 1 2-2h4"/><circle cx="9.5" cy="10.5" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="10.5" r="1" fill="currentColor" stroke="none"/><path d="M9.5 14c.8.9 1.6 1.3 2.5 1.3s1.7-.4 2.5-1.3"/></svg>
-              </button>
-              <button type="button" id="chatGifBtn" class="chat-toolbar-btn" title="GIF" aria-label="Choose GIF">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><text x="12" y="14.6" text-anchor="middle" font-size="7.5" font-weight="800" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">GIF</text></svg>
-              </button>
-              <button type="button" id="chatPhotoBtn" class="chat-toolbar-btn" title="Photo" aria-label="Choose photo">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-6.5 6.5-2.5-2.5L3 19"/></svg>
-              </button>
-              <button type="button" id="chatAiBtn" class="chat-toolbar-btn" title="AI Chat Bot" aria-label="AI Chat Bot">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><text x="12" y="14.8" text-anchor="middle" font-size="8.2" font-weight="800" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">AI</text></svg>
-              </button>
-              <button type="button" id="chatAlarmBtn" class="chat-toolbar-btn" title="Alarm &amp; Notifications" aria-label="Alarm and notifications">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-              </button>
-              <span id="chatTyping" class="chat-typing"></span>
-            </div>
+          <div class="vh-chat-main-row">
+            <input type="text" id="chatInput" class="vh-chat-input" placeholder="Type a message..." autocomplete="off" />
             <button type="submit" class="btn-send vh-chat-send-btn" title="Send" aria-label="Send message">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5L21 3l-8.5 18-2.2-7.3L3 11.5z"/></svg>
             </button>
@@ -220,21 +214,23 @@
         </div>
         <div id="vhAiBotPopover" class="vh-chat-popover" style="display:none;">
           <div class="vh-pop-title">AI Chat Bot</div>
-          <p class="vh-pop-copy">Use the AI prompt syntax in the chat to ask the AI Chat Bot.</p>
+          <p class="vh-pop-copy">Type your prompt in chat and use the button to send it, or insert the AI command for later.</p>
           <button type="button" class="vh-ai-syntax-btn" id="vhAiSyntaxBtn">/ai your prompt</button>
         </div>
         <div id="vhAlarmPopover" class="vh-chat-popover vh-alarm-popover" style="display:none;">
           <div class="vh-pop-title">Notify me when</div>
           <div class="vh-pop-sub">In Room</div>
-          <label><input type="checkbox" checked data-notify="joined"/> Someone has joined</label>
-          <label><input type="checkbox" checked data-notify="left"/> Someone has left</label>
-          <label><input type="checkbox" checked data-notify="requested"/> Someone has requested to join</label>
-          <label><input type="checkbox" checked data-notify="system"/> System asking an action</label>
+          <label><input type="checkbox" checked data-vh-notify="joined"/> Someone has joined</label>
+          <label><input type="checkbox" checked data-vh-notify="left"/> Someone has left</label>
+          <label><input type="checkbox" checked data-vh-notify="requested"/> Someone has requested to join</label>
+          <label><input type="checkbox" checked data-vh-notify="system"/> System asking an action</label>
           <div class="vh-pop-sub">In Chat</div>
-          <label><input type="checkbox" checked data-notify="msg"/> Receive a new message</label>
-          <label><input type="checkbox" checked data-notify="mention"/> Only the message that mentions me</label>
-          <label><input type="checkbox" id="vhSoundNotifyToggle" checked/> Use sound notification</label>
+          <label><input type="checkbox" checked data-vh-notify="msg"/> Receive a new message</label>
+          <label><input type="checkbox" checked data-vh-notify="mention"/> Only the message that mentions me</label>
+          <label><input type="checkbox" id="vhSoundNotifyToggle" checked data-vh-notify="sound"/> Use sound notification</label>
+          <div class="vh-pop-dots">•••</div>
           <button type="button" class="vh-alarm-test-btn" id="vhAlarmTestBtn">Try to send a notification</button>
+          <button type="button" class="vh-alarm-help-btn" id="vhAlarmHelpBtn">Still doesn't work? Click here</button>
         </div>
         <input type="file" id="chatFileInput" accept="image/*" style="display:none;" />
         <input type="file" id="chatGifFileInput" accept="image/gif" style="display:none;" />
