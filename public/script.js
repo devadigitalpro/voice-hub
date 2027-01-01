@@ -77,8 +77,8 @@ const FALLBACK_IMG = "https://i.pravatar.cc/120?img=11";
 const EMOJIS = ["😍","🤩","🤣","😂","😮","😱","😭","😡","👏","❤️","🎉","👍","🙏","🔥","💪","😊","🤔","😴","🤝","🎤","❌","✅","⭐","🚀"];
 const STATUS_LIST = ["", "AFK", "BRB", "Busy", "🎶", ".zZ"];
 const SVG_FOLLOW_PLUS = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6m3-3h-6"/></svg>`;
-const SVG_MIC_LIVE = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"/></svg>`;
-const SVG_MIC_MUTED = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8M9 9v2a3 3 0 0 0 4.2 2.7M15 9V5a3 3 0 0 0-5.8-1"/><path d="m3 3 18 18"/></svg>`;
+const SVG_MIC_LIVE = `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg>`;
+const SVG_MIC_MUTED = `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/></svg>`;
 const VH_DBLCLICK_DELAY = 350;
 const $ = (id) => document.getElementById(id);
 
@@ -259,11 +259,17 @@ function syncVideoCallStopBtn() {
   camBtn?.setAttribute("aria-label", isCamOn ? "Camera on" : "Camera off");
   shareBtn?.setAttribute("aria-pressed", String(isScreenSharing));
   shareBtn?.setAttribute("aria-label", isScreenSharing ? "Screen sharing on" : "Screen sharing off");
-  if (btn) btn.style.display = isScreenSharing ? "inline-flex" : "none";
+  if (btn) {
+    const show = isScreenSharing || isCamOn;
+    btn.style.display = show ? "inline-flex" : "none";
+    btn.title = isScreenSharing ? (isCamOn ? "Stop Screen Share and Camera" : "Stop Screen Share") : "Stop Camera";
+    btn.setAttribute("aria-label", btn.title);
+  }
 }
-function stopScreenShareFromControl() {
-  if (!isScreenSharing) return;
-  stopScreenShare();
+function stopMediaFromControl() {
+  if (!isScreenSharing && !isCamOn) return;
+  if (isScreenSharing) stopScreenShare();
+  if (isCamOn) stopCamera();
   resetSpotlightHint();
   renderRoomStage(currentRoom()?.members, true);
   syncVideoCallStopBtn();
