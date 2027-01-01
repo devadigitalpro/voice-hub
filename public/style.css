@@ -699,8 +699,21 @@ body.room-active #roomView {
   backdrop-filter: none;
 }
 
+body.room-active .noise-overlay {
+  display: none;
+}
+
+#roomView,
+#roomMainArea {
+  background: radial-gradient(ellipse 120% 80% at 50% 0%, #0d3263 0%, #071936 52%, #040d1d 100%) !important;
+}
+
 #roomControls {
   top: 18px;
+}
+
+.room-main-area .floating-controls {
+  gap: 8px;
 }
 
 #micBtn.muted {
@@ -737,13 +750,64 @@ body.room-active #roomView {
   top: -1px;
   right: -1px;
   z-index: 2;
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   flex-shrink: 0;
   border: 2px solid #0f172a;
   border-radius: 999px;
   background: #ef4444;
   box-shadow: 0 0 8px rgba(239, 68, 68, 0.85);
+}
+
+.btn-follow-plus {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: #22c55e;
+}
+
+.btn-follow-plus:hover {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #4ade80;
+  filter: drop-shadow(0 0 8px rgba(34, 197, 94, 0.65));
+  transform: scale(1.08);
+}
+
+.strip-hand {
+  top: 3px;
+  left: 3px;
+  padding: 2px 5px;
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  line-height: 1;
+}
+
+.room-reaction-dock {
+  align-items: center;
+  padding: 6px 14px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 18px 18px 10px 10px;
+  background: rgba(15, 23, 42, 0.88);
+}
+
+.spotify-icon {
+  background: #15803d;
+}
+
+.spotify-embed-frame {
+  display: block;
+  width: 100%;
+  min-height: 352px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 12px;
 }
 
 #roomView,

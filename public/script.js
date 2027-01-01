@@ -216,7 +216,7 @@ async function toggleMic() {
 function promptMediaPermission(kind) {
   const bar = $("inlinePermBar"); if (!bar) return;
   $("inlinePermText").textContent = kind === "camera" ? "Allow Camera?" : "Share screen and audio?"; bar.style.display = "flex";
-  $("inlinePermAllowBtn").onclick = async () => { hidePermBar(); if (kind === "camera") await toggleCamera(); else openScreenSharePanel(); };
+  $("inlinePermAllowBtn").onclick = async () => { hidePermBar(); if (kind === "camera") await toggleCamera(); else await startScreenShare({ audio: true }); };
 }
 function hidePermBar() { const b = $("inlinePermBar"); if (b) b.style.display = "none"; }
 async function toggleCamera() {
@@ -926,7 +926,7 @@ function openLearnerPopover(e, m, tile) {
   if (e?.stopPropagation) e.stopPropagation(); const pop = $("learnerPopover"); if (!pop || !m) return; $("statusPopover")?.classList.remove("open"); $("vhHandPopover")?.classList.remove("open");
   const isMe = isMeMember(m), room = currentRoom(), canMod = ["Owner", "Co-Owner"].includes(myRoleInRoom(room)) && !isMe && !(room && m.uid && room.ownerUid === m.uid);
   const isF = Boolean(m.uid) && myFollowing.some(f => f.uid === m.uid), blocked = isBlocked(m.uid);
-  pop.innerHTML = `<div class="lp-head"><img src="${escapeHtml(m.img || FALLBACK_IMG)}" class="lp-avatar" onerror="this.src='${FALLBACK_IMG}'"/><div class="lp-head-info"><div>ID: <strong>${escapeHtml((m.uid || m.socketId || "GUEST").slice(0, 14))}</strong> <button type="button" class="link-btn" id="lpCopyId">Copy ID</button></div><div>Name: <strong>${escapeHtml(m.name)}</strong> <span class="rc-role">${escapeHtml(m.role || "Guest")}</span></div></div></div><div class="lp-grid"><button type="button" class="lp-btn danger" id="lpBlock">${blocked ? "Unblock" : "⊘ Block"}</button><button type="button" class="lp-btn" id="lpReport">🔔 Report</button>${isMe ? `<button type="button" class="lp-btn" id="lpStatus">😀 Status</button><button type="button" class="lp-btn" id="lpMyHand">${myHandRaised ? "✋ Lower Hand" : "✋ Raise Hand"}</button>` : `<button type="button" class="lp-btn" id="lpPm">✉ PM</button>`}${isMe || !m.uid ? "" : `<button type="button" class="lp-btn ${isF ? "on" : ""}" id="lpFollow">${isF ? "♥ Following" : "♡ Follow"}</button><button type="button" class="lp-btn" id="lpReconnect">↻ Reconnect</button>`}${canMod ? `<button type="button" class="lp-btn" id="lpMute">🔇 Mute</button><button type="button" class="lp-btn danger" id="lpKick">👟 Kick</button>` : ""}<button type="button" class="lp-btn" id="lpClear">🗑 Clear Chat</button></div>${isMe ? "" : `<div class="lp-volume"><label for="lpVolume">🔊 Volume</label><input type="range" id="lpVolume" min="0" max="200" value="${Math.round((peers[m.socketId]?.volume ?? 1) * 100)}" aria-label="Member volume" /></div>`}`;
+  pop.innerHTML = `<div class="lp-head"><img src="${escapeHtml(m.img || FALLBACK_IMG)}" class="lp-avatar" onerror="this.src='${FALLBACK_IMG}'"/><div class="lp-head-info"><div>ID: <strong>${escapeHtml((m.uid || m.socketId || "GUEST").slice(0, 14))}</strong> <button type="button" class="link-btn" id="lpCopyId">Copy ID</button></div><div>Name: <strong>${escapeHtml(m.name)}</strong> <span class="rc-role">${escapeHtml(m.role || "Guest")}</span></div></div></div><div class="lp-grid"><button type="button" class="lp-btn danger" id="lpBlock">${blocked ? "Unblock" : "⊘ Block"}</button><button type="button" class="lp-btn" id="lpReport">🔔 Report</button>${isMe ? `<button type="button" class="lp-btn" id="lpStatus">😀 Status</button><button type="button" class="lp-btn" id="lpMyHand">${myHandRaised ? "✋ Lower Hand" : "✋ Raise Hand"}</button>` : `<button type="button" class="lp-btn" id="lpPm">✉ PM</button>`}${isMe || !m.uid ? "" : `<button type="button" class="lp-btn ${isF ? "on" : ""}" id="lpFollow">${isF ? "♥ Following" : "♡ Follow"}</button><button type="button" class="lp-btn" id="lpReconnect">↻ Reconnect</button>`}${canMod ? `${m.uid && m.uid !== room?.ownerUid && m.role !== "Co-Owner" ? `<button type="button" class="lp-btn" id="lpCoOwner">⭐ Set Co-Owner</button>` : ""}<button type="button" class="lp-btn" id="lpMute">🔇 Mute</button><button type="button" class="lp-btn danger" id="lpKick">👟 Kick</button>` : ""}<button type="button" class="lp-btn" id="lpClear">🗑 Clear Chat</button></div>${isMe ? "" : `<div class="lp-volume"><label for="lpVolume">🔊 Volume</label><input type="range" id="lpVolume" min="0" max="200" value="${Math.round((peers[m.socketId]?.volume ?? 1) * 100)}" aria-label="Member volume" /></div>`}`;
   anchorPopover(pop, tile || tileEls[m.socketId]);
   $("lpCopyId").onclick = () => copyText(m.uid || m.socketId || "");
   $("lpBlock").onclick = () => { if (blocked) { setBlocked(m.uid, m.name, false); closeRoomPopovers(); return; } pendingBlock = { uid: m.uid, name: m.name }; $("blockConfirmName").textContent = m.name; closeRoomPopovers(); $("blockConfirmModal").classList.add("show"); };
@@ -936,6 +936,7 @@ function openLearnerPopover(e, m, tile) {
   $("lpPm")?.addEventListener("click", () => { openPmSession(peerFromMember(m)); closeRoomPopovers(); });
   $("lpFollow")?.addEventListener("click", () => { if (isF) confirmRoomAction("Unfollow?", `Stop following ${m.name}?`, "Unfollow", () => unfollowUser(m.uid)); else followUser({ uid: m.uid, name: m.name, img: m.img }); closeRoomPopovers(); });
   $("lpReconnect")?.addEventListener("click", () => reconnectPeer(m.socketId));
+  $("lpCoOwner")?.addEventListener("click", () => { moderate("role", { targetUid: m.uid, role: "Co-Owner" }); closeRoomPopovers(); });
   $("lpMute")?.addEventListener("click", () => { moderate("mute", { targetSocketId: m.socketId, targetUid: m.uid }); closeRoomPopovers(); });
   $("lpKick")?.addEventListener("click", () => confirmRoomAction("Kick?", `Kick ${m.name}?`, "Kick", () => moderate("kick", { targetSocketId: m.socketId, targetUid: m.uid })));
   $("lpClear")?.addEventListener("click", () => { if (pmSessions[m.socketId]) { pmSessions[m.socketId].msgs = []; renderRoomChat(); } });
@@ -1164,6 +1165,29 @@ async function enumerateDevices() { try { if (!navigator.mediaDevices?.enumerate
 function showAppSubpanel() { $("appsGridMenu").style.display = "none"; $("ytSearchContainer").style.display = "none"; $("appSubpanel").style.display = "flex"; }
 function openAppPanel(name, title, html, mount) { appPanelName = name; showAppSubpanel(); $("appSubpanelTitle").textContent = title; $("appSubpanelBody").innerHTML = html; if ($("roomAppsPane").style.display === "none") switchRoomSidebar("apps"); mount?.(); }
 function openScreenSharePanel() { openAppPanel("screenshare", "Screen Share", `<button type="button" class="app-btn" id="ssStartBtn">${isScreenSharing ? "Stop Sharing" : "Start Sharing"}</button>`, () => { $("ssStartBtn").onclick = async () => { if (isScreenSharing) { stopScreenShare(); resetSpotlightHint(); } else await startScreenShare({ audio: true }); }; }); }
+function openSpotifyPanel() {
+  openAppPanel("spotify", "Spotify", `<form id="spotifyEmbedForm" style="display:flex;gap:6px;"><input type="url" id="spotifyUrlInput" placeholder="Paste a Spotify track, album, or playlist link" required style="min-width:0;flex:1;background:#070d18;border:1px solid rgba(56,189,248,.3);border-radius:8px;padding:7px 10px;color:#fff;" /><button type="submit" class="app-btn">Open</button></form><div id="spotifyEmbedMessage" role="status" style="font-size:12px;color:#fca5a5;"></div><div id="spotifyEmbedContainer"></div>`, () => {
+    $("spotifyEmbedForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const message = $("spotifyEmbedMessage");
+      let embedUrl;
+      try {
+        const url = new URL($("spotifyUrlInput").value.trim());
+        const match = url.protocol === "https:" && url.hostname === "open.spotify.com"
+          ? url.pathname.match(/^\/(track|album|playlist|episode|show)\/([A-Za-z0-9]+)\/?$/)
+          : null;
+        if (!match) throw new Error("Enter a supported Spotify link.");
+        embedUrl = `https://open.spotify.com/embed/${match[1]}/${match[2]}`;
+      } catch {
+        message.textContent = "Enter a valid Spotify track, album, playlist, episode, or show link.";
+        $("spotifyEmbedContainer").replaceChildren();
+        return;
+      }
+      message.textContent = "";
+      $("spotifyEmbedContainer").innerHTML = `<iframe class="spotify-embed-frame" src="${embedUrl}" title="Spotify player" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+    });
+  });
+}
 function openMagicMicPanel(tab = "krisp") {
   const s = roomSettings;
   openAppPanel("magicmic", "Magic Mic", `<div class="mm-tabs">${[["krisp","Krisp"],["agc","AGC"],["aec","AEC"]].map(([k,n]) => `<button type="button" class="mm-tab ${k===tab?"active":""}" data-mm-tab="${k}">${n}</button>`).join("")}</div><button type="button" class="app-btn" id="mmToggleBtn">Toggle ${tab.toUpperCase()}</button>`, () => {
