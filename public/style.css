@@ -628,3 +628,107 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
   color: #fff;
   box-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
 }
+
+/* Final room and social polish */
+.grid-toggle {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: stretch;
+  gap: 0 !important;
+  padding: 0 !important;
+  height: 38px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(7, 20, 40, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.grid-toggle .grid-btn {
+  box-sizing: border-box;
+  min-width: 40px;
+  height: 36px;
+  margin: 0 !important;
+  padding: 0 12px;
+  border: none !important;
+  border-radius: 11px;
+  outline: none !important;
+  color: #cbd5e1;
+  background: transparent;
+  box-shadow: none !important;
+  font-weight: 700;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.grid-toggle .grid-btn.active {
+  color: #fff;
+  background: rgba(10, 132, 255, 0.36);
+  box-shadow: inset 0 0 0 1.5px #38bdf8, 0 0 14px rgba(56, 189, 248, 0.5) !important;
+}
+
+#socialOpenAvatars .online-dot,
+#roomSocialOpenAvatars .online-dot {
+  display: none !important;
+}
+
+.btn-follow-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(34, 197, 94, 0.7);
+  border-radius: 8px;
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.18);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+body.room-active .navbar {
+  display: none !important;
+}
+
+body.room-active #roomView {
+  height: 100vh;
+  min-height: 100vh;
+}
+
+#roomView,
+#roomMainArea {
+  background-color: #061326;
+  background-image: radial-gradient(rgba(56, 189, 248, 0.16) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+#roomView,
+#roomView * {
+  scrollbar-width: none;
+}
+
+#roomView *::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+#layoutModal {
+  background: transparent;
+  backdrop-filter: none;
+}
+
+#layoutModal .modal {
+  width: auto;
+  max-width: 340px;
+  padding: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 12px;
+  background: rgba(9, 24, 48, 0.96);
+}
+
+.chat-toolbar .chat-toolbar-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  font-size: 18px;
+}
