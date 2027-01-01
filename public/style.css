@@ -279,9 +279,11 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
 .strip-tile.speaking { border-color:#22c55e; }
 .strip-tile img, .strip-tile video { width:100%; height:100%; object-fit:cover; }
 .strip-fallback { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:26px; color:#fff; }
-.strip-name { position:absolute; left:0; right:0; bottom:0; height:22px; line-height:20px; padding:0 24px 2px 6px; background:linear-gradient(180deg,transparent,rgba(7,13,24,0.92) 40%); color:#f8fafc; font-size:10px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center; z-index:2; }
-.strip-role { position:absolute; left:4px; top:4px; font-size:9px; font-weight:800; padding:1px 5px; border-radius:4px; background:#1d4ed8; color:#fff; z-index:3; }
+.strip-name { position:absolute; left:0; right:0; bottom:0; height:22px; line-height:20px; padding:0 24px 2px 6px; background:linear-gradient(180deg,transparent,rgba(7,13,24,0.92) 40%); color:#f8fafc; font-size:10px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center; z-index:2; opacity:0; transition:opacity 0.18s ease; }
+.strip-tile:hover .strip-name { opacity:1; }
+.strip-role { position:absolute; left:4px; top:auto; bottom:24px; font-size:9px; font-weight:800; padding:1px 5px; border-radius:4px; background:#1d4ed8; color:#fff; z-index:3; }
 .strip-role.co { background:#7c3aed; }
+.strip-media-tag { position:absolute; left:4px; top:4px; z-index:3; font-size:9px; font-weight:800; padding:1px 5px; border-radius:4px; background:rgba(10,132,255,0.88); color:#fff; }
 .strip-status { position:absolute; left:3px; bottom:24px; font-size:9px; font-weight:800; padding:1px 5px; border-radius:4px; background:rgba(15,23,42,0.9); color:#fbbf24; z-index:2; }
 .strip-gear { position:absolute; top:4px; right:4px; width:22px; height:22px; border-radius:6px; border:none; background:rgba(7,13,24,0.85); color:#e0f2fe; font-size:12px; cursor:pointer; z-index:4; opacity:0; }
 .strip-tile:hover .strip-gear, .strip-gear.always { opacity:1; }
@@ -490,7 +492,14 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
   text-align: center;
   gap: 10px;
   width: 100%;
-  padding: 24px 18px;
+  padding: 26px 18px;
+}
+
+.sso-icon-wrap svg {
+  width: 104px;
+  height: 104px;
+  color: #38bdf8;
+  filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.35));
 }
 
 .room-sidebar,

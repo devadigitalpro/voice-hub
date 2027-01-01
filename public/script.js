@@ -192,16 +192,17 @@ async function toggleCamera() {
     isCamOn = true; $("camBtn")?.classList.add("active"); showVideoInSpotlight(localVideoStream, `${currentUser.name} (Camera)`, true);
     const track = localVideoStream.getVideoTracks()[0]; Object.values(peers).forEach(p => p.videoTx?.sender.replaceTrack(track).catch(() => {})); applyBeautyFilter();
   } else { stopCamera(); resetSpotlightHint(); }
+  if (currentRoomId) renderRoomStage(currentRoom()?.members);
 }
-function stopCamera() { localVideoStream?.getTracks().forEach(t => t.stop()); localVideoStream = null; isCamOn = false; $("camBtn")?.classList.remove("active"); }
+function stopCamera() { localVideoStream?.getTracks().forEach(t => t.stop()); localVideoStream = null; isCamOn = false; $("camBtn")?.classList.remove("active"); if (currentRoomId) renderRoomStage(currentRoom()?.members); }
 async function startScreenShare(opts = {}) {
   if (isScreenSharing) return true;
   try { screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: Boolean(opts.audio) }); } catch (e) { roomToast("Screen share cancelled."); return false; }
   isScreenSharing = true; $("shareBtn")?.classList.add("active"); showVideoInSpotlight(screenStream, `${currentUser.name} (Screen)`, true);
   const vTrack = screenStream.getVideoTracks()[0]; Object.values(peers).forEach(p => p.videoTx?.sender.replaceTrack(vTrack).catch(() => {}));
-  vTrack.onended = () => { stopScreenShare(); resetSpotlightHint(); }; return true;
+  vTrack.onended = () => { stopScreenShare(); resetSpotlightHint(); }; if (currentRoomId) renderRoomStage(currentRoom()?.members); return true;
 }
-function stopScreenShare() { screenStream?.getTracks().forEach(t => t.stop()); screenStream = null; isScreenSharing = false; $("shareBtn")?.classList.remove("active"); }
+function stopScreenShare() { screenStream?.getTracks().forEach(t => t.stop()); screenStream = null; isScreenSharing = false; $("shareBtn")?.classList.remove("active"); if (currentRoomId) renderRoomStage(currentRoom()?.members); }
 function saveRoomPermissions() {
   const r = currentRoom(); if (!r || !(currentUser.uid && r.ownerUid === currentUser.uid)) return;
   r.micPerm = $("rsMicPerm")?.value || "all"; r.camPerm = $("rsCamPerm")?.value || "all";
@@ -343,10 +344,14 @@ function renderSocialChatList() {
 }
 function renderSocialDm() {
   const box = $("socialChatContent"); if (!box || !activeDmPeer) return;
-  const msgs = friendsChatMsgs.filter(m =>
-    (m.uid === currentUser.uid && m.toUid === activeDmPeer.uid) ||
-    (m.uid === activeDmPeer.uid && m.toUid === currentUser.uid)
-  );
+  const cutoffMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const msgs = friendsChatMsgs.filter(m => {
+    const ms = m.createdAt?.toMillis ? m.createdAt.toMillis() : (typeof m.createdAt === "number" ? m.createdAt : Date.now());
+    return ms >= cutoffMs && (
+      (m.uid === currentUser.uid && m.toUid === activeDmPeer.uid) ||
+      (m.uid === activeDmPeer.uid && m.toUid === currentUser.uid)
+    );
+  });
   if (!msgs.length) {
     box.innerHTML = `<div class="chat-msg system">Say hi to ${escapeHtml(activeDmPeer.name)}</div>`;
     return;
@@ -767,13 +772,14 @@ function drawBars(tile, data) {
 function renderRoomStage(members, force) {
   const strip = $("stageMembers"); if (!strip) return; const room = currentRoom();
   const list = members?.length ? members : [{ socketId: socket?.id || "me", uid: currentUser.uid, name: currentUser.name, initials: currentUser.initials, img: currentUser.img, role: myRoleInRoom(room) }];
-  const key = list.map(m => [m.socketId, m.name, m.role, m.status, m.hand, m.uid, m.micOn, m.muted].join("|")).join("~");
+  const key = list.map(m => [m.socketId, m.name, m.role, m.status, m.hand, m.uid, m.micOn, m.muted, isMeMember(m) ? isCamOn : m.camOn, isMeMember(m) ? isScreenSharing : m.screenOn, isMeMember(m) ? myYtVideo : m.ytVideo].join("|")).join("~");
   if (!force && key === lastStageKey && strip.children.length) { updateStageLayout(); return; }
   lastStageKey = key; strip.innerHTML = ""; tileEls = {};
   list.forEach((m, i) => {
     const isMe = isMeMember(m), color = avatarColors[i % 6], blocked = Boolean(m.uid) && isBlocked(m.uid), micOn = isMe ? isMicOn : Boolean(m.micOn), role = m.role || "Guest";
+    const mediaBadge = (isMe && isScreenSharing) ? "SCR" : (isMe && isCamOn) ? "CAM" : ((isMe ? myYtVideo : m.ytVideo) ? "YT" : "");
     const tile = document.createElement("div"); tile.className = "strip-tile"; tile.dataset.sid = m.socketId; if (isMe) tile.id = "my-strip-tile";
-    tile.innerHTML = `<img src="${escapeHtml(m.img || FALLBACK_IMG)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"/><div class="strip-fallback" style="display:none;background:${color}">${escapeHtml(m.initials || "U")}</div>${m.status ? `<span class="strip-status">${escapeHtml(m.status)}</span>` : ""}${m.hand ? `<span class="strip-hand">✋</span>` : ""}${(isMe ? myYtVideo : m.ytVideo) ? `<span class="yt-live-badge">YT</span>` : ""}<span class="strip-role ${role === "Co-Owner" ? "co" : ""}" ${role === "Guest" ? 'style="display:none"' : ""}>${escapeHtml(role)}</span>${blocked ? `<span class="strip-blocked">Blocked</span>` : ""}<button type="button" class="strip-gear ${list.length === 1 ? "always" : ""}">⚙</button><span class="strip-muted" style="${micOn ? "display:none" : ""}">🔇</span><span class="strip-name">${escapeHtml(m.name)}${isMe ? " (You)" : ""}</span><div class="tile-bars"><i></i><i></i><i></i><i></i><i></i></div>`;
+    tile.innerHTML = `<img src="${escapeHtml(m.img || FALLBACK_IMG)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"/><div class="strip-fallback" style="display:none;background:${color}">${escapeHtml(m.initials || "U")}</div>${m.status ? `<span class="strip-status">${escapeHtml(m.status)}</span>` : ""}${m.hand ? `<span class="strip-hand">✋</span>` : ""}${mediaBadge ? `<span class="strip-media-tag">${mediaBadge}</span>` : ""}<span class="strip-role ${role === "Co-Owner" ? "co" : ""}" ${role === "Guest" ? 'style="display:none"' : ""}>${escapeHtml(role)}</span>${blocked ? `<span class="strip-blocked">Blocked</span>` : ""}<button type="button" class="strip-gear ${list.length === 1 ? "always" : ""}">⚙</button><span class="strip-muted" style="${micOn ? "display:none" : ""}">🔇</span><span class="strip-name">${escapeHtml(m.name)}${isMe ? " (You)" : ""}</span><div class="tile-bars"><i></i><i></i><i></i><i></i><i></i></div>`;
     tile.querySelector(".strip-gear").onclick = ev => { ev.stopPropagation(); openLearnerPopover(ev, m, tile); };
     tile.onclick = ev => { ev.stopPropagation(); if (isMe) openStatusPopover(tile); else spotlightMember(m, color, tile); };
     strip.appendChild(tile); tileEls[m.socketId] = tile;
