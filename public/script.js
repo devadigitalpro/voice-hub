@@ -471,9 +471,9 @@ function bindDmDoubleClickClose() {
       clearTimeout(roomSocialRowClickTimer);
       roomSocialRowClickTimer = null;
       const row = e.target.closest("[data-room-pm]");
-      if (!row || !isMutualFriend(row.dataset.pmUid)) return;
+      if (!row) return;
       e.preventDefault();
-      openPmSession({ uid: row.dataset.pmUid, name: row.dataset.pmName, img: row.dataset.pmImg }, "dm");
+      seatRoomSocialDm(row);
     });
   }
 }
@@ -1203,6 +1203,37 @@ function renderRoomOpenAvatars() {
     const targetAttr = isFriendDm ? `data-rs-open-uid="${escapeHtml(p.uid)}"` : `data-rs-open-sid="${escapeHtml(p.socketId)}"`;
     return `<button type="button" class="social-open-tab ${active ? "active" : ""}" ${targetAttr} title="${escapeHtml(p.name)} (Double-click to close)"><img src="${escapeHtml(p.img || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'"/></button>`;
   }).join("");
+}
+function seatRoomSocialDm(row) {
+  const uid = row.dataset.pmUid || "";
+  const socketId = row.dataset.pmSid || "";
+  if (row.dataset.pmHere === "1" && socketId) {
+    let peer = pmSessions[socketId]?.peer;
+    if (!peer) {
+      peer = {
+        socketId,
+        uid: uid || null,
+        name: row.dataset.pmName || "Member",
+        img: row.dataset.pmImg || FALLBACK_IMG,
+        role: row.dataset.pmRole || "Guest"
+      };
+      pmSessions[socketId] = { peer, msgs: [], unread: 0 };
+    }
+    if (!roomOpenDmTabs.some(tab => tab.socketId === socketId)) roomOpenDmTabs.push(peer);
+  } else {
+    if (!uid || !isMutualFriend(uid)) return false;
+    if (!roomOpenDmTabs.some(tab => tab.kind === "dm" && String(tab.uid) === String(uid))) {
+      roomOpenDmTabs.push({
+        kind: "dm",
+        uid,
+        name: row.dataset.pmName || "Friend",
+        img: row.dataset.pmImg || FALLBACK_IMG
+      });
+    }
+  }
+  renderRoomOpenAvatars();
+  renderRoomSocialChats();
+  return true;
 }
 function renderRoomSocial() {
   const el = $("roomSocialList"); if (!el) return;
