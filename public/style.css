@@ -130,7 +130,7 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
 .social-header-left { display:flex; align-items:center; gap:4px; overflow-x:auto; flex:1; }
 .social-tab { position:relative; background:none; border:none; border-bottom:2.5px solid transparent; color:var(--text-muted); padding:8px 10px 10px; cursor:pointer; }
 .social-tab.active { color:#38bdf8; border-bottom-color:#38bdf8; }
-.tab-unread-dot { position:absolute; top:4px; right:5px; width:9px; height:9px; border-radius:50%; background:#ef4444; }
+.tab-unread-dot { position:absolute; top:4px; right:5px; width:9px; height:9px; border-radius:50%; background:#38bdf8; box-shadow:0 0 8px rgba(56,189,248,.8); }
 .social-open-avatars { display:flex; align-items:center; gap:6px; padding-left:4px; }
 .social-open-tab { position:relative; background:none; border:none; border-bottom:2.5px solid transparent; padding:4px 3px 6px; cursor:pointer; }
 .social-open-tab.active { border-bottom-color:#38bdf8; }
@@ -162,7 +162,7 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
 .avatar-status-wrap { position:relative; display:inline-flex; flex-shrink:0; }
 .avatar-status-wrap img { width:38px; height:38px; border-radius:50%; object-fit:cover; }
 .online-dot { position:absolute; right:-1px; bottom:-1px; width:12px; height:12px; border-radius:50%; background:#22c55e; border:2px solid #0f172a; }
-.blue-unread-dot { width:9px; height:9px; border-radius:50%; background:#ef4444; }
+.blue-unread-dot { width:9px; height:9px; border-radius:50%; background:#38bdf8; box-shadow:0 0 8px rgba(56,189,248,.8); }
 .social-actions { display:flex; align-items:center; gap:4px; }
 .btn-icon-clean { background:none; border:1px solid transparent; border-radius:8px; width:30px; height:28px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; color:#38bdf8; }
 .btn-icon-clean.blocked { color:#f87171; border-color:rgba(239,68,68,0.45); background:rgba(239,68,68,0.14); }
@@ -303,7 +303,7 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
 .sidebar-top-tabs { display:flex; justify-content:space-around; position:relative; padding:8px 6px; gap:2px; border-bottom:1px solid rgba(56,189,248,0.16); }
 .st-btn { background:none; border:none; color:var(--text-muted); position:relative; flex:1; height:36px; border-radius:9px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
 .st-btn.active { background:rgba(10,132,255,0.22); color:#7dd3fc; box-shadow:inset 0 -2px 0 #38bdf8; }
-.tab-badge { position:absolute; top:2px; right:2px; min-width:16px; height:16px; padding:0 4px; border-radius:999px; background:#ef4444; color:#fff; font-size:10px; font-weight:800; line-height:16px; text-align:center; }
+.tab-badge { position:absolute; top:2px; right:2px; min-width:16px; height:16px; padding:0 4px; border-radius:999px; background:#0284c7; color:#fff; font-size:10px; font-weight:800; line-height:16px; text-align:center; }
 .compact-room-info { display:flex; align-items:center; gap:8px; padding:8px 12px; background:rgba(12,42,74,0.62); border-bottom:1px solid rgba(56,189,248,0.24); }
 .mini-room-dot { width:8px; height:8px; border-radius:50%; background:#38bdf8; flex-shrink:0; }
 .mini-room-text { flex:1; min-width:0; display:flex; flex-direction:column; }
@@ -755,8 +755,44 @@ body.room-active .noise-overlay {
   flex-shrink: 0;
   border: 2px solid #0f172a;
   border-radius: 999px;
-  background: #ef4444;
-  box-shadow: 0 0 8px rgba(239, 68, 68, 0.85);
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.85);
+}
+
+.btn-follow-green {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(34, 197, 94, 0.16);
+  color: #22c55e;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background 0.18s ease, transform 0.15s ease;
+}
+
+.btn-follow-green:hover {
+  border: 0;
+  background: rgba(34, 197, 94, 0.28);
+  color: #4ade80;
+  box-shadow: none;
+  transform: translateY(-1px);
+}
+
+.btn-follow-green svg {
+  flex: 0 0 auto;
+}
+
+.lp-btn.btn-follow-green {
+  gap: 5px;
 }
 
 .btn-follow-plus {
@@ -839,6 +875,45 @@ body.room-active .noise-overlay {
   height: 34px;
   border-radius: 8px;
   font-size: 18px;
+}
+
+#chatToolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+}
+
+#chatToolbar button {
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+}
+
+#chatToolbar button:hover {
+  color: #38bdf8;
+}
+
+#chatMicBtn.muted {
+  color: #f87171;
+}
+
+#chatMicBtn.mic-live {
+  color: #38bdf8;
+}
+
+#chatMicBtn svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.profile-social-stats {
+  margin-top: 3px;
+  color: #94a3b8;
+  font-size: 10px;
+  line-height: 1.4;
 }
 
 .learner-popover {
