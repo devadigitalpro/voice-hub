@@ -415,28 +415,57 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
 
 #socialSignedOut,
 .social-signedout {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  text-align: center !important;
-  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
   width: 100%;
   height: 100%;
   flex: 1;
-  padding: 24px 16px;
+  padding: 24px 18px;
 }
 
-#socialSignedOut p,
-.social-signedout p {
-  width: 100%;
-  max-width: 240px;
-  margin: 0 auto;
-  text-align: center;
+.sso-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+  filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.25));
 }
 
-#socialSignedOut button,
-.social-signedout button {
-  align-self: center;
-  margin: 0 auto;
+.sso-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-main);
+  letter-spacing: -0.01em;
+}
+
+.sso-desc {
+  margin: 0;
+  max-width: 250px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.sso-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+  min-width: 132px;
+  padding: 10px 20px;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(10, 132, 255, 0.35);
+}
+
+.sso-google-hint {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  opacity: 0.9;
 }
