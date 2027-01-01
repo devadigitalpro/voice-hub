@@ -311,6 +311,12 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
   stroke-linejoin: round;
   shape-rendering: geometricPrecision;
 }
+#leaveCallBtn svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+  overflow: visible;
+}
 .vh-call-btn.is-live {
   background: #0a84ff;
   border-color: #7dd3fc;

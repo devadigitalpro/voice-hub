@@ -68,7 +68,7 @@ let supporterUntil = 0;
 const peers = {};
 let iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
 let masterGain = null, monitorGain = null, localAnalyser = null, localAnalyserData = null;
-let roomChatMsgs = [], roomChatClearedAt = 0, pmSessions = {}, privateSession = null, chatUnread = 0;
+let roomChatMsgs = [], roomChatClearedAt = 0, pmSessions = {}, privateSession = null, chatUnread = 0, roomPmSeenIds = new Set();
 let roomSocialFilter = "all", roomSocialSearch = "", roomSocialTab = "people", roomOpenDmTabs = [];
 let roomDmTabClickTimer = null;
 let myHandRaised = false, myStatus = "", isDeafened = false, chatAttach = null, chatTypingTimer = null, lastTypingSent = 0;
@@ -697,7 +697,7 @@ async function joinRoom(id) {
   pushSessionRecentRoom(id);
   currentRoomId = String(id); isRoomMinimized = false; isMicOn = false; myHandRaised = false; myStatus = "";
   document.body.classList.add("room-active");
-  roomChatMsgs = []; roomChatClearedAt = 0; chatUnread = 0; pmSessions = {}; privateSession = null; roomOpenDmTabs = []; lastStageKey = "";
+  roomChatMsgs = []; roomChatClearedAt = 0; chatUnread = 0; pmSessions = {}; privateSession = null; roomOpenDmTabs = []; roomPmSeenIds = new Set(); lastStageKey = "";
   closeRoomPopovers(); syncMicUi(); syncRaiseHandUi(); syncDeafenUi(); syncVideoCallStopBtn(); renderPmBar(); updateUnreadBadges(); ensureAudio();
   $("socialPanel")?.classList.remove("open"); syncBodyScrollLock();
   $("minimizedRoomBar").style.display = "none"; $("lobbyView").style.display = "none"; $("roomView").style.display = "flex"; $("lobbyFabs").style.display = "none";
@@ -1174,17 +1174,40 @@ function renderRoomChat() {
 }
 function handleRoomPmMessage(message) {
   if (!message || !currentRoomId || String(message.roomId) !== String(currentRoomId)) return;
-  const sentByMe = String(message.fromSocketId) === String(socket?.id);
+  if (message.scope && message.scope !== "room-only") return;
+  const mySocketId = String(socket?.id || "");
+  const myUid = String(currentUser?.uid || "");
+  const fromSocketId = String(message.fromSocketId || "");
+  const toSocketId = String(message.toSocketId || "");
+  const fromUid = String(message.fromUid || "");
+  const toUid = String(message.toUid || "");
+  const isParticipant = Boolean(
+    (mySocketId && (fromSocketId === mySocketId || toSocketId === mySocketId)) ||
+    (myUid && (fromUid === myUid || toUid === myUid))
+  );
+  if (!isParticipant) return;
+  if (message.id) {
+    const messageId = String(message.id);
+    if (roomPmSeenIds.has(messageId)) return;
+    roomPmSeenIds.add(messageId);
+    if (roomPmSeenIds.size > 500) roomPmSeenIds.delete(roomPmSeenIds.values().next().value);
+  }
+  const sentByMe = Boolean(
+    (mySocketId && fromSocketId === mySocketId) ||
+    (myUid && fromUid === myUid)
+  );
   if (!sentByMe && message.fromUid && isBlocked(message.fromUid)) return;
   if (!sentByMe) vhNotifyIncomingMessage({ uid: message.fromUid, socketId: message.fromSocketId, text: message.text });
   const peer = sentByMe
     ? { socketId: message.toSocketId, uid: message.toUid || null, name: message.toName || "Member", img: message.toImg || FALLBACK_IMG, role: message.toRole || "Guest" }
     : { socketId: message.fromSocketId, uid: message.fromUid || null, name: message.fromName || "Member", img: message.fromImg || FALLBACK_IMG, role: message.fromRole || "Guest" };
-  if (!peer.socketId || peer.socketId === socket?.id) return;
+  if (!peer.socketId || peer.socketId === mySocketId) return;
   const activePeer = privateSession?.kind === "pm" ? privateSession.peer : null;
   const activePeerMatches = sentByMe && activePeer && (
     (activePeer.uid && String(activePeer.uid) === String(peer.uid || "")) ||
-    String(activePeer.socketId || "") === String(message.toSocketId || "")
+    String(activePeer.socketId || "") === String(message.toSocketId || "") ||
+    (!activePeer.uid && !activePeer.socketId && activePeer.name &&
+      String(activePeer.name).toLocaleLowerCase() === String(message.toName || "").toLocaleLowerCase())
   );
   if (activePeerMatches) {
     const oldKey = String(activePeer.socketId ?? "undefined");
@@ -1204,7 +1227,9 @@ function handleRoomPmMessage(message) {
     privateSession.peer = peer;
     const tab = roomOpenDmTabs.find(item => item.kind !== "dm" && (
       String(item.socketId || "") === String(activePeer.socketId || "") ||
-      (peer.uid && String(item.uid || "") === String(peer.uid))
+      (peer.uid && String(item.uid || "") === String(peer.uid)) ||
+      (!activePeer.uid && !activePeer.socketId && activePeer.name &&
+        String(item.name || "").toLocaleLowerCase() === String(activePeer.name).toLocaleLowerCase())
     ));
     if (tab) Object.assign(tab, peer);
   }
@@ -1242,7 +1267,7 @@ function handleRoomPmMessage(message) {
 }
 async function sendChat() {
   const input = $("chatInput"), t = (input?.value || "").trim(); if ((!t && !chatAttach) || !currentRoomId) return;
-  if (privateSession) { if (privateSession.kind === "pm") socket?.emit("room-pm", { roomId: currentRoomId, toSocketId: privateSession.peer.socketId, toUid: privateSession.peer.uid || "", text: t, image: chatAttach }); else if (currentUser.uid && db) await db.collection("friendsChat").add({ uid: currentUser.uid, toUid: privateSession.peer.uid, user: currentUser.name, text: t, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); }
+  if (privateSession) { if (privateSession.kind === "pm") socket?.emit("room-pm", { roomId: currentRoomId, toSocketId: privateSession.peer.socketId, toUid: privateSession.peer.uid || "", toName: privateSession.peer.name || "", text: t, image: chatAttach }); else if (currentUser.uid && db) await db.collection("friendsChat").add({ uid: currentUser.uid, toUid: privateSession.peer.uid, user: currentUser.name, text: t, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); }
   else socket?.emit("chat-message", { roomId: currentRoomId, user: currentUser.name, text: t, image: chatAttach });
   if (input) input.value = ""; chatAttach = null; renderAttachPreview();
 }

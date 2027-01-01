@@ -301,37 +301,68 @@ io.on("connection", socket => {
     io.to(target.socketId).emit("pm", { from: { socketId: me.socketId, uid: me.uid || null, name: me.name, img: me.img, role: msg.role }, msg });
     socket.emit("pm-sent", { targetSocketId: target.socketId, msg });
   });
-  socket.on("room-pm", ({ roomId, toSocketId, toUid, text, image }) => {
+  socket.on("room-pm", ({ roomId, toSocketId, toUid, toName, text, image }) => {
     const r = roomOf(socket.id);
-    if (!r || String(r.id) !== String(roomId) || (!toSocketId && !toUid)) return;
+    if (!r || String(r.id) !== String(roomId) || (!toSocketId && !toUid && !toName)) return;
     const sender = r.members.find(m => m.socketId === socket.id);
-    const target =
-      r.members.find(m => toSocketId && m.socketId === toSocketId) ||
-      r.members.find(m => toUid && String(m.uid || "") === String(toUid));
-    if (!sender || !target || target.socketId === sender.socketId || !throttle(() => pmTimes, 10, 4000)) return;
+    if (!sender) return;
+    const requestedUid = String(toUid || "").trim();
+    const requestedSocketId = String(toSocketId || "");
+    let targets = [];
+    if (requestedUid) {
+      targets = r.members.filter(m => String(m.uid || "") === requestedUid);
+    } else if (requestedSocketId) {
+      const bySocket = r.members.find(m => m.socketId === requestedSocketId);
+      if (bySocket) {
+        targets = bySocket.uid
+          ? r.members.filter(m => String(m.uid) === String(bySocket.uid))
+          : [bySocket];
+      }
+    } else if (toName) {
+      const requestedName = cleanStr(toName, 60).toLocaleLowerCase();
+      const nameMatches = r.members.filter(m => cleanStr(m.name, 60).toLocaleLowerCase() === requestedName);
+      const sameAccountMatches = nameMatches.length > 0 && nameMatches.every(m =>
+        m.uid && String(m.uid) === String(nameMatches[0].uid)
+      );
+      if (sameAccountMatches) {
+        targets = r.members.filter(m => String(m.uid) === String(nameMatches[0].uid));
+      } else if (nameMatches.length === 1) {
+        const namedMember = nameMatches[0];
+        targets = namedMember.uid
+          ? r.members.filter(m => String(m.uid) === String(namedMember.uid))
+          : nameMatches;
+      }
+    }
+    targets = targets.filter(m =>
+      m.socketId !== sender.socketId &&
+      !(sender.uid && m.uid && String(m.uid) === String(sender.uid))
+    );
+    if (!targets.length || !throttle(() => pmTimes, 10, 4000)) return;
     const cleanText = cleanStr(text, MAX_TEXT);
     const cleanImage = typeof image === "string" && image.startsWith("data:image/") && image.length <= MAX_IMAGE ? image : null;
     if (!cleanText && !cleanImage) return;
+    const primaryTarget = targets[0];
     const payload = {
       id: crypto.randomUUID(),
       isPm: true,
+      scope: "room-only",
       roomId: String(r.id),
       fromSocketId: sender.socketId,
       fromUid: sender.uid || "",
       fromName: sender.name || "Member",
       fromImg: sender.img || "",
       fromRole: getRole(r, sender),
-      toSocketId: target.socketId,
-      toUid: target.uid || "",
-      toName: target.name || "Member",
-      toImg: target.img || "",
-      toRole: getRole(r, target),
+      toSocketId: primaryTarget.socketId,
+      toUid: primaryTarget.uid || "",
+      toName: primaryTarget.name || "Member",
+      toImg: primaryTarget.img || "",
+      toRole: getRole(r, primaryTarget),
       text: cleanText,
       image: cleanImage,
       ts: Date.now()
     };
-    io.to(target.socketId).emit("room-pm", payload);
-    socket.emit("room-pm", payload);
+    const recipientSocketIds = new Set([sender.socketId, ...targets.map(m => m.socketId)]);
+    recipientSocketIds.forEach(sid => io.to(sid).emit("room-pm", payload));
   });
   socket.on("report", ({ roomId, targetUid, targetName, text }) => {
     reports.push({ at: Date.now(), fromSocket: socket.id, roomId: cleanStr(roomId, 20), targetUid: cleanStr(targetUid, 60), targetName: cleanStr(targetName, 40), text: cleanStr(text, 200) });
