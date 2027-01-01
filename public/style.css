@@ -291,21 +291,22 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
   width: 44px;
   height: 44px;
   border-radius: 13px;
-  border: 1px solid rgba(148, 163, 184, 0.28);
+  border: 1px solid rgba(148, 163, 184, 0.26);
   background: rgba(34, 46, 68, 0.95);
   color: #f8fafc;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  overflow: hidden;
   transition: transform 0.14s ease, box-shadow 0.16s ease, background 0.16s ease, border-color 0.16s ease;
 }
 .vh-call-btn svg {
-  width: 21px;
-  height: 21px;
+  width: 22px;
+  height: 22px;
   stroke: #fff;
   fill: none;
-  stroke-width: 2.2;
+  stroke-width: 2.1;
   stroke-linecap: round;
   stroke-linejoin: round;
   shape-rendering: geometricPrecision;
@@ -317,17 +318,17 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
   box-shadow: 0 0 18px rgba(10, 132, 255, 0.72);
 }
 .vh-call-btn.is-muted {
-  background: #ff3b30;
-  border-color: #ff6b6b;
-  color: #fff;
-  box-shadow: 0 0 16px rgba(255, 59, 48, 0.58);
+  background: rgba(127, 29, 29, 0.52);
+  border-color: rgba(255, 92, 92, 0.92);
+  color: #ffd6d6;
+  box-shadow: 0 0 18px rgba(255, 59, 48, 0.55);
 }
 .vh-call-btn.is-end,
 .vh-call-btn.is-stop {
   background: #ff3b30;
-  border-color: #ff6b6b;
+  border-color: #ff8a80;
   color: #fff;
-  box-shadow: 0 0 16px rgba(255, 59, 48, 0.58);
+  box-shadow: 0 0 18px rgba(255, 59, 48, 0.65);
 }
 .vh-call-btn.is-stop svg rect { fill: #fff; stroke: none; }
 .vh-call-btn:active { transform: scale(0.95); }
