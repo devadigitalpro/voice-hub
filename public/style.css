@@ -279,6 +279,56 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
 .ctrl-icon-btn.leave { background:var(--red-leave); color:#fff; }
 .ctrl-icon-btn.danger-stop { background:rgba(239,68,68,0.22); border-color:rgba(239,68,68,0.75); color:#fca5a5; }
 .ctrl-icon-btn.stop-yt { background:#dc2626; color:#fff; }
+.room-main-area .floating-controls.vh-top-call-bar {
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: 18px;
+  background: rgba(8, 20, 42, 0.92);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+.vh-call-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(30, 41, 59, 0.88);
+  color: #e2e8f0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+.vh-call-btn svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.vh-call-btn.is-live {
+  background: #0a84ff;
+  border-color: #7dd3fc;
+  color: #fff;
+  box-shadow: 0 0 18px rgba(10, 132, 255, 0.65);
+}
+.vh-call-btn.is-muted {
+  background: rgba(239, 68, 68, 0.24);
+  border-color: rgba(248, 113, 113, 0.9);
+  color: #f87171;
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.35);
+}
+.vh-call-btn.is-end,
+.vh-call-btn.is-stop {
+  background: #ef4444;
+  border-color: #fca5a5;
+  color: #fff;
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.55);
+}
+.vh-call-btn:active { transform: scale(0.95); }
 .room-main-area .inline-perm-bar { display:flex; align-items:center; gap:10px; padding:8px 14px; border-radius:12px; position:absolute; top:68px; left:50%; transform:translateX(-50%); z-index:20; background:rgba(15,23,42,0.96); border:1px solid rgba(56,189,248,0.5); font-size:12.5px; }
 .room-main-area .spotlight-area { flex:1; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; overflow:hidden; padding:68px 20px 12px; }
 .spotlight-card { display:flex; flex-direction:column; align-items:center; gap:12px; padding:24px 36px; border-radius:22px; background:rgba(15,25,42,0.72); border:1px solid rgba(56,189,248,0.28); backdrop-filter:blur(18px); }

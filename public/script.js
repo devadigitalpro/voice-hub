@@ -196,6 +196,7 @@ function syncMicUi() {
   const btn = $("micBtn"); if (!btn) return;
   btn.classList.toggle("active", isMicOn); btn.classList.toggle("muted-black", !isMicOn);
   btn.classList.toggle("mic-live", isMicOn); btn.classList.toggle("muted", !isMicOn);
+  btn.classList.toggle("is-live", isMicOn); btn.classList.toggle("is-muted", !isMicOn);
   btn.innerHTML = isMicOn ? SVG_MIC_LIVE : SVG_MIC_MUTED;
   btn.setAttribute("aria-label", isMicOn ? "Mute microphone" : "Unmute microphone");
   const chatBtn = $("chatMicBtn");
@@ -251,11 +252,18 @@ async function startScreenShare(opts = {}) {
 function stopScreenShare() { screenStream?.getTracks().forEach(t => t.stop()); screenStream = null; isScreenSharing = false; $("shareBtn")?.classList.remove("active"); emitMediaState(); syncVideoCallStopBtn(); }
 function syncVideoCallStopBtn() {
   const btn = $("stopVideoCallBtn");
-  if (btn) btn.style.display = isCamOn || isScreenSharing ? "flex" : "none";
+  const camBtn = $("camBtn"), shareBtn = $("shareBtn");
+  camBtn?.classList.toggle("is-live", isCamOn);
+  shareBtn?.classList.toggle("is-live", isScreenSharing);
+  camBtn?.setAttribute("aria-pressed", String(isCamOn));
+  camBtn?.setAttribute("aria-label", isCamOn ? "Camera on" : "Camera off");
+  shareBtn?.setAttribute("aria-pressed", String(isScreenSharing));
+  shareBtn?.setAttribute("aria-label", isScreenSharing ? "Screen sharing on" : "Screen sharing off");
+  if (btn) btn.style.display = isScreenSharing ? "inline-flex" : "none";
 }
-function stopVideoCall() {
-  if (isCamOn) stopCamera();
-  if (isScreenSharing) stopScreenShare();
+function stopScreenShareFromControl() {
+  if (!isScreenSharing) return;
+  stopScreenShare();
   resetSpotlightHint();
   renderRoomStage(currentRoom()?.members, true);
   syncVideoCallStopBtn();
