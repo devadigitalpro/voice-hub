@@ -107,23 +107,14 @@
 
   <section class="room-fullscreen" id="roomView" style="display:none;">
     <div class="room-main-area" id="roomMainArea">
-      <div class="floating-controls glass-surface" id="floatingControls">
-        <button type="button" class="ctrl-icon-btn muted-black" id="micBtn" title="Toggle Microphone" onclick="toggleMic()">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-        </button>
-        <button type="button" class="ctrl-icon-btn" id="camBtn" title="Camera" onclick="promptMediaPermission('camera')">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-        </button>
-        <button type="button" class="ctrl-icon-btn" id="shareBtn" title="Screen Share" onclick="promptMediaPermission('screen')">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-        </button>
-        <span class="signal-ind" id="signalInd" title="Connectivity Quality"><i></i><i></i><i></i></span>
-        <button type="button" class="ctrl-icon-btn leave" title="Leave Room" onclick="openLeaveConfirm()">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
-        </button>
-        <button type="button" class="ctrl-icon-btn danger-stop" id="stopVideoCallBtn" title="Stop Video Call" onclick="stopVideoCall()" style="display:none;">⏹</button>
-        <button type="button" class="ctrl-icon-btn stop-yt" id="stopYtBtn" title="Stop Stream" style="display:none;" onclick="stopMyYoutubeStream()">■</button>
+      <div class="floating-controls room-controls glass-surface" id="roomControls">
+        <button type="button" class="ctrl-icon-btn ctrl-btn muted-black" id="micBtn" title="Mic" aria-label="Toggle microphone" onclick="toggleMic()">🎤</button>
+        <button type="button" class="ctrl-icon-btn ctrl-btn" id="camBtn" title="Camera" aria-label="Toggle camera" onclick="promptMediaPermission('camera')">📷</button>
+        <button type="button" class="ctrl-icon-btn ctrl-btn" id="shareBtn" title="Screen Share" aria-label="Share screen" onclick="promptMediaPermission('screen')">🖥</button>
+        <button type="button" class="ctrl-icon-btn ctrl-btn leave" id="leaveCallBtn" title="Leave Call" aria-label="Leave call" onclick="openLeaveConfirm()">📞</button>
+        <button type="button" class="ctrl-icon-btn ctrl-btn danger-stop" id="stopVideoCallBtn" title="Stop Video/Screen" aria-label="Stop camera and screen sharing" onclick="stopVideoCall()" style="display:none;">⏹</button>
       </div>
+      <button type="button" class="ctrl-icon-btn stop-yt yt-stop-floating" id="stopYtBtn" title="Stop YouTube Stream" aria-label="Stop YouTube stream" style="display:none;" onclick="stopMyYoutubeStream()">■</button>
 
       <div id="inlinePermBar" class="inline-perm-bar" style="display:none;">
         <span id="inlinePermText">Allow permission?</span>
@@ -137,9 +128,9 @@
         <div class="bottom-strip thin-scroll" id="stageMembers"></div>
       </div>
       <div id="roomReactionDock" class="room-reaction-dock">
-        <button type="button" aria-label="Raise hand" title="Raise hand" onclick="toggleHand()">✋</button>
-        <button type="button" aria-label="Reactions" title="Reactions" onclick="toggleEmojiPicker()">😀</button>
-        <button type="button" aria-label="Cycle participant layout" title="Cycle participant layout" onclick="cycleRoomLayout()">⋯</button>
+        <button type="button" id="raiseHandBtn" aria-label="Raise hand" title="Raise hand" aria-pressed="false" onclick="toggleRaiseHand()">✋</button>
+        <button type="button" id="emojiDockBtn" aria-label="Reactions and status" title="Reactions &amp; Status" onclick="toggleReactionPopover()">😀</button>
+        <button type="button" id="layoutDockBtn" aria-label="Layout" title="Layout" onclick="openLayoutModal()">⋯</button>
       </div>
     </div>
 
@@ -161,6 +152,7 @@
         <button type="button" class="st-btn" id="rtMinimizeTab" title="Minimize to Lobby" onclick="minimizeToLobby()">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
         </button>
+        <button type="button" id="mobileSidebarToggle" class="mobile-sidebar-toggle" title="Toggle Panel" aria-label="Collapse room panel" aria-expanded="true" onclick="toggleMobileSidebar()">▾</button>
       </div>
 
       <div class="sidebar-room-info compact-room-info" id="roomInfoBox">

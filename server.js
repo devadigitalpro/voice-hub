@@ -279,7 +279,7 @@ io.on("connection", socket => {
       io.to(String(r.id)).emit("rooms-updated", rooms);
     }
   });
-  socket.on("set-status", ({ status }) => { const r = roomOf(socket.id), m = r?.members.find(x => x.socketId === socket.id); if (m) { m.status = ["", "AFK", "BRB", "Busy", ".zZ"].includes(status) ? status : ""; io.emit("rooms-updated", rooms); } });
+  socket.on("set-status", ({ status }) => { const r = roomOf(socket.id), m = r?.members.find(x => x.socketId === socket.id); if (m) { m.status = ["", "AFK", "BRB", "Busy", "🎶", ".zZ"].includes(status) ? status : ""; io.emit("rooms-updated", rooms); } });
   socket.on("reaction", ({ emoji }) => { const r = roomOf(socket.id), e = String(emoji || "").slice(0, 8); if (r && e) io.to(String(r.id)).emit("reaction", { socketId: socket.id, emoji: e }); });
   socket.on("leave-room", roomId => { socket.leave(String(roomId)); removeMemberFromAllRooms(socket.id); });
   socket.on("chat-message", ({ roomId, text, image }) => {
