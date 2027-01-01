@@ -842,6 +842,10 @@ body.room-active .noise-overlay {
   box-shadow: 0 0 8px rgba(56, 189, 248, 0.85);
 }
 
+.social-item .avatar-status-wrap > .dm-unread-dot {
+  display: none !important;
+}
+
 .btn-follow-green {
   display: inline-flex;
   align-items: center;
