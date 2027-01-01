@@ -175,19 +175,20 @@
         </div>
         <div class="chat-messages thin-scroll" id="chatMessages"></div>
         <div id="chatAttachPreview" class="attach-preview" style="display:none;"></div>
-        <div class="chat-toolbar" id="chatToolbar">
-          <button type="button" id="emojiBtn" class="chat-toolbar-btn" title="Emoji">😊</button>
-          <button type="button" id="attachBtn" class="chat-toolbar-btn" title="Attach image">📎</button>
-          <button type="button" id="chatImageBtn" class="chat-toolbar-btn" title="Image / GIF">🖼</button>
-          <button type="button" id="chatMagicMicBtn" class="chat-toolbar-btn" title="Magic Mic" aria-label="Open Magic Mic tools" onclick="openMagicMicPanel()">✨</button>
-          <span class="chat-toolbar-sp"></span>
-          <span id="chatTyping" class="chat-typing"></span>
-        </div>
-        <div id="emojiPicker" class="emoji-picker" style="display:none;"></div>
-        <form class="chat-form" id="chatForm">
-          <input type="text" id="chatInput" placeholder="Type a message..." autocomplete="off" />
-          <button type="submit" class="btn-send" title="Send">➤</button>
+        <form class="chat-form vh-chat-composer" id="chatForm">
+          <input type="text" id="chatInput" class="vh-chat-input" placeholder="Type a message..." autocomplete="off" />
+          <div class="vh-chat-composer-bottom">
+            <div class="chat-toolbar vh-chat-tools" id="chatToolbar">
+              <button type="button" id="emojiBtn" class="chat-toolbar-btn" title="Emoji" aria-label="Emoji">😊</button>
+              <button type="button" id="attachBtn" class="chat-toolbar-btn" title="Attach image" aria-label="Attach image">📎</button>
+              <button type="button" id="chatImageBtn" class="chat-toolbar-btn vh-chat-gif-btn" title="GIF / image" aria-label="Choose GIF or image">GIF</button>
+              <button type="button" id="chatMagicMicBtn" class="chat-toolbar-btn" title="Effects" aria-label="Open chat effects" onclick="openMagicMicPanel()">🪄</button>
+              <span id="chatTyping" class="chat-typing"></span>
+            </div>
+            <button type="submit" class="btn-send vh-chat-send-btn" title="Send" aria-label="Send message">➤</button>
+          </div>
         </form>
+        <div id="emojiPicker" class="emoji-picker" style="display:none;"></div>
         <input type="file" id="chatFileInput" accept="image/*" style="display:none;" />
       </div>
 

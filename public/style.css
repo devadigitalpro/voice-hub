@@ -1179,3 +1179,102 @@ body.room-active .noise-overlay {
   width: min(340px, calc(100vw - 28px));
   padding: 14px;
 }
+
+.vh-chat-composer {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 8px;
+  margin: 8px 10px 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 14px;
+  background: rgba(9, 21, 40, 0.94);
+  box-shadow: inset 0 0 0 1px rgba(14, 165, 233, 0.14);
+}
+
+.vh-chat-composer .vh-chat-input {
+  width: 100%;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #f8fafc;
+  font-size: 13.5px;
+  line-height: 1.4;
+  box-shadow: none;
+}
+
+.vh-chat-input::placeholder { color: #94a3b8; }
+
+.vh-chat-composer-bottom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#chatToolbar.vh-chat-tools {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+}
+
+#chatToolbar.vh-chat-tools .chat-toolbar-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+#chatToolbar.vh-chat-tools .chat-toolbar-btn:hover {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+}
+
+#chatToolbar .vh-chat-gif-btn { font-size: 11px; }
+#chatTyping {
+  max-width: 76px;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vh-chat-composer .vh-chat-send-btn {
+  display: inline-flex;
+  flex: 0 0 38px;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: #0a84ff;
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(10, 132, 255, 0.5);
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.vh-chat-composer .vh-chat-send-btn:hover { background: #38bdf8; }
+.vh-chat-composer .vh-chat-send-btn:active { transform: scale(0.95); }
+.vh-chat-composer .gemini-sparkle,
+.vh-chat-composer [class*="sparkle"],
+.vh-chat-composer [data-action="mic"] { display: none !important; }
