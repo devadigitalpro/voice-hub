@@ -188,6 +188,8 @@ function closeSelfBanModal() { $("selfBanModal")?.classList.remove("show"); }
 function syncMicUi() {
   const btn = $("micBtn"); if (!btn) return;
   btn.classList.toggle("active", isMicOn); btn.classList.toggle("muted-black", !isMicOn);
+  btn.classList.toggle("mic-live", isMicOn); btn.classList.toggle("muted", !isMicOn);
+  btn.textContent = isMicOn ? "🎤" : "🔇";
   localStream?.getAudioTracks().forEach(t => { t.enabled = isMicOn; });
   const tile = $("my-strip-tile"); const mi = tile?.querySelector(".strip-muted"); if (mi) mi.style.display = isMicOn ? "none" : "";
 }
@@ -346,6 +348,13 @@ function renderOpenDmTabs() {
   const wrap = $("socialOpenAvatars"); if (!wrap) return;
   wrap.innerHTML = openDmTabs.map(p => `<button type="button" class="social-open-tab ${socialView === "dm" && activeDmPeer?.uid === p.uid ? "active" : ""}" data-open-tab-uid="${escapeHtml(p.uid)}" title="${escapeHtml(p.name)} (Double-click to close)"><img src="${escapeHtml(p.img || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'"/>${isUserOnline(p.uid) ? `<span class="online-dot" style="width:9px;height:9px;"></span>` : ""}</button>`).join("");
 }
+function filterDmMessagesLast7Days(msgs) {
+  const cutoffMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  return (msgs || []).filter(m => {
+    const ms = m.createdAt?.toMillis ? m.createdAt.toMillis() : (typeof m.createdAt === "number" ? m.createdAt : Date.now());
+    return ms >= cutoffMs;
+  });
+}
 function setSocialView(view) {
   socialView = view;
   document.querySelectorAll(".social-tab").forEach(t => t.classList.toggle("active", (view === "people" && t.dataset.tab === "people") || (view === "chat-list" && t.dataset.tab === "chat")));
@@ -372,7 +381,8 @@ function renderSocialList() {
   el.innerHTML = list.length ? list.map(f => {
     const uRoom = findUserRoom(f.uid), inMyRoom = uRoom && currentRoomId && String(uRoom.id) === String(currentRoomId);
     const pinned = pinnedFriendUids.includes(String(f.uid)), isTarget = pendingUnfollowUid === f.uid;
-    return `<div class="social-item ${isTarget ? "unfollow-target" : ""}"><button type="button" class="btn-star-pin ${pinned ? "pinned" : ""}" data-pin-uid="${escapeHtml(f.uid)}">${pinned ? "★" : "☆"}</button><div class="social-item-left" data-open-dm="${escapeHtml(f.uid)}" data-open-name="${escapeHtml(f.name || "")}" data-open-img="${escapeHtml(f.img || "")}"><div class="avatar-status-wrap"><img src="${escapeHtml(f.img || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'"/>${isUserOnline(f.uid) ? `<span class="online-dot"></span>` : ""}</div><div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name || f.uid)}${isTarget ? `<span class="warn-badge">⚠️</span>` : ""}</span>${uRoom ? `<span class="social-item-sub">In: ${escapeHtml(uRoom.topic)}</span>` : ""}</div></div><div class="social-actions">${uRoom && !inMyRoom ? `<button type="button" class="btn-icon-clean" data-preview-room="${escapeHtml(f.uid)}">${SVG_PHONE}</button>` : ""}${inMyRoom ? `<span class="with-you-tag">With you</span>` : ""}${!showingFollowersMode ? `<button type="button" class="btn-icon-clean unfollow" data-unfollow="${escapeHtml(f.uid)}" data-unfollow-name="${escapeHtml(f.name || "")}">${SVG_UNFOLLOW}</button>` : ""}</div></div>`;
+    const isFollowing = myFollowing.some(x => x.uid === f.uid);
+    return `<div class="social-item ${isTarget ? "unfollow-target" : ""}"><button type="button" class="btn-star-pin ${pinned ? "pinned" : ""}" data-pin-uid="${escapeHtml(f.uid)}">${pinned ? "★" : "☆"}</button><div class="social-item-left" data-open-dm="${escapeHtml(f.uid)}" data-open-name="${escapeHtml(f.name || "")}" data-open-img="${escapeHtml(f.img || "")}"><div class="avatar-status-wrap"><img src="${escapeHtml(f.img || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'"/>${isUserOnline(f.uid) ? `<span class="online-dot"></span>` : ""}</div><div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name || f.uid)}${isTarget ? `<span class="warn-badge">⚠️</span>` : ""}</span>${uRoom ? `<span class="social-item-sub">In: ${escapeHtml(uRoom.topic)}</span>` : ""}</div></div><div class="social-actions">${showingFollowersMode && !isFollowing ? `<button type="button" class="btn-follow-plus" data-follow-uid="${escapeHtml(f.uid)}" data-follow-name="${escapeHtml(f.name || "")}" data-follow-img="${escapeHtml(f.img || "")}" aria-label="Follow ${escapeHtml(f.name || "user")}" title="Follow">+</button>` : ""}${uRoom && !inMyRoom ? `<button type="button" class="btn-icon-clean" data-preview-room="${escapeHtml(f.uid)}">${SVG_PHONE}</button>` : ""}${inMyRoom ? `<span class="with-you-tag">With you</span>` : ""}${!showingFollowersMode ? `<button type="button" class="btn-icon-clean unfollow" data-unfollow="${escapeHtml(f.uid)}" data-unfollow-name="${escapeHtml(f.name || "")}">${SVG_UNFOLLOW}</button>` : ""}</div></div>`;
   }).join("") : `<div class="chat-msg system">No users found.</div>`;
 }
 function renderSocialChatList() {
@@ -383,14 +393,10 @@ function renderSocialChatList() {
 }
 function renderSocialDm() {
   const box = $("socialChatContent"); if (!box || !activeDmPeer) return;
-  const cutoffMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  const msgs = friendsChatMsgs.filter(m => {
-    const ms = m.createdAt?.toMillis ? m.createdAt.toMillis() : (typeof m.createdAt === "number" ? m.createdAt : Date.now());
-    return ms >= cutoffMs && (
-      (m.uid === currentUser.uid && m.toUid === activeDmPeer.uid) ||
-      (m.uid === activeDmPeer.uid && m.toUid === currentUser.uid)
-    );
-  });
+  const msgs = filterDmMessagesLast7Days(friendsChatMsgs.filter(m =>
+    (m.uid === currentUser.uid && m.toUid === activeDmPeer.uid) ||
+    (m.uid === activeDmPeer.uid && m.toUid === currentUser.uid)
+  ));
   if (!msgs.length) {
     box.innerHTML = `<div class="chat-msg system">Say hi to ${escapeHtml(activeDmPeer.name)}</div>`;
     return;
@@ -608,6 +614,11 @@ document.addEventListener("DOMContentLoaded", () => {
   $("socialOpenAvatars")?.addEventListener("dblclick", e => { const b = e.target.closest("[data-open-tab-uid]"); if (b) closeDmTab(b.dataset.openTabUid); });
   $("socialSignInBtn")?.addEventListener("click", () => auth?.signInWithPopup(provider));
   const handleSocialRowClick = async (e) => {
+    const follow = e.target.closest("[data-follow-uid]");
+    if (follow) {
+      await followUser({ uid: follow.dataset.followUid, name: follow.dataset.followName, img: follow.dataset.followImg });
+      return;
+    }
     const pin = e.target.closest("[data-pin-uid]"); if (pin) { togglePinFriend(pin.dataset.pinUid); return; }
     const openDm = e.target.closest("[data-open-dm]"); if (openDm) { openFriendDm(openDm.dataset.openDm, openDm.dataset.openName, openDm.dataset.openImg); return; }
     const prev = e.target.closest("[data-preview-room]"); if (prev) { openRoomPreviewModal(prev.dataset.previewRoom); return; }
@@ -948,9 +959,10 @@ function renderRoomSocial() {
   el.innerHTML = list.length ? list.map(f => {
     const pinned = Boolean(f.uid) && pinnedFriendUids.includes(String(f.uid));
     const isTarget = roomPendingUnfollowUid === f.uid;
+    const isFollowing = Boolean(f.uid) && myFollowing.some(x => x.uid === f.uid);
     const hasUnread = Boolean(f.uid) && friendsChatMsgs.some(m => (m.createdAt?.toMillis ? m.createdAt.toMillis() : 0) > lastReadDmAt && m.uid === f.uid && (!m.toUid || m.toUid === currentUser.uid));
     const peerObj = roomMemberByUid(f.uid) || f;
-    return `<div class="social-item ${isTarget ? "unfollow-target" : ""}">${f.uid ? `<button type="button" class="btn-star-pin ${pinned ? "pinned" : ""}" data-room-pin="${escapeHtml(f.uid)}">${pinned ? "★" : "☆"}</button>` : ""}<div class="social-item-left" data-room-pm="1" data-pm-sid="${escapeHtml(peerObj.socketId || "")}" data-pm-uid="${escapeHtml(f.uid || "")}" data-pm-name="${escapeHtml(f.name || "")}" data-pm-img="${escapeHtml(f.img || "")}" data-pm-role="${escapeHtml(peerObj.role || "Guest")}" data-pm-here="${f.here ? "1" : "0"}"><div class="avatar-status-wrap"><img src="${escapeHtml(f.img || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'"/>${f.here || isUserOnline(f.uid) ? `<span class="online-dot"></span>` : ""}</div><div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name || f.uid)}${isTarget ? `<span class="warn-badge">⚠️</span>` : ""}</span>${f.here ? `<span class="social-item-sub">In this room</span>` : ""}</div></div><div class="social-actions">${hasUnread ? `<span class="blue-unread-dot"></span>` : ""}${f.uid && myFollowing.some(x => x.uid === f.uid) ? `<button type="button" class="btn-icon-clean unfollow" data-room-unfollow="${escapeHtml(f.uid)}" data-room-unfollow-name="${escapeHtml(f.name || "")}">${SVG_UNFOLLOW}</button>` : ""}</div></div>`;
+    return `<div class="social-item ${isTarget ? "unfollow-target" : ""}">${f.uid ? `<button type="button" class="btn-star-pin ${pinned ? "pinned" : ""}" data-room-pin="${escapeHtml(f.uid)}">${pinned ? "★" : "☆"}</button>` : ""}<div class="social-item-left" data-room-pm="1" data-pm-sid="${escapeHtml(peerObj.socketId || "")}" data-pm-uid="${escapeHtml(f.uid || "")}" data-pm-name="${escapeHtml(f.name || "")}" data-pm-img="${escapeHtml(f.img || "")}" data-pm-role="${escapeHtml(peerObj.role || "Guest")}" data-pm-here="${f.here ? "1" : "0"}"><div class="avatar-status-wrap"><img src="${escapeHtml(f.img || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'"/>${f.here || isUserOnline(f.uid) ? `<span class="online-dot"></span>` : ""}</div><div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name || f.uid)}${isTarget ? `<span class="warn-badge">⚠️</span>` : ""}</span>${f.here ? `<span class="social-item-sub">In this room</span>` : ""}</div></div><div class="social-actions">${hasUnread ? `<span class="blue-unread-dot"></span>` : ""}${roomShowingFollowersMode && f.uid && !isFollowing ? `<button type="button" class="btn-follow-plus" data-follow-uid="${escapeHtml(f.uid)}" data-follow-name="${escapeHtml(f.name || "")}" data-follow-img="${escapeHtml(f.img || "")}" aria-label="Follow ${escapeHtml(f.name || "user")}" title="Follow">+</button>` : ""}${isFollowing ? `<button type="button" class="btn-icon-clean unfollow" data-room-unfollow="${escapeHtml(f.uid)}" data-room-unfollow-name="${escapeHtml(f.name || "")}">${SVG_UNFOLLOW}</button>` : ""}</div></div>`;
   }).join("") : "";
 }
 function renderRoomSocialChats() {
@@ -1057,6 +1069,11 @@ function bindRoomUi() {
   $("roomUnfollowYes")?.addEventListener("click", async () => { const uid = roomPendingUnfollowUid; roomPendingUnfollowUid = null; $("roomUnfollowBar").style.display = "none"; if (uid) await unfollowUser(uid); });
   $("roomUnfollowNo")?.addEventListener("click", () => { roomPendingUnfollowUid = null; $("roomUnfollowBar").style.display = "none"; renderRoomSocial(); });
   $("roomSocialList")?.addEventListener("click", e => {
+    const follow = e.target.closest("[data-follow-uid]");
+    if (follow) {
+      followUser({ uid: follow.dataset.followUid, name: follow.dataset.followName, img: follow.dataset.followImg });
+      return;
+    }
     const pin = e.target.closest("[data-room-pin]"); if (pin) { togglePinFriend(pin.dataset.roomPin); return; }
     const unf = e.target.closest("[data-room-unfollow]"); if (unf) { roomPendingUnfollowUid = unf.dataset.roomUnfollow; $("roomUnfollowText").textContent = `⚠️ Unfollow ${unf.dataset.roomUnfollowName || "user"}?`; $("roomUnfollowBar").style.display = "flex"; renderRoomSocial(); return; }
     const row = e.target.closest("[data-room-pm]"); if (!row) return;

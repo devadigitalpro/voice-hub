@@ -70,8 +70,8 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
 .search-chip button { background:none; border:none; color:#fff; cursor:pointer; }
 .search-box input { flex:1; min-width:50px; background:transparent; border:none; padding:0 10px; height:44px; color:#fff; outline:none; font-size:13px; }
 .btn-search { background:rgba(10,132,255,0.22); color:#e0f2fe; border:none; border-left:1px solid rgba(56,189,248,0.25); padding:0 14px; height:44px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
-.grid-toggle { display:flex; gap:2px; padding:2px; border-radius:12px; height:44px; flex-shrink:0; border:1px solid rgba(56,189,248,0.4); background:rgba(10,18,32,0.86); order:3; }
-.grid-btn { min-width:36px; background:transparent; color:#94a3b8; border:none; padding:0 12px; cursor:pointer; font-weight:700; letter-spacing:0.02em; border-radius:9px; font-size:12.5px; transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease, background .2s ease; }
+.grid-toggle { display:inline-flex; align-items:center; gap:2px; padding:2px; border-radius:12px; height:44px; flex-shrink:0; overflow:hidden; border:1px solid rgba(56,189,248,0.28); background:rgba(8,22,46,0.78); order:3; }
+.grid-btn { min-width:38px; background:transparent; color:#94a3b8; border:none; padding:0 12px; cursor:pointer; font-weight:700; letter-spacing:0.02em; border-radius:10px; font-size:12.5px; transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease, background .2s ease; }
 .grid-btn.active { color:#fff; background:rgba(10,132,255,0.22); border:1px solid #38bdf8; }
 .lang-bar-wrapper { width:100%; display:flex; justify-content:center; margin-bottom:14px; }
 .filter-tabs { width:100%; display:flex; gap:7px; flex-wrap:wrap; align-items:center; justify-content:center; overflow:hidden; transition:max-height .32s cubic-bezier(0.22, 1, 0.36, 1); will-change:max-height; }
@@ -252,7 +252,11 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
 .room-main-area { flex:1; display:flex; flex-direction:column; justify-content:flex-start; align-items:center; position:relative; background:rgba(7,13,24,0.45); backdrop-filter:blur(12px); padding:0; }
 .room-main-area .floating-controls { display:flex; gap:10px; position:absolute; top:14px; left:50%; transform:translateX(-50%); z-index:20; padding:6px 8px; border-radius:14px; background:rgba(15,23,42,0.88); }
 .room-controls { align-items:center; }
-.ctrl-btn { font-size:17px; }
+.ctrl-btn { font-size:17px; transition:transform .22s cubic-bezier(.22,1,.36,1), border-color .22s ease, box-shadow .22s ease, background .22s ease; }
+.ctrl-btn.mic-live,
+.ctrl-btn.active { background:rgba(10,132,255,0.32); border-color:#38bdf8; box-shadow:0 0 14px rgba(56,189,248,0.45); color:#fff; }
+.ctrl-btn.muted { background:rgba(15,23,42,0.85); border-color:rgba(148,163,184,0.45); color:#cbd5e1; }
+.ctrl-btn.danger-stop { background:rgba(239,68,68,0.24); border-color:rgba(239,68,68,0.85); color:#fecaca; }
 .yt-stop-floating { position:absolute; top:66px; right:14px; z-index:20; }
 .ctrl-icon-btn { width:42px; height:38px; border-radius:11px; border:1px solid rgba(56,189,248,0.28); background:rgba(15,23,42,0.85); color:#94a3b8; cursor:pointer; display:flex; align-items:center; justify-content:center; }
 .ctrl-icon-btn.active { background:var(--blue-primary); color:#fff; border-color:var(--blue-glow); }
@@ -541,9 +545,23 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
 }
 
 .grid-btn.active {
-  background: linear-gradient(180deg, rgba(56, 189, 248, 0.35), rgba(10, 132, 255, 0.45));
-  border: 1px solid #38bdf8;
-  box-shadow: 0 0 18px rgba(56, 189, 248, 0.55), inset 0 0 10px rgba(255, 255, 255, 0.18);
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.34), rgba(10, 132, 255, 0.48));
+  border: none;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.55), inset 0 0 0 1px rgba(125, 211, 252, 0.75);
+}
+
+.btn-follow-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(34, 197, 94, 0.65);
+  background: rgba(34, 197, 94, 0.18);
+  color: #4ade80;
+  font-weight: 800;
+  cursor: pointer;
 }
 
 .strip-role {
