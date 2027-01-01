@@ -209,7 +209,7 @@ io.on("connection", socket => {
       name: cleanStr(user?.name, 40) || "Guest",
       initials: (cleanStr(user?.initials, 4) || "GU").toUpperCase(),
       img: cleanStr(user?.img, 300) || "https://i.pravatar.cc/120?img=11",
-      likes: 0, ytVideo: null, role: "Guest", status: "", hand: false, muted: false, micOn: false, joinedAt: Date.now()
+      likes: 0, ytVideo: null, role: "Guest", status: "", hand: false, muted: false, micOn: false, camOn: false, screenOn: false, joinedAt: Date.now()
     };
     member.role = getRole(room, member);
     room.members.push(member);
@@ -270,6 +270,15 @@ io.on("connection", socket => {
   });
   socket.on("raise-hand", ({ raised }) => { const r = roomOf(socket.id), m = r?.members.find(x => x.socketId === socket.id); if (m) { m.hand = Boolean(raised); io.to(String(r.id)).emit("rooms-updated", rooms); } });
   socket.on("mic-state", ({ on }) => { const r = roomOf(socket.id), m = r?.members.find(x => x.socketId === socket.id); if (m && m.micOn !== Boolean(on)) { m.micOn = Boolean(on); io.to(String(r.id)).emit("rooms-updated", rooms); } });
+  socket.on("media-state", ({ camOn, screenOn }) => {
+    const r = roomOf(socket.id);
+    const m = r?.members.find(x => x.socketId === socket.id);
+    if (m) {
+      m.camOn = Boolean(camOn);
+      m.screenOn = Boolean(screenOn);
+      io.to(String(r.id)).emit("rooms-updated", rooms);
+    }
+  });
   socket.on("set-status", ({ status }) => { const r = roomOf(socket.id), m = r?.members.find(x => x.socketId === socket.id); if (m) { m.status = ["", "AFK", "BRB", "Busy", ".zZ"].includes(status) ? status : ""; io.emit("rooms-updated", rooms); } });
   socket.on("reaction", ({ emoji }) => { const r = roomOf(socket.id), e = String(emoji || "").slice(0, 8); if (r && e) io.to(String(r.id)).emit("reaction", { socketId: socket.id, emoji: e }); });
   socket.on("leave-room", roomId => { socket.leave(String(roomId)); removeMemberFromAllRooms(socket.id); });
