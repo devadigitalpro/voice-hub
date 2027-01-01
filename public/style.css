@@ -1232,7 +1232,7 @@ body.room-active .noise-overlay {
   flex: 1;
   min-width: 0;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   padding: 0;
 }
 
@@ -1259,6 +1259,11 @@ body.room-active .noise-overlay {
   background: rgba(56, 189, 248, 0.14);
 }
 
+#chatToolbar.vh-chat-tools .chat-toolbar-btn.is-active {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+}
+
 #chatToolbar.vh-chat-tools .chat-toolbar-btn svg {
   width: 19px;
   height: 19px;
@@ -1270,6 +1275,11 @@ body.room-active .noise-overlay {
 }
 
 #chatToolbar.vh-chat-tools .chat-toolbar-btn svg circle[fill="currentColor"] {
+  fill: currentColor;
+  stroke: none;
+}
+
+#chatToolbar.vh-chat-tools .chat-toolbar-btn svg text {
   fill: currentColor;
   stroke: none;
 }
@@ -1311,3 +1321,89 @@ body.room-active .noise-overlay {
 .vh-chat-composer .gemini-sparkle,
 .vh-chat-composer [class*="sparkle"],
 .vh-chat-composer [data-action="mic"] { display: none !important; }
+
+.vh-chat-popover {
+  position: fixed;
+  z-index: 240;
+  width: min(250px, calc(100vw - 24px));
+  padding: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 12px;
+  background: rgba(18, 22, 29, 0.98);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+  color: #e2e8f0;
+  font-size: 12px;
+}
+
+.vh-pop-title { margin-bottom: 8px; font-size: 13px; font-weight: 700; text-align: center; }
+.vh-pop-sub { margin: 8px 0 5px; color: #cbd5e1; font-weight: 700; text-align: center; }
+.vh-pop-copy { margin: 0 0 8px; color: #cbd5e1; line-height: 1.45; text-align: center; }
+
+.vh-chat-popover label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+  cursor: pointer;
+}
+
+.vh-sticker-picker { width: min(220px, calc(100vw - 24px)); }
+.vh-sticker-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.vh-sticker-grid button {
+  min-height: 42px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.9);
+  font-size: 23px;
+  cursor: pointer;
+}
+.vh-sticker-grid button:hover { border-color: rgba(56, 189, 248, 0.65); background: rgba(56, 189, 248, 0.14); }
+
+.vh-ai-syntax-btn,
+.vh-alarm-test-btn {
+  width: 100%;
+  margin-top: 6px;
+  padding: 7px 10px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 8px;
+  background: #0a84ff;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.vh-ai-syntax-btn { background: rgba(15, 23, 42, 0.9); }
+
+.vh-chat-mail-badge {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 34px;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 30px;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 9px;
+  background: rgba(14, 165, 233, 0.14);
+  color: #38bdf8;
+  cursor: pointer;
+}
+.vh-chat-mail-badge svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.vh-chat-mail-badge.is-unread::after {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(7, 25, 54, 0.95), 0 0 10px rgba(56, 189, 248, 0.95);
+  content: "";
+}

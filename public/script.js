@@ -527,7 +527,11 @@ function renderSocialChatList() {
   const el = $("socialChatListContainer"); if (!el) return;
   let list = sortPinnedFirst(getMutualFriends());
   if (socialChatSearch) list = list.filter(u => (u.name || "").toLowerCase().includes(socialChatSearch));
-  el.innerHTML = list.length ? list.map(f => { const last = getLastMsgWith(f.uid), ms = last ? dmMessageTime(last) : 0, hasUnread = hasUnreadFriendDm(f.uid); return `<div class="social-item"><div class="social-item-left" data-open-dm="${escapeHtml(f.uid)}" data-open-name="${escapeHtml(f.name || "")}" data-open-img="${escapeHtml(f.img || "")}"><div class="avatar-status-wrap"><img src="${escapeHtml(f.img || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'"/>${isUserOnline(f.uid) ? `<span class="online-dot"></span>` : ""}${hasUnread ? `<span class="dm-unread-dot" aria-label="Unread message"></span>` : ""}</div><div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name)}</span>${last ? `<span class="social-item-sub">${escapeHtml(last.text)} · ${formatRelativeTime(ms)}</span>` : ""}</div></div></div>`; }).join("") : `<div class="chat-msg system">No conversations yet.</div>`;
+  el.innerHTML = list.length ? list.map(f => {
+    const last = getLastMsgWith(f.uid), ms = last ? dmMessageTime(last) : 0, hasUnread = hasUnreadFriendDm(f.uid);
+    const openData = `data-open-dm="${escapeHtml(f.uid)}" data-open-name="${escapeHtml(f.name || "")}" data-open-img="${escapeHtml(f.img || "")}"`;
+    return `<div class="social-item"><div class="social-item-left" ${openData}><div class="avatar-status-wrap"><img src="${escapeHtml(f.img || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'"/>${isUserOnline(f.uid) ? `<span class="online-dot"></span>` : ""}${hasUnread ? `<span class="dm-unread-dot" aria-label="Unread message"></span>` : ""}</div><div class="social-item-text"><span class="social-item-name">${escapeHtml(f.name)}</span>${last ? `<span class="social-item-sub">${escapeHtml(last.text)} · ${formatRelativeTime(ms)}</span>` : ""}</div></div>${hasUnread ? `<button type="button" class="vh-chat-mail-badge is-unread" ${openData} title="Open unread messages" aria-label="Open unread messages from ${escapeHtml(f.name || "friend")}">${SVG_MAIL}</button>` : ""}</div>`;
+  }).join("") : `<div class="chat-msg system">No conversations yet.</div>`;
 }
 function renderSocialDm() {
   const box = $("socialChatContent"); if (!box || !activeDmPeer) return;
@@ -831,7 +835,24 @@ document.addEventListener("DOMContentLoaded", () => {
           const d = (await db.collection("users").doc(u.uid).get()).data() || {};
           myFollowing = d.following || []; myFollowers = d.followers || []; supporterUntil = Number(d.supporterUntil || 0);
           updateProfileStats(); renderSocialList(); renderRoomSocial(); renderSocialChatList();
-          unsubscribeFriendsChat?.(); unsubscribeFriendsChat = db.collection("friendsChat").orderBy("createdAt", "asc").limitToLast(80).onSnapshot(s => { friendsChatMsgs = s.docs.map(x => x.data()); const activeUid = privateSession?.kind === "dm" ? privateSession.peer.uid : socialView === "dm" ? activeDmPeer?.uid : null; if (activeUid) markFriendDmRead(activeUid); updateSocialUnreadDot(); renderSocialList(); renderSocialChatList(); renderSocialDm(); renderOpenDmTabs(); renderRoomSocial(); if (privateSession?.kind === "dm") renderRoomChat(); renderRoomSocialChats(); });
+          unsubscribeFriendsChat?.();
+          let skipInitialFriendsChatSnapshot = true;
+          unsubscribeFriendsChat = db.collection("friendsChat").orderBy("createdAt", "asc").limitToLast(80).onSnapshot(s => {
+            if (!skipInitialFriendsChatSnapshot) {
+              s.docChanges().forEach(change => {
+                if (change.type !== "added") return;
+                const message = change.doc.data();
+                if (message.uid !== currentUser.uid && message.toUid === currentUser.uid) vhNotifyIncomingMessage({ uid: message.uid, text: message.text });
+              });
+            }
+            skipInitialFriendsChatSnapshot = false;
+            friendsChatMsgs = s.docs.map(x => x.data());
+            const activeUid = privateSession?.kind === "dm" ? privateSession.peer.uid : socialView === "dm" ? activeDmPeer?.uid : null;
+            if (activeUid) markFriendDmRead(activeUid);
+            updateSocialUnreadDot(); renderSocialList(); renderSocialChatList(); renderSocialDm(); renderOpenDmTabs(); renderRoomSocial();
+            if (privateSession?.kind === "dm") renderRoomChat();
+            renderRoomSocialChats();
+          });
           unsubscribeUsersPresence?.(); unsubscribeUsersPresence = db.collection("users").limit(100).onSnapshot(s => { allUsersCache = []; onlineUsersMap = {}; s.forEach(x => { const v = x.data(), followers = Array.isArray(v.followers) ? v.followers : [], following = Array.isArray(v.following) ? v.following : []; allUsersCache.push({ uid: x.id, name: v.name || "User", img: v.img || FALLBACK_IMG, followersCount: followers.length, followingCount: following.length, friendsCount: followers.filter(uid => following.some(other => String(other?.uid || other) === String(uid?.uid || uid))).length }); if (v.lastSeen?.toMillis) onlineUsersMap[x.id] = v.lastSeen.toMillis(); }); renderSocialList(); renderRoomSocial(); renderSocialChatList(); renderOpenDmTabs(); });
         }
       } catch (e) {}
@@ -1136,6 +1157,7 @@ function handleRoomPmMessage(message) {
   if (!message || !currentRoomId || String(message.roomId) !== String(currentRoomId)) return;
   const sentByMe = String(message.fromSocketId) === String(socket?.id);
   if (!sentByMe && message.fromUid && isBlocked(message.fromUid)) return;
+  if (!sentByMe) vhNotifyIncomingMessage({ uid: message.fromUid, socketId: message.fromSocketId, text: message.text });
   const peer = sentByMe
     ? { socketId: message.toSocketId, uid: message.toUid || null, name: message.toName || "Member", img: message.toImg || FALLBACK_IMG, role: message.toRole || "Guest" }
     : { socketId: message.fromSocketId, uid: message.fromUid || null, name: message.fromName || "Member", img: message.fromImg || FALLBACK_IMG, role: message.fromRole || "Guest" };
@@ -1173,9 +1195,98 @@ async function sendChat() {
   else socket?.emit("chat-message", { roomId: currentRoomId, user: currentUser.name, text: t, image: chatAttach });
   if (input) input.value = ""; chatAttach = null; renderAttachPreview();
 }
-function renderAttachPreview() { const el = $("chatAttachPreview"); if (!el) return; if (!chatAttach) { el.style.display = "none"; el.innerHTML = ""; return; } el.style.display = "flex"; el.innerHTML = `<img src="${chatAttach}" alt=""/><span>Image attached</span><button type="button">✕</button>`; el.querySelector("button").onclick = () => { chatAttach = null; renderAttachPreview(); }; }
+function renderAttachPreview() { const el = $("chatAttachPreview"); if (!el) return; if (!chatAttach) { el.style.display = "none"; el.innerHTML = ""; return; } const label = chatAttach.startsWith("data:image/gif") ? "GIF attached" : "Image attached"; el.style.display = "flex"; el.innerHTML = `<img src="${chatAttach}" alt=""/><span>${label}</span><button type="button">✕</button>`; el.querySelector("button").onclick = () => { chatAttach = null; renderAttachPreview(); }; }
 function resizeImage(file) { return new Promise(resolve => { const img = new Image(), url = URL.createObjectURL(file); img.onload = () => { const k = Math.min(1, 640 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); resolve(c.toDataURL("image/jpeg", 0.72)); }; img.onerror = () => { URL.revokeObjectURL(url); resolve(null); }; img.src = url; }); }
 function buildEmojiPicker() { const box = $("emojiPicker"); if (!box || box.children.length) return; box.innerHTML = EMOJIS.map(e => `<button type="button" data-emoji="${e}">${e}</button>`).join(""); box.querySelectorAll("button").forEach(b => { b.onclick = () => { const i = $("chatInput"); if (i) { i.value += b.dataset.emoji; i.focus(); } }; }); }
+function vhPositionChatPopover(pop, anchor) {
+  const rect = anchor?.getBoundingClientRect();
+  if (!pop || !rect) return;
+  const width = pop.offsetWidth || 250, height = pop.offsetHeight || 180;
+  const left = Math.max(12, Math.min(window.innerWidth - width - 12, rect.left + rect.width / 2 - width / 2));
+  const above = rect.top - height - 10;
+  const top = above >= 12 ? above : Math.min(window.innerHeight - height - 12, rect.bottom + 10);
+  pop.style.left = `${left}px`;
+  pop.style.top = `${Math.max(12, top)}px`;
+}
+function vhCloseComposerPopovers() {
+  ["chatStickerPicker", "vhAiBotPopover", "vhAlarmPopover"].forEach(id => { const pop = $(id); if (pop) pop.style.display = "none"; });
+  ["chatStickerBtn", "chatAiBtn", "chatAlarmBtn"].forEach(id => $(id)?.classList.remove("is-active"));
+  if ($("emojiPicker")) $("emojiPicker").style.display = "none";
+}
+function vhToggleComposerPopover(id, button) {
+  const pop = $(id);
+  if (!pop) return;
+  const shouldOpen = pop.style.display !== "block";
+  vhCloseComposerPopovers();
+  if (!shouldOpen) return;
+  pop.style.display = "block";
+  button?.classList.add("is-active");
+  vhPositionChatPopover(pop, button);
+}
+function vhInsertSticker(sticker) {
+  const input = $("chatInput");
+  if (!input || !sticker) return;
+  const start = Number.isInteger(input.selectionStart) ? input.selectionStart : input.value.length;
+  const end = Number.isInteger(input.selectionEnd) ? input.selectionEnd : input.value.length;
+  input.setRangeText(sticker, start, end, "end");
+  input.focus();
+}
+async function vhAttachGif(file) {
+  if (!file || file.type !== "image/gif") {
+    roomToast("Choose a GIF image.");
+    return;
+  }
+  const data = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error || new Error("Could not read GIF file."));
+    reader.readAsDataURL(file);
+  });
+  if (typeof data !== "string") throw new Error("Could not read GIF file.");
+  if (data.length > 300000) {
+    roomToast("GIF is too large to attach.");
+    return;
+  }
+  chatAttach = data;
+  renderAttachPreview();
+}
+function vhNotifySetting(name) { return Boolean(document.querySelector(`[data-notify="${name}"]`)?.checked); }
+function vhTriggerAlarmSound(showToast = false) {
+  if (!$("vhSoundNotifyToggle")?.checked) {
+    if (showToast) roomToast("Sound notifications are turned off.");
+    return false;
+  }
+  const ctx = ensureAudio();
+  if (!ctx) {
+    roomToast("Alarm sound is unavailable in this browser.");
+    return false;
+  }
+  try {
+    const now = ctx.currentTime;
+    const oscillator = ctx.createOscillator(), gain = ctx.createGain();
+    oscillator.type = "triangle";
+    oscillator.frequency.setValueAtTime(880, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.12, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+    oscillator.connect(gain);
+    gain.connect(ctx.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 0.29);
+  } catch (error) {
+    roomToast("Could not play the notification sound.");
+    return false;
+  }
+  if (showToast) roomToast("Notification sound played.");
+  return true;
+}
+function vhNotifyIncomingMessage(message = {}) {
+  if ((message.uid && String(message.uid) === String(currentUser.uid)) || (message.socketId && message.socketId === socket?.id)) return;
+  const text = String(message.text || "").toLowerCase();
+  const mentionsMe = [currentUser.name, currentUser.uid].some(value => value && text.includes(`@${String(value).toLowerCase()}`));
+  if (vhNotifySetting("msg") && (!vhNotifySetting("mention") || mentionsMe)) vhTriggerAlarmSound();
+}
+function vhNotifyRoomEvent(kind) { if (vhNotifySetting(kind)) vhTriggerAlarmSound(); }
 function clearRoomChat() { roomChatClearedAt = Date.now(); roomChatMsgs = []; chatUnread = 0; updateUnreadBadges(); renderRoomChat(); roomToast("Chat cleared"); }
 
 function renderRoomOpenAvatars() {
@@ -1329,21 +1440,21 @@ function openModerationTab(mode) {
 }
 function bindRoomSockets() {
   if (!socket) return;
-  socket.on("member-joined", ({ socketId, member }) => { if (!currentRoomId || (member?.uid && isBlocked(member.uid))) return; if (roomSettings.chatJoin) pushRoomMsg({ type: "system", kind: "join", name: member.name, img: member.img, uid: member.uid }); playRoomSound("join"); const r = currentRoom(); if (r && !r.members.some(m => m.socketId === socketId)) { r.members.push(member); renderRoomStage(r.members, true); renderRoomSocial(); renderSettingsPane(); } });
-  socket.on("member-left", ({ socketId, name, img, uid }) => { if (!currentRoomId) return; if (roomSettings.chatLeave) pushRoomMsg({ type: "system", kind: "leave", name, img, uid }); playRoomSound("leave"); closePeer(socketId); const r = currentRoom(); if (r) { r.members = r.members.filter(m => m.socketId !== socketId); renderRoomStage(r.members, true); renderRoomSocial(); renderSettingsPane(); } });
+  socket.on("member-joined", ({ socketId, member }) => { if (!currentRoomId || (member?.uid && isBlocked(member.uid))) return; if (roomSettings.chatJoin) pushRoomMsg({ type: "system", kind: "join", name: member.name, img: member.img, uid: member.uid }); vhNotifyRoomEvent("joined"); playRoomSound("join"); const r = currentRoom(); if (r && !r.members.some(m => m.socketId === socketId)) { r.members.push(member); renderRoomStage(r.members, true); renderRoomSocial(); renderSettingsPane(); } });
+  socket.on("member-left", ({ socketId, name, img, uid }) => { if (!currentRoomId) return; if (roomSettings.chatLeave) pushRoomMsg({ type: "system", kind: "leave", name, img, uid }); vhNotifyRoomEvent("left"); playRoomSound("leave"); closePeer(socketId); const r = currentRoom(); if (r) { r.members = r.members.filter(m => m.socketId !== socketId); renderRoomStage(r.members, true); renderRoomSocial(); renderSettingsPane(); } });
   socket.on("user-joined", id => { if (id && currentRoomId) ensurePeer(id); });
   socket.on("user-left", id => { if (id) closePeer(id); });
   socket.on("webrtc-offer", async ({ senderId, offer }) => { if (!senderId || !offer) return; const isNew = !peers[senderId], p = isNew ? createPeerConnection(senderId, { answerer: true }) : peers[senderId]; try { const collision = p.makingOffer || p.pc.signalingState !== "stable"; p.ignoreOffer = !p.polite && collision; if (p.ignoreOffer) return; await p.pc.setRemoteDescription(offer); p.skipNextNegotiation = true; p.pc.getTransceivers().forEach(t => { if (t.direction === "recvonly") { try { t.direction = "sendrecv"; } catch (e) {} } }); if (isNew) bindAnswererTransceivers(p); const a = await p.pc.createAnswer(); await p.pc.setLocalDescription(a); tuneSenders(p.pc); socket.emit("webrtc-answer", { targetId: senderId, answer: p.pc.localDescription }); } catch (e) {} });
   socket.on("webrtc-answer", async ({ senderId, answer }) => { const p = peers[senderId]; if (!p || !answer) return; try { await p.pc.setRemoteDescription(answer); tuneSenders(p.pc); } catch (e) {} });
   socket.on("webrtc-ice-candidate", async ({ senderId, candidate }) => { const p = peers[senderId]; if (!p || !candidate) return; try { await p.pc.addIceCandidate(candidate); } catch (e) {} });
-  socket.on("chat-message", m => { if (!currentRoomId || !m || String(m.roomId) !== String(currentRoomId) || (m.uid && isBlocked(m.uid))) return; pushRoomMsg({ ...m, type: "user" }); });
+  socket.on("chat-message", m => { if (!currentRoomId || !m || String(m.roomId) !== String(currentRoomId) || (m.uid && isBlocked(m.uid))) return; vhNotifyIncomingMessage({ uid: m.uid, socketId: m.socketId, text: m.text }); pushRoomMsg({ ...m, type: "user" }); });
   socket.on("room-pm", handleRoomPmMessage);
-  socket.on("pm", ({ from, msg }) => { if (!from || !msg || (from.uid && isBlocked(from.uid))) return; const s = pmSessions[from.socketId] || (pmSessions[from.socketId] = { peer: from, msgs: [], unread: 0 }); s.msgs.push(msg); if (!(privateSession?.kind === "pm" && privateSession.peer.socketId === from.socketId)) s.unread = (s.unread || 0) + 1; onNewChat(from.socketId); renderRoomSocialChats(); });
+  socket.on("pm", ({ from, msg }) => { if (!from || !msg || (from.uid && isBlocked(from.uid))) return; vhNotifyIncomingMessage({ uid: from.uid, socketId: from.socketId, text: msg.text }); const s = pmSessions[from.socketId] || (pmSessions[from.socketId] = { peer: from, msgs: [], unread: 0 }); s.msgs.push(msg); if (!(privateSession?.kind === "pm" && privateSession.peer.socketId === from.socketId)) s.unread = (s.unread || 0) + 1; onNewChat(from.socketId); renderRoomSocialChats(); });
   socket.on("pm-sent", ({ targetSocketId, msg }) => { const s = pmSessions[targetSocketId]; if (!s) return; s.msgs.push(msg); onNewChat(targetSocketId); renderRoomSocialChats(); });
   socket.on("typing", ({ socketId }) => { const m = memberBySocketId(socketId); if (!m || privateSession) return; const el = $("chatTyping"); if (el) { el.textContent = `${m.name} is typing…`; clearTimeout(chatTypingTimer); chatTypingTimer = setTimeout(() => { el.textContent = ""; }, 2200); } });
   socket.on("reaction", ({ socketId, emoji }) => showReaction(socketId, emoji));
   socket.on("force-muted", ({ by }) => { if (isMicOn) { isMicOn = false; syncMicUi(); emitMicState(); } roomToast(`Muted by ${by || "moderator"}`); });
-  socket.on("room-notice", ({ text, kind }) => { if (text) pushRoomMsg({ type: kind === "mod" ? "mod" : "notice", text }); });
+  socket.on("room-notice", ({ text, kind }) => { if (text) { if (kind === "system") vhNotifyRoomEvent("system"); pushRoomMsg({ type: kind === "mod" ? "mod" : "notice", text }); } });
   socket.on("room-join-denied", ({ reason }) => { alert(reason || "Cannot join room."); leaveRoomCompletely(); });
   socket.on("kicked-from-room", ({ by }) => { alert(`Kicked by ${by || "moderator"}.`); leaveRoomCompletely(); });
   socket.on("room-moderated", ({ targetUid, role }) => { if (targetUid === currentUser.uid) { $("myRoleBadge").textContent = role; renderSettingsPane(); } });
@@ -1364,13 +1475,33 @@ function bindRoomUi() {
   $("tilePhotoPreview")?.addEventListener("click", closeTilePhotoPreview);
   document.addEventListener("keydown", e => { if (e.key === "Escape" && $("tilePhotoPreview")?.style.display === "flex") closeTilePhotoPreview(); });
   $("chatInput")?.addEventListener("input", () => { if (privateSession || !currentRoomId) return; const now = Date.now(); if (now - lastTypingSent > 1500) { lastTypingSent = now; socket?.emit("typing", { roomId: currentRoomId }); } });
-  $("emojiBtn")?.addEventListener("click", e => { e.stopPropagation(); buildEmojiPicker(); const p = $("emojiPicker"); p.style.display = p.style.display === "none" ? "grid" : "none"; });
-  $("attachBtn")?.addEventListener("click", () => $("chatFileInput")?.click());
-  $("chatImageBtn")?.addEventListener("click", () => $("chatFileInput")?.click());
+  $("emojiBtn")?.addEventListener("click", e => { e.stopPropagation(); buildEmojiPicker(); const p = $("emojiPicker"), open = p.style.display === "none"; vhCloseComposerPopovers(); p.style.display = open ? "grid" : "none"; });
+  $("chatStickerBtn")?.addEventListener("click", e => { e.stopPropagation(); vhToggleComposerPopover("chatStickerPicker", e.currentTarget); });
+  $("chatStickerPicker")?.addEventListener("click", e => { const button = e.target.closest("[data-sticker]"); if (!button) return; vhInsertSticker(button.dataset.sticker); vhCloseComposerPopovers(); });
+  $("chatGifBtn")?.addEventListener("click", () => $("chatGifFileInput")?.click());
+  $("chatPhotoBtn")?.addEventListener("click", () => $("chatFileInput")?.click());
+  $("chatAiBtn")?.addEventListener("click", e => { e.stopPropagation(); vhToggleComposerPopover("vhAiBotPopover", e.currentTarget); });
+  $("chatAlarmBtn")?.addEventListener("click", e => { e.stopPropagation(); vhToggleComposerPopover("vhAlarmPopover", e.currentTarget); });
+  $("vhAiSyntaxBtn")?.addEventListener("click", () => { const input = $("chatInput"); if (input) { input.value = "/ai "; input.focus(); } vhCloseComposerPopovers(); });
+  $("vhAlarmTestBtn")?.addEventListener("click", () => vhTriggerAlarmSound(true));
+  $("chatGifFileInput")?.addEventListener("change", async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try { await vhAttachGif(file); }
+    catch (error) { roomToast("Could not read the selected GIF."); }
+    finally { e.target.value = ""; }
+  });
   $("chatFileInput")?.addEventListener("change", async e => { const f = e.target.files?.[0]; if (!f) return; const d = await resizeImage(f); if (d) { chatAttach = d; renderAttachPreview(); } e.target.value = ""; });
   $("clearChatBtn")?.addEventListener("click", clearRoomChat);
   $("pmBarCloseBtn")?.addEventListener("click", closePmSession);
-  document.addEventListener("click", e => { if (!e.target.closest("#learnerPopover") && !e.target.closest(".strip-gear")) $("learnerPopover")?.classList.remove("open"); if (!e.target.closest("#statusPopover") && !e.target.closest("#my-strip-tile") && !e.target.closest("#emojiDockBtn") && !e.target.closest("#learnerPopover")) $("statusPopover")?.classList.remove("open"); if (!e.target.closest("#vhHandPopover") && !e.target.closest("#raiseHandBtn")) $("vhHandPopover")?.classList.remove("open"); if (!e.target.closest("#emojiPicker") && !e.target.closest("#emojiBtn")) { if ($("emojiPicker")) $("emojiPicker").style.display = "none"; } });
+  document.addEventListener("click", e => {
+    if (!e.target.closest("#learnerPopover") && !e.target.closest(".strip-gear")) $("learnerPopover")?.classList.remove("open");
+    if (!e.target.closest("#statusPopover") && !e.target.closest("#my-strip-tile") && !e.target.closest("#emojiDockBtn") && !e.target.closest("#learnerPopover")) $("statusPopover")?.classList.remove("open");
+    if (!e.target.closest("#vhHandPopover") && !e.target.closest("#raiseHandBtn")) $("vhHandPopover")?.classList.remove("open");
+    if (!e.target.closest("#emojiPicker") && !e.target.closest("#emojiBtn")) { if ($("emojiPicker")) $("emojiPicker").style.display = "none"; }
+    if (!e.target.closest("#chatStickerPicker, #chatStickerBtn, #vhAiBotPopover, #chatAiBtn, #vhAlarmPopover, #chatAlarmBtn")) vhCloseComposerPopovers();
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") vhCloseComposerPopovers(); });
   $("chatMessages")?.addEventListener("click", e => {
     const report = e.target.closest("[data-report-uid]");
     if (!report) return;
