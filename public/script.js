@@ -192,17 +192,19 @@ async function toggleCamera() {
     isCamOn = true; $("camBtn")?.classList.add("active"); showVideoInSpotlight(localVideoStream, `${currentUser.name} (Camera)`, true);
     const track = localVideoStream.getVideoTracks()[0]; Object.values(peers).forEach(p => p.videoTx?.sender.replaceTrack(track).catch(() => {})); applyBeautyFilter();
   } else { stopCamera(); resetSpotlightHint(); }
+  emitMediaState();
   if (currentRoomId) renderRoomStage(currentRoom()?.members);
 }
-function stopCamera() { localVideoStream?.getTracks().forEach(t => t.stop()); localVideoStream = null; isCamOn = false; $("camBtn")?.classList.remove("active"); if (currentRoomId) renderRoomStage(currentRoom()?.members); }
+function stopCamera() { localVideoStream?.getTracks().forEach(t => t.stop()); localVideoStream = null; isCamOn = false; $("camBtn")?.classList.remove("active"); emitMediaState(); if (currentRoomId) renderRoomStage(currentRoom()?.members); }
 async function startScreenShare(opts = {}) {
   if (isScreenSharing) return true;
   try { screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: Boolean(opts.audio) }); } catch (e) { roomToast("Screen share cancelled."); return false; }
   isScreenSharing = true; $("shareBtn")?.classList.add("active"); showVideoInSpotlight(screenStream, `${currentUser.name} (Screen)`, true);
   const vTrack = screenStream.getVideoTracks()[0]; Object.values(peers).forEach(p => p.videoTx?.sender.replaceTrack(vTrack).catch(() => {}));
+  emitMediaState();
   vTrack.onended = () => { stopScreenShare(); resetSpotlightHint(); }; if (currentRoomId) renderRoomStage(currentRoom()?.members); return true;
 }
-function stopScreenShare() { screenStream?.getTracks().forEach(t => t.stop()); screenStream = null; isScreenSharing = false; $("shareBtn")?.classList.remove("active"); if (currentRoomId) renderRoomStage(currentRoom()?.members); }
+function stopScreenShare() { screenStream?.getTracks().forEach(t => t.stop()); screenStream = null; isScreenSharing = false; $("shareBtn")?.classList.remove("active"); emitMediaState(); if (currentRoomId) renderRoomStage(currentRoom()?.members); }
 function saveRoomPermissions() {
   const r = currentRoom(); if (!r || !(currentUser.uid && r.ownerUid === currentUser.uid)) return;
   r.micPerm = $("rsMicPerm")?.value || "all"; r.camPerm = $("rsCamPerm")?.value || "all";
@@ -482,7 +484,7 @@ async function joinRoom(id) {
   $("minimizedRoomBar").style.display = "none"; $("lobbyView").style.display = "none"; $("roomView").style.display = "flex"; $("lobbyFabs").style.display = "none";
   $("myRoleBadge").textContent = myRoleInRoom(r); $("activeRoomTitle").textContent = r.topic; $("activeRoomMeta").textContent = `${r.language} • ${r.level}`;
   switchRoomSidebar("chat"); renderSettingsPane(); renderRoomStage(r.members, true); renderRoomSocial(); renderRoomChat(); updateSignal(); startLevelLoop();
-  socket?.emit("join-room", { roomId: id, user: currentUser }); socket?.emit("mic-state", { on: false });
+  socket?.emit("join-room", { roomId: id, user: currentUser }); socket?.emit("mic-state", { on: false }); emitMediaState();
 }
 function minimizeToLobby() { if (!currentRoomId) return; isRoomMinimized = true; $("roomView").style.display = "none"; $("lobbyView").style.display = "block"; $("lobbyFabs").style.display = "flex"; $("minimizedRoomBar").style.display = "flex"; syncBodyScrollLock(); buildLanguageUI(); }
 function restoreRoomView() { if (!currentRoomId) return; isRoomMinimized = false; $("minimizedRoomBar").style.display = "none"; $("lobbyView").style.display = "none"; $("roomView").style.display = "flex"; $("lobbyFabs").style.display = "none"; $("socialPanel")?.classList.remove("open"); syncBodyScrollLock(); }
@@ -687,6 +689,7 @@ async function acquireMic() { const stream = await navigator.mediaDevices.getUse
 async function applyMicSettings() { if (!localStream) return; const wasOn = isMicOn; localStream.getTracks().forEach(t => t.stop()); try { await acquireMic(); localStream.getAudioTracks()[0].enabled = wasOn; isMicOn = wasOn; syncMicUi(); } catch (e) { localStream = null; isMicOn = false; syncMicUi(); } }
 async function toggleDeafen() { isDeafened = !isDeafened; roomSettings.partVoice = !isDeafened; saveRoomSettings(); if (masterGain) masterGain.gain.value = isDeafened ? 0 : 1; syncDeafenUi(); }
 function emitMicState() { socket?.emit("mic-state", { on: isMicOn }); }
+function emitMediaState() { socket?.emit("media-state", { camOn: isCamOn, screenOn: isScreenSharing }); }
 function toggleHand() { myHandRaised = !myHandRaised; socket?.emit("raise-hand", { raised: myHandRaised }); roomToast(myHandRaised ? "Hand raised" : "Hand lowered"); }
 function setStatus(st) { myStatus = STATUS_LIST.includes(st) ? st : ""; socket?.emit("set-status", { status: myStatus }); closeRoomPopovers(); }
 function sendReaction(emoji) { socket?.emit("reaction", { emoji }); showReaction(socket?.id, emoji); closeRoomPopovers(); }
@@ -777,7 +780,7 @@ function renderRoomStage(members, force) {
   lastStageKey = key; strip.innerHTML = ""; tileEls = {};
   list.forEach((m, i) => {
     const isMe = isMeMember(m), color = avatarColors[i % 6], blocked = Boolean(m.uid) && isBlocked(m.uid), micOn = isMe ? isMicOn : Boolean(m.micOn), role = m.role || "Guest";
-    const mediaBadge = (isMe && isScreenSharing) ? "SCR" : (isMe && isCamOn) ? "CAM" : ((isMe ? myYtVideo : m.ytVideo) ? "YT" : "");
+    const mediaBadge = ((isMe && isScreenSharing) || (!isMe && m.screenOn)) ? "SCR" : ((isMe && isCamOn) || (!isMe && m.camOn)) ? "CAM" : ((isMe ? myYtVideo : m.ytVideo) ? "YT" : "");
     const tile = document.createElement("div"); tile.className = "strip-tile"; tile.dataset.sid = m.socketId; if (isMe) tile.id = "my-strip-tile";
     tile.innerHTML = `<img src="${escapeHtml(m.img || FALLBACK_IMG)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"/><div class="strip-fallback" style="display:none;background:${color}">${escapeHtml(m.initials || "U")}</div>${m.status ? `<span class="strip-status">${escapeHtml(m.status)}</span>` : ""}${m.hand ? `<span class="strip-hand">✋</span>` : ""}${mediaBadge ? `<span class="strip-media-tag">${mediaBadge}</span>` : ""}<span class="strip-role ${role === "Co-Owner" ? "co" : ""}" ${role === "Guest" ? 'style="display:none"' : ""}>${escapeHtml(role)}</span>${blocked ? `<span class="strip-blocked">Blocked</span>` : ""}<button type="button" class="strip-gear ${list.length === 1 ? "always" : ""}">⚙</button><span class="strip-muted" style="${micOn ? "display:none" : ""}">🔇</span><span class="strip-name">${escapeHtml(m.name)}${isMe ? " (You)" : ""}</span><div class="tile-bars"><i></i><i></i><i></i><i></i><i></i></div>`;
     tile.querySelector(".strip-gear").onclick = ev => { ev.stopPropagation(); openLearnerPopover(ev, m, tile); };
