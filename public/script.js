@@ -70,7 +70,7 @@ let iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
 let masterGain = null, monitorGain = null, localAnalyser = null, localAnalyserData = null;
 let roomChatMsgs = [], roomChatClearedAt = 0, pmSessions = {}, privateSession = null, chatUnread = 0;
 let roomSocialFilter = "all", roomSocialSearch = "", roomSocialTab = "people", roomOpenDmTabs = [];
-let roomDmTabClickTimer = null, roomSocialRowClickTimer = null;
+let roomDmTabClickTimer = null;
 let myHandRaised = false, myStatus = "", isDeafened = false, chatAttach = null, chatTypingTimer = null, lastTypingSent = 0;
 let tileEls = {}, levelRaf = 0, roomConfirmCb = null, pendingBlock = null, appPanelName = "", lastStageKey = "", toastTimer = null, openRoomPopId = null;
 const FALLBACK_IMG = "https://i.pravatar.cc/120?img=11";
@@ -179,6 +179,25 @@ function closeRoomPreviewModal() { $("roomPreviewModal")?.classList.remove("show
 
 function openLeaveConfirm() { $("leaveConfirmModal")?.classList.add("show"); }
 function closeLeaveConfirm() { $("leaveConfirmModal")?.classList.remove("show"); }
+function closeMinimizedLeavePopover() {
+  const popover = $("vhLeaveConfirmPopover");
+  if (popover) popover.style.display = "none";
+  $("minimizedRoomLeaveBtn")?.setAttribute("aria-expanded", "false");
+}
+function openMinimizedLeavePopover(anchor) {
+  const popover = $("vhLeaveConfirmPopover");
+  if (!popover || !anchor) return;
+  popover.style.display = "block";
+  anchor.setAttribute("aria-expanded", "true");
+  const rect = anchor.getBoundingClientRect();
+  const width = popover.offsetWidth;
+  const height = popover.offsetHeight;
+  const left = Math.max(12, Math.min(window.innerWidth - width - 12, rect.right - width));
+  const below = rect.bottom + 8;
+  const top = below + height <= window.innerHeight - 12 ? below : Math.max(12, rect.top - height - 8);
+  popover.style.left = `${left}px`;
+  popover.style.top = `${top}px`;
+}
 
 const DOCS = {
   app: ["VoiceHub App", "Install from browser menu (Add to Home Screen)."],
@@ -468,8 +487,6 @@ function bindDmDoubleClickClose() {
     roomList.dataset.mutualDblBound = "1";
     roomList.addEventListener("dblclick", e => {
       if (e.target.closest("[data-follow-uid], [data-room-pin], [data-room-unfollow]")) return;
-      clearTimeout(roomSocialRowClickTimer);
-      roomSocialRowClickTimer = null;
       const row = e.target.closest("[data-room-pm]");
       if (!row) return;
       e.preventDefault();
@@ -688,9 +705,10 @@ async function joinRoom(id) {
   switchRoomSidebar("chat"); renderSettingsPane(); renderRoomStage(r.members, true); renderRoomSocial(); renderRoomChat(); updateSignal(); startLevelLoop();
   socket?.emit("join-room", { roomId: id, user: currentUser }); socket?.emit("mic-state", { on: false }); emitMediaState();
 }
-function minimizeToLobby() { if (!currentRoomId) return; isRoomMinimized = true; document.body.classList.remove("room-active"); $("roomView").style.display = "none"; $("lobbyView").style.display = "block"; $("lobbyFabs").style.display = "flex"; $("minimizedRoomBar").style.display = "flex"; syncBodyScrollLock(); buildLanguageUI(); }
-function restoreRoomView() { if (!currentRoomId) return; isRoomMinimized = false; document.body.classList.add("room-active"); $("minimizedRoomBar").style.display = "none"; $("lobbyView").style.display = "none"; $("roomView").style.display = "flex"; $("lobbyFabs").style.display = "none"; $("socialPanel")?.classList.remove("open"); syncBodyScrollLock(); }
+function minimizeToLobby() { if (!currentRoomId) return; closeMinimizedLeavePopover(); isRoomMinimized = true; document.body.classList.remove("room-active"); $("roomView").style.display = "none"; $("lobbyView").style.display = "block"; $("lobbyFabs").style.display = "flex"; $("minimizedRoomBar").style.display = "flex"; syncBodyScrollLock(); buildLanguageUI(); }
+function restoreRoomView() { if (!currentRoomId) return; closeMinimizedLeavePopover(); isRoomMinimized = false; document.body.classList.add("room-active"); $("minimizedRoomBar").style.display = "none"; $("lobbyView").style.display = "none"; $("roomView").style.display = "flex"; $("lobbyFabs").style.display = "none"; $("socialPanel")?.classList.remove("open"); syncBodyScrollLock(); }
 function leaveRoomCompletely() {
+  closeMinimizedLeavePopover();
   clearRoomHold();
   if (currentRoomId) socket?.emit("leave-room", currentRoomId);
   stopCamera(); stopScreenShare(); stopMyYoutubeStream(); teardownPeerConnections();
@@ -1138,6 +1156,7 @@ function roomMsgHtml(m) {
   const time = fmtTime(m.at);
   if (m.type === "system") return `<div class="rc-msg sys ${m.kind === "leave" ? "leave" : ""}"><span class="rc-text">[${time}] ${escapeHtml(m.name)} ${m.kind === "leave" ? "left." : "joined."}</span></div>`;
   if (m.type === "mod" || m.type === "notice") return `<div class="rc-msg ${m.type}"><span class="rc-text">${escapeHtml(m.text)}</span></div>`;
+  if (m.type === "room-pm") return roomPmMsgHtml(m);
   return userMsgHtml(m, m.socketId === socket?.id || (m.uid && m.uid === currentUser.uid), true);
 }
 function roomPmMsgHtml(m) {
@@ -1162,9 +1181,36 @@ function handleRoomPmMessage(message) {
     ? { socketId: message.toSocketId, uid: message.toUid || null, name: message.toName || "Member", img: message.toImg || FALLBACK_IMG, role: message.toRole || "Guest" }
     : { socketId: message.fromSocketId, uid: message.fromUid || null, name: message.fromName || "Member", img: message.fromImg || FALLBACK_IMG, role: message.fromRole || "Guest" };
   if (!peer.socketId || peer.socketId === socket?.id) return;
+  const activePeer = privateSession?.kind === "pm" ? privateSession.peer : null;
+  const activePeerMatches = sentByMe && activePeer && (
+    (activePeer.uid && String(activePeer.uid) === String(peer.uid || "")) ||
+    String(activePeer.socketId || "") === String(message.toSocketId || "")
+  );
+  if (activePeerMatches) {
+    const oldKey = String(activePeer.socketId ?? "undefined");
+    if (oldKey !== String(peer.socketId)) {
+      const previousSession = pmSessions[oldKey];
+      const canonicalSession = pmSessions[peer.socketId];
+      if (previousSession && canonicalSession && previousSession !== canonicalSession) {
+        const existingIds = new Set(canonicalSession.msgs.map(msg => msg.id).filter(Boolean));
+        canonicalSession.msgs.push(...previousSession.msgs.filter(msg => !msg.id || !existingIds.has(msg.id)));
+        canonicalSession.msgs.sort((a, b) => (a.at || 0) - (b.at || 0));
+        canonicalSession.unread = Math.max(canonicalSession.unread || 0, previousSession.unread || 0);
+      } else if (previousSession) {
+        pmSessions[peer.socketId] = previousSession;
+      }
+      delete pmSessions[oldKey];
+    }
+    privateSession.peer = peer;
+    const tab = roomOpenDmTabs.find(item => item.kind !== "dm" && (
+      String(item.socketId || "") === String(activePeer.socketId || "") ||
+      (peer.uid && String(item.uid || "") === String(peer.uid))
+    ));
+    if (tab) Object.assign(tab, peer);
+  }
   const session = pmSessions[peer.socketId] || (pmSessions[peer.socketId] = { peer, msgs: [], unread: 0 });
   session.peer = peer;
-  session.msgs.push({
+  const pmMessage = {
     id: message.id,
     roomId: String(message.roomId),
     socketId: message.fromSocketId,
@@ -1177,7 +1223,12 @@ function handleRoomPmMessage(message) {
     toName: message.toName || peer.name,
     at: Number(message.ts) || Date.now(),
     isPm: true
-  });
+  };
+  session.msgs.push(pmMessage);
+  if (!roomChatMsgs.some(existing => existing.id && existing.id === pmMessage.id)) {
+    roomChatMsgs.push({ ...pmMessage, type: "room-pm" });
+    if (roomChatMsgs.length > 300) roomChatMsgs.shift();
+  }
   const isActive = privateSession?.kind === "pm" && String(privateSession.peer.socketId) === String(peer.socketId);
   if (sentByMe || isActive) {
     if (isActive) session.unread = 0;
@@ -1191,7 +1242,7 @@ function handleRoomPmMessage(message) {
 }
 async function sendChat() {
   const input = $("chatInput"), t = (input?.value || "").trim(); if ((!t && !chatAttach) || !currentRoomId) return;
-  if (privateSession) { if (privateSession.kind === "pm") socket?.emit("room-pm", { roomId: currentRoomId, toSocketId: privateSession.peer.socketId, text: t, image: chatAttach }); else if (currentUser.uid && db) await db.collection("friendsChat").add({ uid: currentUser.uid, toUid: privateSession.peer.uid, user: currentUser.name, text: t, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); }
+  if (privateSession) { if (privateSession.kind === "pm") socket?.emit("room-pm", { roomId: currentRoomId, toSocketId: privateSession.peer.socketId, toUid: privateSession.peer.uid || "", text: t, image: chatAttach }); else if (currentUser.uid && db) await db.collection("friendsChat").add({ uid: currentUser.uid, toUid: privateSession.peer.uid, user: currentUser.name, text: t, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); }
   else socket?.emit("chat-message", { roomId: currentRoomId, user: currentUser.name, text: t, image: chatAttach });
   if (input) input.value = ""; chatAttach = null; renderAttachPreview();
 }
@@ -1578,14 +1629,24 @@ function bindRoomUi() {
   $("chatFileInput")?.addEventListener("change", async e => { const f = e.target.files?.[0]; if (!f) return; const d = await resizeImage(f); if (d) { chatAttach = d; renderAttachPreview(); } e.target.value = ""; });
   $("clearChatBtn")?.addEventListener("click", clearRoomChat);
   $("pmBarCloseBtn")?.addEventListener("click", closePmSession);
+  $("minimizedRoomLeaveBtn")?.addEventListener("click", e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const popover = $("vhLeaveConfirmPopover");
+    if (popover?.style.display === "block") closeMinimizedLeavePopover();
+    else openMinimizedLeavePopover(e.currentTarget);
+  });
+  $("vhStayInGroupBtn")?.addEventListener("click", closeMinimizedLeavePopover);
+  $("vhConfirmLeaveGroupBtn")?.addEventListener("click", leaveRoomCompletely);
   document.addEventListener("click", e => {
+    if (!e.target.closest("#vhLeaveConfirmPopover, #minimizedRoomLeaveBtn")) closeMinimizedLeavePopover();
     if (!e.target.closest("#learnerPopover") && !e.target.closest(".strip-gear")) $("learnerPopover")?.classList.remove("open");
     if (!e.target.closest("#statusPopover") && !e.target.closest("#my-strip-tile") && !e.target.closest("#emojiDockBtn") && !e.target.closest("#learnerPopover")) $("statusPopover")?.classList.remove("open");
     if (!e.target.closest("#vhHandPopover") && !e.target.closest("#raiseHandBtn")) $("vhHandPopover")?.classList.remove("open");
     if (!e.target.closest("#emojiPicker") && !e.target.closest("#emojiBtn")) { if ($("emojiPicker")) $("emojiPicker").style.display = "none"; }
     if (!e.target.closest("#chatStickerPicker, #chatStickerBtn, #vhAiBotPopover, #chatAiBtn, #vhAlarmPopover, #chatAlarmBtn")) vhCloseComposerPopovers();
   });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") vhCloseComposerPopovers(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeMinimizedLeavePopover(); vhCloseComposerPopovers(); } });
   $("chatMessages")?.addEventListener("click", e => {
     const report = e.target.closest("[data-report-uid]");
     if (!report) return;
@@ -1620,11 +1681,8 @@ function bindRoomUi() {
   $("roomSocialList")?.addEventListener("click", e => {
     const mail = e.target.closest("[data-room-mail-uid]");
     if (mail) {
-      if (mail.dataset.roomMailSid) {
-        openPmSession({ socketId: mail.dataset.roomMailSid, uid: mail.dataset.roomMailUid, name: mail.dataset.roomMailName, img: mail.dataset.roomMailImg, role: mail.dataset.roomMailRole });
-      } else {
-        openPmSession({ uid: mail.dataset.roomMailUid, name: mail.dataset.roomMailName, img: mail.dataset.roomMailImg }, "dm");
-      }
+      const row = mail.closest(".social-item")?.querySelector("[data-room-pm]");
+      if (row) seatRoomSocialDm(row);
       return;
     }
     const follow = e.target.closest("[data-follow-uid]");
@@ -1635,14 +1693,6 @@ function bindRoomUi() {
     const pin = e.target.closest("[data-room-pin]"); if (pin) { togglePinFriend(pin.dataset.roomPin); return; }
     const preview = e.target.closest("[data-preview-room]"); if (preview) { openRoomPreviewModal(preview.dataset.previewRoom); return; }
     const unf = e.target.closest("[data-room-unfollow]"); if (unf) { roomPendingUnfollowUid = unf.dataset.roomUnfollow; $("roomUnfollowText").textContent = `Unfollow ${unf.dataset.roomUnfollowName || "user"}?`; $("roomUnfollowBar").style.display = "flex"; renderRoomSocial(); return; }
-    const row = e.target.closest("[data-room-pm]"); if (!row) return;
-    if (row.dataset.pmHere === "1" && row.dataset.pmSid) {
-      clearTimeout(roomSocialRowClickTimer);
-      roomSocialRowClickTimer = setTimeout(() => {
-        roomSocialRowClickTimer = null;
-        openPmSession({ socketId: row.dataset.pmSid, uid: row.dataset.pmUid || null, name: row.dataset.pmName, img: row.dataset.pmImg, role: row.dataset.pmRole });
-      }, VH_DBLCLICK_DELAY);
-    }
   });
   $("roomSocialChats")?.addEventListener("click", e => { const row = e.target.closest("[data-room-open-chat]"); if (!row) return; const s = pmSessions[row.dataset.sid]; if (s) openPmSession(s.peer); });
   document.querySelectorAll(".rs-tab").forEach(b => b.addEventListener("click", () => switchSettingsTab(b.dataset.rsTab)));
@@ -1652,6 +1702,6 @@ function bindRoomUi() {
   $("verifiedUpgradeBtn")?.addEventListener("click", () => { closeModalById("verifiedModal"); openPremiumModal(); });
   $("roomConfirmCancelBtn")?.addEventListener("click", () => { roomConfirmCb = null; $("roomConfirmModal").classList.remove("show"); });
   $("roomConfirmOkBtn")?.addEventListener("click", () => { const cb = roomConfirmCb; roomConfirmCb = null; $("roomConfirmModal").classList.remove("show"); cb?.(); });
-  window.addEventListener("resize", updateStageLayout);
+  window.addEventListener("resize", () => { closeMinimizedLeavePopover(); updateStageLayout(); });
   syncDeafenUi(); syncSettingsToggles(); renderPmBar();
 }

@@ -57,7 +57,14 @@
     <span id="minimizedRoomText">Active Room</span>
     <div style="display:flex;gap:8px;">
       <button type="button" class="btn-primary" style="padding:6px 12px;font-size:12px;" onclick="restoreRoomView()">Return to Room</button>
-      <button type="button" class="btn-danger" style="padding:6px 12px;font-size:12px;" onclick="leaveRoomCompletely()">Leave</button>
+      <button type="button" id="minimizedRoomLeaveBtn" class="btn-danger" style="padding:6px 12px;font-size:12px;" aria-haspopup="dialog" aria-expanded="false">Leave</button>
+    </div>
+  </div>
+  <div id="vhLeaveConfirmPopover" class="vh-leave-confirm-popover" role="dialog" aria-modal="false" aria-labelledby="vhLeaveConfirmTitle" style="display:none;">
+    <div id="vhLeaveConfirmTitle" class="vh-leave-confirm-title">Leave this group?</div>
+    <div class="vh-leave-confirm-actions">
+      <button type="button" id="vhStayInGroupBtn" class="vh-btn-stay-group">Stay in Group</button>
+      <button type="button" id="vhConfirmLeaveGroupBtn" class="vh-btn-leave-group">Leave Group</button>
     </div>
   </div>
 
