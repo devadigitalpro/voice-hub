@@ -211,7 +211,10 @@
             <label class="sf-opt"><input type="radio" name="roomSocialFilter" value="friends" /><span>Friends</span></label>
             <label class="sf-opt"><input type="radio" name="roomSocialFilter" value="following" /><span>Following</span></label>
           </div>
-          <div class="social-search-row"><input type="text" id="roomSocialSearch" placeholder="Search by Name" /></div>
+          <div class="social-search-row">
+            <input type="text" id="roomSocialSearch" placeholder="Search by Name" />
+            <button type="button" class="btn-followers-pill" id="roomFollowersBtn" onclick="toggleRoomFollowersMode()">Followers</button>
+          </div>
           <div id="roomSocialList" class="social-list thin-scroll"></div>
         </div>
         <div id="roomSocialChats" class="social-list thin-scroll" style="display:none;"></div>

@@ -469,3 +469,47 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
   color: var(--text-muted);
   opacity: 0.9;
 }
+
+.social-panel .social-view,
+#roomFriendsPane,
+#roomSocialPeople,
+#roomChatPane {
+  min-height: 0;
+}
+
+.social-view > #socialSignedOut[style*="display: none"],
+.social-view > #socialSignedOut[style*="display:none"] {
+  display: none !important;
+}
+
+.social-view > #socialSignedOut:not([style*="display: none"]):not([style*="display:none"]) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  width: 100%;
+  padding: 24px 18px;
+}
+
+.room-sidebar,
+.room-sidebar .thin-scroll,
+.chat-messages,
+.social-list,
+.social-chat-messages,
+#roomSocialList,
+#roomSocialChats {
+  scrollbar-width: none;
+}
+
+.room-sidebar::-webkit-scrollbar,
+.room-sidebar .thin-scroll::-webkit-scrollbar,
+.chat-messages::-webkit-scrollbar,
+.social-list::-webkit-scrollbar,
+.social-chat-messages::-webkit-scrollbar,
+#roomSocialList::-webkit-scrollbar,
+#roomSocialChats::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
