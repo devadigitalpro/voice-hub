@@ -298,7 +298,7 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  overflow: hidden;
+  overflow: visible;
   transition: transform 0.14s ease, box-shadow 0.16s ease, background 0.16s ease, border-color 0.16s ease;
 }
 .vh-call-btn svg {
@@ -318,10 +318,10 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
   box-shadow: 0 0 18px rgba(10, 132, 255, 0.72);
 }
 .vh-call-btn.is-muted {
-  background: rgba(127, 29, 29, 0.52);
-  border-color: rgba(255, 92, 92, 0.92);
-  color: #ffd6d6;
-  box-shadow: 0 0 18px rgba(255, 59, 48, 0.55);
+  background: #ff3b30;
+  border-color: #ff8a80;
+  color: #fff;
+  box-shadow: 0 0 18px rgba(255, 59, 48, 0.65);
 }
 .vh-call-btn.is-end,
 .vh-call-btn.is-stop {
@@ -349,7 +349,7 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
 .stage-wrap.arr-multi .bottom-strip { flex-wrap:wrap; justify-content:center; overflow-y:auto; max-height:236px; max-width:100%; }
 .stage-wrap.pos-left { position:absolute; left:12px; top:70px; bottom:12px; width:116px; justify-content:center; padding:0; z-index:15; }
 .stage-wrap.pos-left .bottom-strip { flex-direction:column; overflow-y:auto; max-height:100%; }
-.stage-more-btn { width:36px; height:96px; flex-shrink:0; border-radius:8px; border:1px dashed rgba(148,163,184,0.35); background:rgba(15,23,42,0.7); color:#94a3b8; cursor:pointer; }
+.stage-more-btn { display:none !important; width:36px; height:96px; flex-shrink:0; border-radius:8px; border:1px dashed rgba(148,163,184,0.35); background:rgba(15,23,42,0.7); color:#94a3b8; cursor:pointer; }
 .strip-tile { width:96px; height:96px; border-radius:8px; border:1.5px solid rgba(56,189,248,0.22); overflow:hidden; position:relative; background:#1e293b; cursor:pointer; flex-shrink:0; }
 .strip-tile.selected { border-color:#38bdf8; }
 .strip-tile.speaking { border-color:#22c55e; }
@@ -800,10 +800,10 @@ body.room-active .noise-overlay {
 }
 
 #micBtn.muted {
-  background: rgba(239, 68, 68, 0.22) !important;
-  border-color: rgba(248, 113, 113, 0.85) !important;
-  color: #f87171 !important;
-  box-shadow: 0 0 14px rgba(239, 68, 68, 0.35) !important;
+  background: #ff3b30 !important;
+  border-color: #ff8a80 !important;
+  color: #fff !important;
+  box-shadow: 0 0 18px rgba(255, 59, 48, 0.65) !important;
 }
 
 #micBtn.mic-live {
@@ -1406,4 +1406,21 @@ body.room-active .noise-overlay {
   background: #38bdf8;
   box-shadow: 0 0 0 2px rgba(7, 25, 54, 0.95), 0 0 10px rgba(56, 189, 248, 0.95);
   content: "";
+}
+
+#socialFabBtn,
+#rtFriendsTab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#socialFabBtn .vh-social-group-icon,
+#rtFriendsTab .vh-social-group-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  color: currentColor;
+  shape-rendering: geometricPrecision;
+  filter: none;
 }
