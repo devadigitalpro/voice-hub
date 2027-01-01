@@ -161,6 +161,14 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
 .social-item-left .social-item-sub { font-size:11px; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:155px; }
 .avatar-status-wrap { position:relative; display:inline-flex; flex-shrink:0; }
 .avatar-status-wrap img { width:38px; height:38px; border-radius:50%; object-fit:cover; }
+.social-item .avatar-blue-dot,
+.social-item .vh-avatar-blue-dot,
+.social-avatar-wrap .blue-dot,
+.social-panel .profile-blue-dot,
+#socialPanel .blue-dot,
+.with-you-badge {
+  display: none !important;
+}
 .online-dot { position:absolute; right:-1px; bottom:-1px; width:12px; height:12px; border-radius:50%; background:#22c55e; border:2px solid #0f172a; }
 .blue-unread-dot { width:9px; height:9px; border-radius:50%; background:#38bdf8; box-shadow:0 0 8px rgba(56,189,248,.8); }
 .social-actions { display:flex; align-items:center; gap:4px; }
@@ -712,7 +720,7 @@ body.room-active #roomView {
 #roomMainArea {
   background-color: #051126 !important;
   background-image:
-    radial-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1.6px),
+    radial-gradient(rgba(56, 189, 248, 0.14) 1px, transparent 1.6px),
     radial-gradient(ellipse 120% 80% at 50% 0%, #0d3263 0%, #071936 55%, #040d1d 100%) !important;
   background-size: 24px 24px, 100% 100% !important;
   background-position: 0 0, center top !important;
@@ -726,8 +734,7 @@ body.room-active .noise-overlay {
   display: none;
 }
 
-#roomView,
-#roomMainArea {
+#roomView {
   background: radial-gradient(ellipse 120% 80% at 50% 0%, #0d3263 0%, #071936 52%, #040d1d 100%) !important;
 }
 
