@@ -1188,11 +1188,16 @@ body.room-active .noise-overlay {
   flex-shrink: 0;
   gap: 8px;
   margin: 8px 10px 10px;
-  padding: 10px 12px;
-  border: 1px solid rgba(56, 189, 248, 0.45);
+  padding: 10px 12px 9px;
+  border: 1px solid rgba(56, 189, 248, 0.42);
   border-radius: 14px;
   background: rgba(9, 21, 40, 0.94);
-  box-shadow: inset 0 0 0 1px rgba(14, 165, 233, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(14, 165, 233, 0.12);
+}
+
+.vh-chat-input-wrap {
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
 }
 
 .vh-chat-composer .vh-chat-input {
@@ -1213,6 +1218,7 @@ body.room-active .noise-overlay {
 .vh-chat-composer-bottom {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
 }
 
@@ -1248,7 +1254,21 @@ body.room-active .noise-overlay {
   background: rgba(56, 189, 248, 0.14);
 }
 
-#chatToolbar .vh-chat-gif-btn { font-size: 11px; }
+#chatToolbar.vh-chat-tools .chat-toolbar-btn svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#chatToolbar.vh-chat-tools .chat-toolbar-btn svg circle[fill="currentColor"] {
+  fill: currentColor;
+  stroke: none;
+}
+
 #chatTyping {
   max-width: 76px;
   margin-left: auto;
@@ -1268,11 +1288,17 @@ body.room-active .noise-overlay {
   border: 0;
   border-radius: 10px;
   background: #0a84ff;
-  color: #fff;
-  font-size: 15px;
+  color: #ffffff;
   cursor: pointer;
   box-shadow: 0 0 14px rgba(10, 132, 255, 0.5);
   transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.vh-chat-composer .vh-chat-send-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: #ffffff;
+  stroke: none;
 }
 
 .vh-chat-composer .vh-chat-send-btn:hover { background: #38bdf8; }
