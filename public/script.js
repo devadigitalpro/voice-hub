@@ -783,10 +783,44 @@ function syncRaiseHandUi() {
   const btn = $("raiseHandBtn");
   btn?.classList.toggle("active", myHandRaised);
   btn?.setAttribute("aria-pressed", String(myHandRaised));
-  if (btn) btn.title = myHandRaised ? "Lower hand" : "Raise hand";
+  if (btn) btn.title = "Raise hand options";
 }
-function toggleHand() { myHandRaised = !myHandRaised; syncRaiseHandUi(); socket?.emit("raise-hand", { raised: myHandRaised }); roomToast(myHandRaised ? "Hand raised" : "Hand lowered"); }
-function toggleRaiseHand() { toggleHand(); }
+function setMyHandRaised(raised) {
+  myHandRaised = Boolean(raised);
+  syncRaiseHandUi();
+  socket?.emit("raise-hand", { raised: myHandRaised });
+  closeRoomPopovers();
+  roomToast(myHandRaised ? "Hand raised" : "Hand lowered");
+}
+function toggleHand() { setMyHandRaised(!myHandRaised); }
+function toggleMyHandFromMenu() { setMyHandRaised(!myHandRaised); }
+function lowerAllHands() {
+  if (!["Owner", "Co-Owner"].includes(myRoleInRoom())) {
+    roomToast("Only room moderators can lower all hands.");
+    closeRoomPopovers();
+    return;
+  }
+  moderate("lower-all-hands");
+  closeRoomPopovers();
+  roomToast("All hands lowered");
+}
+function openHandPopover() {
+  const pop = $("vhHandPopover");
+  if (!pop) return;
+  const action = $("vhRaiseHandAction");
+  const lowerAll = $("vhLowerAllHandsAction");
+  if (action) action.textContent = myHandRaised ? "✋ Lower Your Hand" : "✋ Raise Your Hand";
+  if (lowerAll) lowerAll.style.display = ["Owner", "Co-Owner"].includes(myRoleInRoom()) ? "" : "none";
+  anchorPopover(pop, $("raiseHandBtn"));
+}
+function toggleRaiseHand() {
+  const pop = $("vhHandPopover");
+  if (pop?.classList.contains("open")) closeRoomPopovers();
+  else {
+    closeRoomPopovers();
+    openHandPopover();
+  }
+}
 function toggleMobileSidebar() {
   const sidebar = $("roomSidebar");
   if (!sidebar) return;
@@ -803,19 +837,19 @@ function sendReaction(emoji) { socket?.emit("reaction", { emoji }); showReaction
 function showReaction(socketId, emoji) { const tile = tileEls[socketId] || $("my-strip-tile"); if (!tile) return; const el = document.createElement("span"); el.className = "strip-reaction"; el.textContent = emoji; tile.appendChild(el); setTimeout(() => el.remove(), 3000); }
 function toggleRoomFullscreen() { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); else document.documentElement.requestFullscreen?.().catch(() => roomToast("Fullscreen unavailable")); }
 function anchorPopover(pop, anchor) { if (!pop) return; pop.style.visibility = "hidden"; pop.classList.add("open"); const pr = pop.getBoundingClientRect(), r = (anchor || $("my-strip-tile") || $("spotlightArea")).getBoundingClientRect(); pop.style.top = `${Math.max(12, Math.min(window.innerHeight - pr.height - 12, r.top - pr.height - 8))}px`; pop.style.left = `${Math.max(12, Math.min(window.innerWidth - pr.width - 12, r.left + r.width / 2 - pr.width / 2))}px`; pop.style.visibility = "visible"; }
-function closeRoomPopovers() { $("learnerPopover")?.classList.remove("open"); $("statusPopover")?.classList.remove("open"); if ($("emojiPicker")) $("emojiPicker").style.display = "none"; }
-function openStatusPopover(tile) { const pop = $("statusPopover"); if (!pop) return; $("learnerPopover")?.classList.remove("open"); pop.innerHTML = `<div class="sp-title">Status</div><div class="sp-status-row">${STATUS_LIST.map(s => `<button type="button" data-status="${s}" class="${myStatus === s ? "active" : ""}">${s || "None"}</button>`).join("")}</div><div class="sp-title">Reactions</div><div class="sp-emoji-grid">${EMOJIS.map(e => `<button type="button" data-emoji="${e}">${e}</button>`).join("")}</div>`; anchorPopover(pop, tile); pop.querySelectorAll("[data-status]").forEach(b => { b.onclick = () => setStatus(b.dataset.status); }); pop.querySelectorAll("[data-emoji]").forEach(b => { b.onclick = () => sendReaction(b.dataset.emoji); }); }
+function closeRoomPopovers() { $("learnerPopover")?.classList.remove("open"); $("statusPopover")?.classList.remove("open"); $("vhHandPopover")?.classList.remove("open"); if ($("emojiPicker")) $("emojiPicker").style.display = "none"; }
+function openStatusPopover(tile) { const pop = $("statusPopover"); if (!pop) return; $("learnerPopover")?.classList.remove("open"); $("vhHandPopover")?.classList.remove("open"); pop.innerHTML = `<div class="sp-title">Status</div><div class="sp-status-row">${STATUS_LIST.map(s => `<button type="button" data-status="${s}" class="${myStatus === s ? "active" : ""}">${s || "None"}</button>`).join("")}</div><div class="sp-title">Reactions</div><div class="sp-emoji-grid">${EMOJIS.map(e => `<button type="button" data-emoji="${e}">${e}</button>`).join("")}</div>`; anchorPopover(pop, tile); pop.querySelectorAll("[data-status]").forEach(b => { b.onclick = () => setStatus(b.dataset.status); }); pop.querySelectorAll("[data-emoji]").forEach(b => { b.onclick = () => sendReaction(b.dataset.emoji); }); }
 function toggleEmojiPicker() {
   const pop = $("statusPopover");
   if (pop?.classList.contains("open")) closeRoomPopovers();
-  else openStatusPopover($("my-strip-tile"));
+  else openStatusPopover($("emojiDockBtn"));
 }
 function toggleReactionPopover() { toggleEmojiPicker(); }
 function openLearnerPopover(e, m, tile) {
-  if (e?.stopPropagation) e.stopPropagation(); const pop = $("learnerPopover"); if (!pop || !m) return; $("statusPopover")?.classList.remove("open");
+  if (e?.stopPropagation) e.stopPropagation(); const pop = $("learnerPopover"); if (!pop || !m) return; $("statusPopover")?.classList.remove("open"); $("vhHandPopover")?.classList.remove("open");
   const isMe = isMeMember(m), room = currentRoom(), canMod = ["Owner", "Co-Owner"].includes(myRoleInRoom(room)) && !isMe && !(room && m.uid && room.ownerUid === m.uid);
   const isF = Boolean(m.uid) && myFollowing.some(f => f.uid === m.uid), blocked = isBlocked(m.uid);
-  pop.innerHTML = `<div class="lp-head"><img src="${escapeHtml(m.img || FALLBACK_IMG)}" class="lp-avatar" onerror="this.src='${FALLBACK_IMG}'"/><div class="lp-head-info"><div>ID: <strong>${escapeHtml((m.uid || m.socketId || "GUEST").slice(0, 14))}</strong> <button type="button" class="link-btn" id="lpCopyId">Copy ID</button></div><div>Name: <strong>${escapeHtml(m.name)}</strong> <span class="rc-role">${escapeHtml(m.role || "Guest")}</span></div></div></div><div class="lp-grid"><button type="button" class="lp-btn danger" id="lpBlock">${blocked ? "Unblock" : "⊘ Block"}</button><button type="button" class="lp-btn" id="lpReport">🔔 Report</button>${isMe ? `<button type="button" class="lp-btn" id="lpStatus">😀 Status</button><button type="button" class="lp-btn" id="lpMyHand">${myHandRaised ? "✋ Lower Hand" : "✋ Raise Hand"}</button>` : `<button type="button" class="lp-btn" id="lpPm">✉ PM</button>`}${isMe || !m.uid ? "" : `<button type="button" class="lp-btn ${isF ? "on" : ""}" id="lpFollow">${isF ? "♥ Following" : "♡ Follow"}</button><button type="button" class="lp-btn" id="lpReconnect">↻ Reconnect</button>`}${canMod ? `<button type="button" class="lp-btn" id="lpMute">🔇 Mute</button><button type="button" class="lp-btn danger" id="lpKick">👟 Kick</button>` : ""}<button type="button" class="lp-btn" id="lpClear">🗑 Clear Chat</button></div>${isMe ? "" : `<div class="lp-volume"><label>Volume 🔈</label><input type="range" id="lpVolume" min="0" max="200" value="${Math.round((peers[m.socketId]?.volume ?? 1) * 100)}" /></div>`}`;
+  pop.innerHTML = `<div class="lp-head"><img src="${escapeHtml(m.img || FALLBACK_IMG)}" class="lp-avatar" onerror="this.src='${FALLBACK_IMG}'"/><div class="lp-head-info"><div>ID: <strong>${escapeHtml((m.uid || m.socketId || "GUEST").slice(0, 14))}</strong> <button type="button" class="link-btn" id="lpCopyId">Copy ID</button></div><div>Name: <strong>${escapeHtml(m.name)}</strong> <span class="rc-role">${escapeHtml(m.role || "Guest")}</span></div></div></div><div class="lp-grid"><button type="button" class="lp-btn danger" id="lpBlock">${blocked ? "Unblock" : "⊘ Block"}</button><button type="button" class="lp-btn" id="lpReport">🔔 Report</button>${isMe ? `<button type="button" class="lp-btn" id="lpStatus">😀 Status</button><button type="button" class="lp-btn" id="lpMyHand">${myHandRaised ? "✋ Lower Hand" : "✋ Raise Hand"}</button>` : `<button type="button" class="lp-btn" id="lpPm">✉ PM</button>`}${isMe || !m.uid ? "" : `<button type="button" class="lp-btn ${isF ? "on" : ""}" id="lpFollow">${isF ? "♥ Following" : "♡ Follow"}</button><button type="button" class="lp-btn" id="lpReconnect">↻ Reconnect</button>`}${canMod ? `<button type="button" class="lp-btn" id="lpMute">🔇 Mute</button><button type="button" class="lp-btn danger" id="lpKick">👟 Kick</button>` : ""}<button type="button" class="lp-btn" id="lpClear">🗑 Clear Chat</button></div>${isMe ? "" : `<div class="lp-volume"><label for="lpVolume">🔊 Volume</label><input type="range" id="lpVolume" min="0" max="200" value="${Math.round((peers[m.socketId]?.volume ?? 1) * 100)}" aria-label="Member volume" /></div>`}`;
   anchorPopover(pop, tile || tileEls[m.socketId]);
   $("lpCopyId").onclick = () => copyText(m.uid || m.socketId || "");
   $("lpBlock").onclick = () => { if (blocked) { setBlocked(m.uid, m.name, false); closeRoomPopovers(); return; } pendingBlock = { uid: m.uid, name: m.name }; $("blockConfirmName").textContent = m.name; closeRoomPopovers(); $("blockConfirmModal").classList.add("show"); };
@@ -871,19 +905,26 @@ function updateLevels() {
   for (const id in peers) { const p = peers[id]; if (!p.audio) continue; p.audio.an.getByteFrequencyData(p.audio.data); drawBars(tileEls[id], p.audio.data); }
 }
 function drawBars(tile, data) {
-  if (!tile) return; const bars = tile._bars || (tile._bars = Array.from(tile.querySelectorAll(".tile-bars i")));
-  if (!data) { bars.forEach(b => b.classList.remove("on")); tile.classList.remove("speaking"); return; }
-  let sum = 0; const step = Math.max(1, Math.floor((data.length * 0.65) / bars.length));
-  let activeCount = 0;
-  bars.forEach((b, i) => {
-    let m = 0;
-    for (let j = i * step; j < (i + 1) * step && j < data.length; j++) m = Math.max(m, data[j]);
-    sum += m;
-    if (m > 36) activeCount = Math.max(activeCount, i + 1);
-  });
-  const speaking = (sum / bars.length) > 14;
+  if (!tile) return;
+  const fill = tile.querySelector(".vh-meter-fill");
+  if (!data) {
+    if (fill) fill.style.height = "0%";
+    tile.classList.remove("speaking");
+    return;
+  }
+  const bandCount = 5;
+  const limit = Math.max(1, Math.floor(data.length * 0.65));
+  const step = Math.max(1, Math.floor(limit / bandCount));
+  let sum = 0;
+  for (let band = 0; band < bandCount; band++) {
+    let peak = 0;
+    for (let i = band * step; i < (band + 1) * step && i < limit; i++) peak = Math.max(peak, data[i]);
+    sum += peak;
+  }
+  const average = sum / bandCount;
+  const speaking = average > 14;
   tile.classList.toggle("speaking", speaking);
-  bars.forEach((b, i) => b.classList.toggle("on", speaking && i < Math.max(1, activeCount)));
+  if (fill) fill.style.height = `${speaking ? Math.min(100, Math.round((average - 8) * 100 / 110)) : 0}%`;
 }
 function renderRoomStage(members, force) {
   const strip = $("stageMembers"); if (!strip) return; const room = currentRoom();
@@ -895,7 +936,7 @@ function renderRoomStage(members, force) {
     const isMe = isMeMember(m), color = avatarColors[i % 6], blocked = Boolean(m.uid) && isBlocked(m.uid), micOn = isMe ? isMicOn : Boolean(m.micOn), role = m.role || "Guest";
     const mediaBadge = ((isMe && isScreenSharing) || m.screenOn) ? "SCR" : ((isMe && isCamOn) || m.camOn) ? "CAM" : ((isMe ? myYtVideo : m.ytVideo) ? "YT" : "");
     const tile = document.createElement("div"); tile.className = "strip-tile"; tile.dataset.sid = m.socketId; if (isMe) tile.id = "my-strip-tile";
-    tile.innerHTML = `<img src="${escapeHtml(m.img || FALLBACK_IMG)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"/><div class="strip-fallback" style="display:none;background:${color}">${escapeHtml(m.initials || "U")}</div>${m.status ? `<span class="strip-status">${escapeHtml(m.status)}</span>` : ""}${m.hand ? `<span class="strip-hand">✋</span>` : ""}${mediaBadge ? `<span class="strip-media-tag">${mediaBadge}</span>` : ""}<span class="strip-role ${role === "Co-Owner" ? "co" : ""}" ${role === "Guest" ? 'style="display:none"' : ""}>${escapeHtml(role)}</span>${blocked ? `<span class="strip-blocked">Blocked</span>` : ""}<button type="button" class="strip-gear ${list.length === 1 ? "always" : ""}">⚙</button><span class="strip-muted" style="${micOn ? "display:none" : ""}">🔇</span><span class="strip-name">${escapeHtml(m.name)}${isMe ? " (You)" : ""}</span><div class="tile-bars"><i></i><i></i><i></i><i></i><i></i></div>`;
+    tile.innerHTML = `<img src="${escapeHtml(m.img || FALLBACK_IMG)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"/><div class="strip-fallback" style="display:none;background:${color}">${escapeHtml(m.initials || "U")}</div>${m.status ? `<span class="strip-status">${escapeHtml(m.status)}</span>` : ""}${m.hand ? `<span class="strip-hand">✋</span>` : ""}${mediaBadge ? `<span class="strip-media-tag">${mediaBadge}</span>` : ""}<span class="strip-role ${role === "Co-Owner" ? "co" : ""}" ${role === "Guest" ? 'style="display:none"' : ""}>${escapeHtml(role)}</span>${blocked ? `<span class="strip-blocked">Blocked</span>` : ""}<button type="button" class="strip-gear ${list.length === 1 ? "always" : ""}">⚙</button><span class="strip-muted" style="${micOn ? "display:none" : ""}">🔇</span><span class="strip-name">${escapeHtml(m.name)}${isMe ? " (You)" : ""}</span><div class="vh-meter-track" aria-hidden="true"><span class="vh-meter-fill"></span></div>`;
     tile.querySelector(".strip-gear").onclick = ev => { ev.stopPropagation(); openLearnerPopover(ev, m, tile); };
     tile.onclick = ev => { ev.stopPropagation(); if (isMe) openStatusPopover(tile); else spotlightMember(m, color, tile); };
     strip.appendChild(tile); tileEls[m.socketId] = tile;
@@ -1064,7 +1105,7 @@ function bindRoomSockets() {
       const heldRoomId = getHeldRoomId();
       if (heldRoomId && rooms.some(r => String(r.id) === String(heldRoomId))) joinRoom(heldRoomId);
     }
-    const a = currentRoom(); if (a) { renderRoomStage(a.members); $("myRoleBadge").textContent = myRoleInRoom(a); renderSettingsPane(); }
+    const a = currentRoom(); if (a) { const me = a.members.find(isMeMember); if (me && myHandRaised !== Boolean(me.hand)) { myHandRaised = Boolean(me.hand); syncRaiseHandUi(); } renderRoomStage(a.members); $("myRoleBadge").textContent = myRoleInRoom(a); renderSettingsPane(); }
     updateSignal();
   });
 }
@@ -1076,7 +1117,18 @@ function bindRoomUi() {
   $("chatFileInput")?.addEventListener("change", async e => { const f = e.target.files?.[0]; if (!f) return; const d = await resizeImage(f); if (d) { chatAttach = d; renderAttachPreview(); } e.target.value = ""; });
   $("clearChatBtn")?.addEventListener("click", clearRoomChat);
   $("pmBarCloseBtn")?.addEventListener("click", closePmSession);
-  document.addEventListener("click", e => { if (!e.target.closest("#learnerPopover") && !e.target.closest(".strip-gear")) $("learnerPopover")?.classList.remove("open"); if (!e.target.closest("#statusPopover") && !e.target.closest("#my-strip-tile") && !e.target.closest("#emojiDockBtn")) $("statusPopover")?.classList.remove("open"); if (!e.target.closest("#emojiPicker") && !e.target.closest("#emojiBtn")) { if ($("emojiPicker")) $("emojiPicker").style.display = "none"; } });
+  document.addEventListener("click", e => { if (!e.target.closest("#learnerPopover") && !e.target.closest(".strip-gear")) $("learnerPopover")?.classList.remove("open"); if (!e.target.closest("#statusPopover") && !e.target.closest("#my-strip-tile") && !e.target.closest("#emojiDockBtn") && !e.target.closest("#learnerPopover")) $("statusPopover")?.classList.remove("open"); if (!e.target.closest("#vhHandPopover") && !e.target.closest("#raiseHandBtn")) $("vhHandPopover")?.classList.remove("open"); if (!e.target.closest("#emojiPicker") && !e.target.closest("#emojiBtn")) { if ($("emojiPicker")) $("emojiPicker").style.display = "none"; } });
+  $("chatMessages")?.addEventListener("click", e => {
+    const report = e.target.closest("[data-report-uid]");
+    if (!report) return;
+    socket?.emit("report", {
+      roomId: currentRoomId,
+      targetUid: report.dataset.reportUid,
+      targetName: report.dataset.reportName,
+      text: "Reported from room chat"
+    });
+    roomToast(`Reported ${report.dataset.reportName || "member"}.`);
+  });
   document.querySelectorAll("[data-room-social-tab]").forEach(b => b.addEventListener("click", () => { roomSocialTab = b.dataset.roomSocialTab; document.querySelectorAll("[data-room-social-tab]").forEach(x => x.classList.toggle("active", x === b)); $("roomSocialPeople").style.display = roomSocialTab === "people" ? "flex" : "none"; $("roomSocialChats").style.display = roomSocialTab === "chats" ? "flex" : "none"; renderRoomSocial(); renderRoomSocialChats(); }));
   document.querySelectorAll('input[name="roomSocialFilter"]').forEach(r => r.addEventListener("change", () => { roomShowingFollowersMode = false; $("roomFollowersBtn")?.classList.remove("active"); roomSocialFilter = r.value; renderRoomSocial(); }));
   $("roomSocialSearch")?.addEventListener("input", e => { roomSocialSearch = e.target.value.toLowerCase(); renderRoomSocial(); });

@@ -244,6 +244,8 @@ io.on("connection", socket => {
       io.to(target.socketId).emit("force-muted", { roomId: String(room.id), by: actorName });
     } else if (data.action === "lower-hand" && target) {
       target.hand = false;
+    } else if (data.action === "lower-all-hands") {
+      room.members.forEach(m => { m.hand = false; });
     } else if (data.action === "transfer" && isOwner(room, socket.id) && target?.uid) {
       const oldUid = room.ownerUid;
       room.ownerUid = target.uid; room.owner = target.name; room.ownerImg = target.img;

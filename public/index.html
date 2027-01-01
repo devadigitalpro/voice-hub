@@ -128,9 +128,13 @@
         <div class="bottom-strip thin-scroll" id="stageMembers"></div>
       </div>
       <div id="roomReactionDock" class="room-reaction-dock">
-        <button type="button" id="raiseHandBtn" aria-label="Raise hand" title="Raise hand" aria-pressed="false" onclick="toggleRaiseHand()">✋</button>
+        <button type="button" id="raiseHandBtn" aria-label="Raise hand options" title="Raise hand options" aria-pressed="false" onclick="toggleRaiseHand()">✋</button>
         <button type="button" id="emojiDockBtn" aria-label="Reactions and status" title="Reactions &amp; Status" onclick="toggleReactionPopover()">😀</button>
         <button type="button" id="layoutDockBtn" aria-label="Layout" title="Layout" onclick="openLayoutModal()">⋯</button>
+      </div>
+      <div id="vhHandPopover" class="vh-dock-popover" role="menu" aria-label="Hand actions">
+        <button type="button" class="btn-primary" id="vhRaiseHandAction" style="width:100%;margin-bottom:6px;" onclick="toggleMyHandFromMenu()">✋ Raise Your Hand</button>
+        <button type="button" class="btn-secondary" id="vhLowerAllHandsAction" style="display:none;width:100%;" onclick="lowerAllHands()">🚫 Lower All Hands</button>
       </div>
     </div>
 

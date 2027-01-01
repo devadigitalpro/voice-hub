@@ -298,11 +298,6 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
 .strip-blocked { position:absolute; inset:0; z-index:2; display:flex; align-items:center; justify-content:center; background:rgba(15,23,42,0.86); color:#fca5a5; font-size:10px; font-weight:700; }
 .yt-live-badge { position:absolute; top:4px; right:28px; background:#dc2626; color:#fff; font-size:9px; font-weight:800; padding:2px 5px; border-radius:4px; z-index:3; }
 
-/* Segmented rectangular volume bars rising bottom to top */
-.tile-bars { position:absolute; right:5px; bottom:26px; z-index:2; display:flex; flex-direction:column-reverse; gap:2px; pointer-events:none; }
-.tile-bars i { display:block; width:6px; height:3.5px; border-radius:1px; background:rgba(148,163,184,0.32); transition:background .08s,transform .08s; }
-.strip-tile.speaking .tile-bars i.on { background:#38bdf8; }
-
 .strip-reaction { position:absolute; left:50%; top:-6px; transform:translateX(-50%); z-index:6; font-size:26px; pointer-events:none; }
 .room-sidebar { width:330px; display:flex; flex-direction:column; border-radius:0; }
 .sidebar-top-tabs { display:flex; justify-content:space-around; position:relative; padding:8px 6px; gap:2px; border-bottom:1px solid rgba(56,189,248,0.16); }
@@ -429,7 +424,7 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
   .room-main-area .floating-controls { top:8px; }
   .stage-wrap.pos-left { top:60px; left:8px; width:108px; }
   .strip-tile { width:84px; height:84px; }
-  .learner-popover, .status-popover { width:calc(100vw - 24px); left:12px !important; }
+  .learner-popover, .status-popover { width:calc(100vw - 24px); }
 }
 @media (min-width:821px) { .mobile-sidebar-toggle { display:none; } }
 
@@ -731,4 +726,137 @@ body.room-active #roomView {
   height: 34px;
   border-radius: 8px;
   font-size: 18px;
+}
+
+.learner-popover {
+  width: min(340px, calc(100vw - 24px));
+  padding: 14px;
+  border-color: rgba(56, 189, 248, 0.35);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+}
+
+.lp-volume {
+  flex-wrap: wrap;
+}
+
+.lp-volume label {
+  min-width: 62px;
+  font-size: 12px;
+  color: #38bdf8;
+  white-space: nowrap;
+}
+
+.lp-volume input {
+  min-width: 0;
+  width: auto;
+  flex: 1 1 180px;
+}
+
+.rc-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.rc-role {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 999px;
+  background: rgba(10, 132, 255, 0.2);
+  color: #7dd3fc;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.rc-role.owner,
+.rc-role:not(.guest):not(.owner) {
+  border-color: rgba(167, 139, 250, 0.55);
+  background: rgba(124, 58, 237, 0.3);
+  color: #ddd6fe;
+}
+
+.rc-role.guest {
+  border-color: rgba(148, 163, 184, 0.3);
+  background: rgba(51, 65, 85, 0.45);
+  color: #cbd5e1;
+}
+
+.pm-bar #pmBarCloseBtn {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(239, 68, 68, 0.7);
+  border-radius: 7px;
+  background: rgba(127, 29, 29, 0.38);
+  color: #fca5a5;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.status-popover {
+  width: min(256px, calc(100vw - 24px));
+  padding: 12px;
+  background: rgba(17, 24, 39, 0.98);
+  border-color: rgba(148, 163, 184, 0.25);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
+}
+
+.vh-dock-popover {
+  display: none;
+  position: fixed;
+  z-index: 235;
+  width: min(256px, calc(100vw - 24px));
+  padding: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 12px;
+  background: rgba(17, 24, 39, 0.98);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
+}
+
+.vh-dock-popover.open {
+  display: block;
+}
+
+.strip-tile .vh-meter-track {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  top: 26px;
+  right: 4px;
+  bottom: 24px;
+  width: 5px;
+  overflow: hidden;
+  align-items: flex-end;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  pointer-events: none;
+}
+
+.strip-tile.speaking .vh-meter-track {
+  display: flex;
+}
+
+.strip-tile .vh-meter-fill {
+  display: block;
+  width: 100%;
+  height: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #38bdf8, #0a84ff);
+  transition: height 0.08s linear;
+}
+
+#layoutModal {
+  background: transparent;
+  backdrop-filter: none;
+}
+
+#layoutModal .modal {
+  width: min(340px, calc(100vw - 28px));
+  padding: 14px;
 }
