@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoiceHub - Language Practice Community</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="liquid-bg">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+    <div class="blob blob-4"></div>
+  </div>
+  <div class="noise-overlay"></div>
+  <div id="socialBackdrop" class="social-backdrop"></div>
+
+  <header class="navbar glass-surface">
+    <div class="brand" onclick="minimizeToLobby()">
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-label="VoiceHub Logo">
+        <rect x="2" y="2" width="28" height="28" rx="9" fill="none" stroke="#38bdf8" stroke-width="2.2"/>
+        <path d="M9.5 16h3l2-5 3 10 2-5h3" fill="none" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-name">VoiceHub</span>
+    </div>
+
+    <div class="nav-right">
+      <span id="conn-status" class="conn-pill"><span class="conn-dot"></span><span id="connStatusText">Connecting…</span></span>
+      <button type="button" id="loginBtn" class="btn-primary btn-signin-short">Sign in</button>
+      <div id="userPill" class="user-pill" style="display:none;" aria-expanded="false">
+        <img id="userAvatarImg" src="" alt="User" class="user-avatar-img" />
+        <span id="userNameText">User</span>
+        <span class="user-pill-arrow" id="userPillArrow">▾</span>
+      </div>
+      <div id="profileDropdown" class="profile-dropdown">
+        <div class="pd-header">
+          <img id="pdAvatar" src="" alt="Profile" class="pd-avatar" />
+          <div class="pd-name" id="pdName">Name: User</div>
+          <div class="pd-email" id="pdEmail">Email: —</div>
+          <div class="pd-id-row"><span>ID: <strong id="pdUserId">—</strong></span><button type="button" id="copyIdBtn" class="btn-copy-id">Copy ID</button></div>
+          <div class="pd-stats"><span>Followers: <strong id="pdFollowers">0</strong></span><span>Friends: <strong id="pdFriends">0</strong></span><span>Following: <strong id="pdFollowing">0</strong></span></div>
+          <div class="pd-created" id="pdCreatedAt">Created At: —</div>
+        </div>
+        <div class="pd-menu">
+          <button type="button" class="pd-item" onclick="openSocialFromMenu()">Social / Friends</button>
+          <button type="button" class="pd-item" onclick="openPremiumModal()">Support Us / Premium</button>
+          <button type="button" class="pd-item" onclick="openSettings()">Theme &amp; Settings</button>
+          <button type="button" class="pd-item pd-warn" onclick="openSelfBanModal()">Self-Ban Request</button>
+          <button type="button" class="pd-item pd-logout" id="openLogoutConfirmBtn">Logout</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="minimizedRoomBar" class="minimized-bar" style="display:none;">
+    <span id="minimizedRoomText">Active Room</span>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="btn-primary" style="padding:6px 12px;font-size:12px;" onclick="restoreRoomView()">Return to Room</button>
+      <button type="button" id="minimizedRoomLeaveBtn" class="btn-danger" style="padding:6px 12px;font-size:12px;" aria-haspopup="dialog" aria-expanded="false">Leave</button>
+    </div>
+  </div>
+  <div id="vhLeaveConfirmPopover" class="vh-leave-confirm-popover" role="dialog" aria-modal="false" aria-labelledby="vhLeaveConfirmTitle" style="display:none;">
+    <div id="vhLeaveConfirmTitle" class="vh-leave-confirm-title">Leave this group?</div>
+    <div class="vh-leave-confirm-actions">
+      <button type="button" id="vhStayInGroupBtn" class="vh-btn-stay-group">Stay in Group</button>
+      <button type="button" id="vhConfirmLeaveGroupBtn" class="vh-btn-leave-group">Leave Group</button>
+    </div>
+  </div>
+
+  <main class="container" id="lobbyView">
+    <h1 class="main-title">Language Practice Community</h1>
+    <div class="top-actions">
+      <button type="button" id="openModalBtn" class="btn-primary ta-main">+ Create a new group</button>
+      <button type="button" id="premiumBtn" class="btn-premium ta-main">Support Us / Premium</button>
+      <button type="button" class="btn-app-outline ta-mid" onclick="openDocModal('app')">VoiceHub App</button>
+      <button type="button" class="btn-glass ta-mid" onclick="openDocModal('privacy')">Privacy Policy</button>
+      <button type="button" class="btn-glass ta-mid" onclick="openDocModal('contact')">Contact Us</button>
+      <button type="button" class="btn-glass ta-bot" onclick="openDocModal('about')">About Us</button>
+      <button type="button" class="btn-glass ta-bot" onclick="openDocModal('community')">Community</button>
+    </div>
+
+    <div class="search-row">
+      <button type="button" id="settingsBtn" class="btn-settings glass-surface" title="Search Filter">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+      <div id="searchScopePopover" class="search-popover">
+        <div class="sp-title">Search Filter</div>
+        <div class="sp-grid">
+          <button type="button" class="sp-pill" data-scope="language">Language</button>
+          <button type="button" class="sp-pill" data-scope="level">Level</button>
+          <button type="button" class="sp-pill" data-scope="topic">Topic</button>
+          <button type="button" class="sp-pill" data-scope="users">User</button>
+          <button type="button" class="sp-pill sp-full" data-scope="group">Group Info</button>
+        </div>
+        <button type="button" id="spAllBtn" class="sp-all-btn active">Search All</button>
+      </div>
+      <div class="search-box glass-surface">
+        <div id="searchChips" class="search-chips"></div>
+        <input type="text" id="searchInput" placeholder="Search Topic, Language, Level or User" autocomplete="off" />
+        <button type="button" id="searchBtn" class="btn-search" title="Search"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
+      </div>
+      <div class="grid-toggle" id="gridToggle">
+        <button type="button" class="grid-btn active" data-cols="3">3x</button>
+        <button type="button" class="grid-btn" data-cols="2">2x</button>
+        <button type="button" class="grid-btn" data-cols="1">1x</button>
+      </div>
+    </div>
+
+    <div class="lang-bar-wrapper collapsed-mode" id="langBarWrapper"><div class="filter-tabs collapsed" id="filterTabs"></div></div>
+    <div class="search-result-info" id="searchResultInfo" style="display:none;"></div>
+    <section class="rooms-grid cols-3" id="roomsContainer"></section>
+  </main>
+
+  <section class="room-fullscreen" id="roomView" style="display:none;">
+    <div class="room-main-area" id="roomMainArea">
+      <div class="floating-controls room-controls glass-surface vh-top-call-bar" id="roomControls" aria-label="Room media controls">
+        <button type="button" class="vh-call-btn is-muted" id="micBtn" title="Mic" aria-label="Unmute microphone" onclick="toggleMic()"></button>
+        <button type="button" class="vh-call-btn" id="camBtn" title="Camera" aria-label="Camera off" aria-pressed="false" onclick="promptMediaPermission('camera')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2.5"/><path d="M16 10l6-3v10l-6-3z"/></svg></button>
+        <button type="button" class="vh-call-btn" id="shareBtn" title="Screen Share" aria-label="Screen sharing off" aria-pressed="false" onclick="promptMediaPermission('screen')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></button>
+        <button type="button" class="vh-call-btn is-end" id="leaveCallBtn" title="Leave Room" aria-label="Leave room" onclick="openLeaveConfirm()">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/>
+            <line x1="22" y1="2" x2="2" y2="22"/>
+          </svg>
+        </button>
+        <button type="button" class="vh-call-btn is-stop" id="stopVideoCallBtn" title="Stop Camera or Screen Share" aria-label="Stop camera or screen sharing" onclick="stopMediaFromControl()" style="display:none;"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+        <button type="button" class="vh-call-btn is-stop" id="stopGameBtn" title="Stop Active Game" aria-label="Stop active game" onclick="stopActiveGame()" style="display:none;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9h12a4 4 0 0 1 3.8 5.2l-.9 2.7a2.5 2.5 0 0 1-4.3.9L14.5 15h-5l-2.1 2.8a2.5 2.5 0 0 1-4.3-.9l-.9-2.7A4 4 0 0 1 6 9z"/><line x1="8" y1="12" x2="10" y2="12"/><line x1="9" y1="11" x2="9" y2="13"/><circle cx="15.5" cy="12" r="1" fill="#fff" stroke="none"/><line x1="3" y1="3" x2="21" y2="21" stroke="#fff" stroke-width="2"/></svg></button>
+      </div>
+      <button type="button" class="ctrl-icon-btn stop-yt yt-stop-floating" id="stopYtBtn" title="Stop YouTube Stream" aria-label="Stop YouTube stream" style="display:none;" onclick="stopMyYoutubeStream()">■</button>
+
+      <div id="inlinePermBar" class="inline-perm-bar" style="display:none;">
+        <span id="inlinePermText">Allow permission?</span>
+        <button type="button" class="btn-primary" style="padding:4px 10px;font-size:12px;" id="inlinePermAllowBtn">Allow</button>
+        <button type="button" class="btn-glass" style="padding:4px 10px;font-size:12px;" onclick="hidePermBar()">Cancel</button>
+      </div>
+
+      <div class="spotlight-area" id="spotlightArea"></div>
+
+      <div id="stageWrap" class="stage-wrap pos-bottom arr-single">
+        <div class="bottom-strip thin-scroll" id="stageMembers"></div>
+      </div>
+      <div id="roomReactionDock" class="room-reaction-dock">
+        <button type="button" id="raiseHandBtn" aria-label="Raise hand options" title="Raise hand options" aria-pressed="false" onclick="toggleRaiseHand()">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path fill="#facc15" d="M12.5 2a1.25 1.25 0 0 1 1.25 1.25v6.5h1V4.5a1.25 1.25 0 0 1 2.5 0v6.25h1V6.75a1.25 1.25 0 0 1 2.5 0v7.5c0 4.28-3.1 7.75-7.25 7.75-2.66 0-4.98-1.37-6.31-3.52l-2.8-4.53a1.3 1.3 0 0 1 2.13-1.48l2.23 2.53V5.25a1.25 1.25 0 0 1 2.5 0v4.5h1V3.25A1.25 1.25 0 0 1 12.5 2z"/>
+          </svg>
+        </button>
+        <button type="button" id="emojiDockBtn" aria-label="Reactions and status" title="Reactions &amp; Status" onclick="toggleReactionPopover()">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path fill="#ef4444" d="M12 2a10 10 0 0 0-8.66 5l3.46 2a6 6 0 0 1 5.2-3V2z"/>
+            <path fill="#22c55e" d="M12 2v4a6 6 0 0 1 5.2 3l3.46-2A10 10 0 0 0 12 2z"/>
+            <path fill="#38bdf8" d="M20.66 7L17.2 9a6 6 0 0 1 0 6l3.46 2a10 10 0 0 0 0-10z"/>
+            <path fill="#6366f1" d="M17.2 15A6 6 0 0 1 12 18v4a10 10 0 0 0 8.66-5l-3.46-2z"/>
+            <path fill="#a855f7" d="M12 18a6 6 0 0 1-5.2-3l-3.46 2A10 10 0 0 0 12 22v-4z"/>
+            <path fill="#f97316" d="M6.8 15a6 6 0 0 1 0-6L3.34 7a10 10 0 0 0 0 10l3.46-2z"/>
+          </svg>
+        </button>
+        <button type="button" id="layoutDockBtn" aria-label="Layout" title="Layout" onclick="openLayoutModal()">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <rect x="4" y="4" width="7" height="16" rx="1.8" fill="#94a3b8"/>
+            <rect x="13" y="4" width="7" height="7" rx="1.8" fill="#cbd5e1"/>
+            <rect x="13" y="13" width="7" height="7" rx="1.8" fill="#94a3b8"/>
+          </svg>
+        </button>
+      </div>
+      <div id="vhHandPopover" class="vh-dock-popover" role="menu" aria-label="Hand actions">
+        <button type="button" class="vh-hand-menu-btn" id="vhLowerAllHandsAction" onclick="lowerAllHands()">
+          <span class="vh-hand-badge-stop" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16">
+              <circle cx="12" cy="12" r="9.5" fill="none" stroke="#ef4444" stroke-width="2"/>
+              <path fill="#facc15" d="M12.3 6.2a.8.8 0 0 1 .8.8v3.9h.6V7.7a.8.8 0 0 1 1.6 0v3.8h.6V9a.8.8 0 0 1 1.6 0v4.6c0 2.6-1.9 4.7-4.4 4.7-1.6 0-3-.8-3.8-2.1l-1.7-2.8a.8.8 0 0 1 1.3-.9l1.3 1.5V8.2a.8.8 0 0 1 1.6 0v2.7h.5V7a.8.8 0 0 1 .8-.8z"/>
+              <line x1="5.5" y1="5.5" x2="18.5" y2="18.5" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span>Lower All Hands</span>
+        </button>
+        <button type="button" class="vh-hand-menu-btn" id="vhRaiseHandAction" onclick="toggleMyHandFromMenu()">
+          <span class="vh-hand-badge-raise" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16">
+              <path fill="#facc15" d="M12.5 2a1.25 1.25 0 0 1 1.25 1.25v6.5h1V4.5a1.25 1.25 0 0 1 2.5 0v6.25h1V6.75a1.25 1.25 0 0 1 2.5 0v7.5c0 4.28-3.1 7.75-7.25 7.75-2.66 0-4.98-1.37-6.31-3.52l-2.8-4.53a1.3 1.3 0 0 1 2.13-1.48l2.23 2.53V5.25a1.25 1.25 0 0 1 2.5 0v4.5h1V3.25A1.25 1.25 0 0 1 12.5 2z"/>
+            </svg>
+          </span>
+          <span>Raise Your Hand</span>
+        </button>
+      </div>
+    </div>
+
+    <aside class="room-sidebar glass-surface" id="roomSidebar">
+      <div class="sidebar-top-tabs">
+        <button type="button" class="st-btn active" id="rtChatTab" title="Room Chat" onclick="switchRoomSidebar('chat')">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="tab-badge" id="chatUnreadBadge" style="display:none;">0</span>
+        </button>
+        <button type="button" class="st-btn" id="rtFriendsTab" data-room-tab="social" title="Social" aria-label="Social" onclick="switchRoomSidebar('friends')">
+          <svg class="vh-social-group-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="7.5" r="3" fill="currentColor"/>
+            <path d="M6.8 19.5c0-3.1 2.3-5.2 5.2-5.2s5.2 2.1 5.2 5.2v.7H6.8v-.7z" fill="currentColor"/>
+            <circle cx="5.8" cy="9.2" r="2.2" fill="currentColor" opacity=".88"/>
+            <path d="M2 18.2c0-2.3 1.6-3.9 3.8-4.2-.8 1-1.2 2.2-1.3 3.7v.5H2z" fill="currentColor" opacity=".88"/>
+            <circle cx="18.2" cy="9.2" r="2.2" fill="currentColor" opacity=".88"/>
+            <path d="M22 18.2c0-2.3-1.6-3.9-3.8-4.2.8 1 1.2 2.2 1.3 3.7v.5H22z" fill="currentColor" opacity=".88"/>
+          </svg>
+        </button>
+        <button type="button" class="st-btn vh-rt-appstore-tab" id="rtAppStoreTab" title="App Store (Double-click to close)" style="display:none;" onclick="switchRoomSidebar('appstore')" ondblclick="closeAppStoreTab()">
+          <span class="vh-as-round-ico">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+              <path d="M12 5.5L7.5 16.5M12 5.5l4.5 11M9 13.5h6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/>
+            </svg>
+          </span>
+        </button>
+        <button type="button" class="st-btn" id="rtAppsTab" title="Apps & Tools" onclick="switchRoomSidebar('apps'); closeRoomAppSubpanel()">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </button>
+        <button type="button" class="st-btn" id="rtSettingsTab" title="Room Settings" onclick="switchRoomSidebar('settings')">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button type="button" class="st-btn" id="rtMinimizeTab" title="Minimize to Lobby" onclick="minimizeToLobby()">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+        <button type="button" id="mobileSidebarToggle" class="mobile-sidebar-toggle" title="Toggle Panel" aria-label="Collapse room panel" aria-expanded="true" onclick="toggleMobileSidebar()">▾</button>
+      </div>
+
+      <div class="sidebar-room-info compact-room-info" id="roomInfoBox">
+        <span class="mini-room-dot"></span>
+        <div class="mini-room-text">
+          <strong id="activeRoomTitle">Room Topic</strong>
+          <span id="activeRoomMeta">Language • Level</span>
+        </div>
+      </div>
+
+      <div id="roomChatPane" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+        <div id="pmBar" class="pm-bar" style="display:none;">
+          <img id="pmBarAvatar" alt="" />
+          <div class="pm-bar-text"><span>Private message to:</span><strong id="pmBarName">@Friend</strong></div>
+          <button type="button" id="pmBarCloseBtn" title="Close private chat">✕</button>
+        </div>
+        <div class="chat-messages thin-scroll" id="chatMessages"></div>
+        <div id="replyBar" class="reply-bar" style="display:none;">
+          <img id="replyBarAvatar" alt="" />
+          <div class="reply-bar-text"><span>Reply: <strong id="replyBarName">@User</strong></span><small id="replyBarQuote"></small></div>
+          <button type="button" id="replyBarCloseBtn" title="Cancel reply">✕</button>
+        </div>
+        <div id="chatMentionMenu" class="chat-mention-menu thin-scroll" style="display:none;"></div>
+        <div id="chatAttachPreview" class="attach-preview" style="display:none;"></div>
+        <form class="chat-form vh-chat-composer" id="chatForm">
+          <div id="vhChatTopToolbar" class="vh-chat-top-toolbar" aria-label="Chat actions">
+            <button type="button" id="emojiBtn" class="vh-tool-icon-btn" title="Emoji" aria-label="Emoji">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1" fill="currentColor" stroke="none"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/></svg>
+            </button>
+            <button type="button" id="chatStickerBtn" class="vh-tool-icon-btn" title="Sticker" aria-label="Sticker">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h9l6-6V6a3 3 0 0 0-3-3z"/><path d="M15 21v-4a2 2 0 0 1 2-2h4"/><circle cx="9.5" cy="10.5" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="10.5" r="1" fill="currentColor" stroke="none"/><path d="M9.5 14c.8.9 1.6 1.3 2.5 1.3s1.7-.4 2.5-1.3"/></svg>
+            </button>
+            <button type="button" id="chatGifBtn" class="vh-tool-text-btn" title="GIF" aria-label="Choose GIF">GIF</button>
+            <button type="button" id="chatPhotoBtn" class="vh-tool-icon-btn" title="Photo" aria-label="Choose photo">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-6.5 6.5-2.5-2.5L3 19"/></svg>
+            </button>
+            <button type="button" id="chatAiBtn" class="vh-tool-text-btn" title="AI Chat Bot" aria-label="AI Chat Bot">AI</button>
+            <button type="button" id="chatAlarmBtn" class="vh-tool-icon-btn" title="Alarm &amp; Notifications" aria-label="Alarm and notifications">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            </button>
+            <span id="chatTyping" class="chat-typing"></span>
+            <span id="chatVoiceTimer" class="vh-voice-timer-left" style="display:none;">Recording 0:30</span>
+            <button type="button" id="chatVoiceRecBtn" class="vh-tool-icon-btn vh-mic-pinned" title="Record 30s Voice Message (10/day)" aria-label="Record voice message">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 10.5a7 7 0 0 0 14 0"/><line x1="12" y1="17.5" x2="12" y2="21.5"/></svg>
+            </button>
+          </div>
+          <div class="vh-chat-main-row">
+            <input type="text" id="chatInput" class="vh-chat-input" placeholder="Type a message..." autocomplete="off" />
+            <button type="submit" class="btn-send vh-chat-send-btn" title="Send" aria-label="Send message">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5L21 3l-8.5 18-2.2-7.3L3 11.5z"/></svg>
+            </button>
+          </div>
+        </form>
+        <div id="emojiPicker" class="emoji-picker vh-above-composer" style="display:none;"></div>
+        <div id="chatStickerPicker" class="vh-chat-popover vh-sticker-picker vh-above-composer" style="display:none;" aria-label="Stickers">
+          <div class="vh-sticker-head">
+            <div id="vhStickerPackStrip" style="display:flex;align-items:center;gap:5px;overflow-x:auto;"></div>
+            <button type="button" class="vh-add-stickers-btn" id="vhAddStickersBtn">⚙ Add More Stickers</button>
+          </div>
+          <div id="vhStickerStoreTabs" class="vh-stk-tabs" style="display:none;">
+            <button type="button" class="active" data-stk-tab="search">Search</button>
+            <button type="button" data-stk-tab="installed" id="vhStkInstalledTab">Installed (1)</button>
+            <button type="button" data-stk-tab="settings">Settings</button>
+          </div>
+          <div id="vhStickerStoreBody"></div>
+          <div id="vhStickerGrid" class="vh-sticker-grid-4 thin-scroll"></div>
+        </div>
+        <div id="vhImageUploadPopover" class="vh-chat-popover vh-img-popover vh-above-composer" style="display:none;">
+          <div class="vh-img-note">
+            <strong>** Note **</strong>
+            <div>- Original image quality is preserved (no compression).</div>
+            <div>- Images are deleted when you leave or reload (max 15 days).</div>
+          </div>
+          <div style="display:flex;gap:8px;margin:8px 0;">
+            <button type="button" class="btn-app-outline" style="flex:1;padding:6px 8px;font-size:11.5px;" id="vhPickImgBtn">⬆ Upload your images</button>
+            <button type="button" class="btn-glass" style="padding:6px 10px;font-size:11.5px;" id="vhSendImgBtn">💬 Send</button>
+          </div>
+          <div class="vh-img-tips">
+            <div><strong>** Tips: Quick upload **</strong></div>
+            <div># Method 1: Copy and Paste your image to Chat Input Box</div>
+            <div># Method 2: Drag and Drop your images to Chat Input Box</div>
+          </div>
+        </div>
+        <div id="vhGifSearchPopover" class="vh-chat-popover vh-gif-popover vh-above-composer" style="display:none;">
+          <div style="display:flex;gap:6px;margin-bottom:7px;align-items:center;">
+            <button type="button" class="vh-yt-pill active" id="vhTabGifs">GIFs</button>
+            <button type="button" class="vh-yt-pill" id="vhTabStickers">Stickers</button>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <input type="text" id="vhGifSearchInput" placeholder="Search GIFs or Stickers..." class="vh-pop-search" />
+            <button type="button" id="vhGifSearchBtn" class="btn-primary" style="padding:0 11px;border-radius:8px;font-size:12px;">🔍</button>
+          </div>
+          <div id="vhGifGrid" class="vh-gif-grid-2col thin-scroll"></div>
+        </div>
+        <div id="vhAiBotPopover" class="vh-chat-popover vh-ai-popover vh-above-composer" style="display:none;">
+          <div class="vh-pop-title">AI Chat Bot</div>
+          <p class="vh-pop-copy">Type your prompt in chat and use the button to send it, or insert the AI command for later.</p>
+          <button type="button" class="vh-ai-syntax-btn" id="vhAiSyntaxBtn">/ai your prompt</button>
+        </div>
+        <div id="vhAlarmPopover" class="vh-chat-popover vh-alarm-popover vh-above-composer" style="display:none;">
+          <div class="vh-pop-title" style="color:#f59e0b;text-align:center;font-size:15px;">Notify me when</div>
+          <div class="vh-pop-sub">In Room</div>
+          <label><input type="checkbox" checked data-vh-notify="joined"/> Someone has joined</label>
+          <label><input type="checkbox" checked data-vh-notify="left"/> Someone has left</label>
+          <label><input type="checkbox" checked data-vh-notify="requested"/> Someone has requested to join</label>
+          <label><input type="checkbox" checked data-vh-notify="system"/> System asking an action</label>
+          <div class="vh-pop-sub">In Chat</div>
+          <label><input type="checkbox" checked data-vh-notify="msg"/> Receive a new message</label>
+          <label><input type="checkbox" checked data-vh-notify="mention"/> Only the message that mentions me</label>
+          <label><input type="checkbox" id="vhSoundNotifyToggle" checked data-vh-notify="sound"/> Use sound notification</label>
+          <div class="vh-pop-dots">***</div>
+          <button type="button" class="vh-alarm-test-btn" id="vhAlarmTestBtn">Try to send a notification</button>
+          <button type="button" class="vh-alarm-help-btn" id="vhAlarmHelpBtn">Still doesn't work? Click on here</button>
+        </div>
+        <input type="file" id="chatFileInput" accept="image/*" style="display:none;" />
+        <input type="file" id="chatGifFileInput" accept="image/gif" style="display:none;" />
+      </div>
+
+      <div id="roomFriendsPane" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
+        <div class="social-header room-social-header">
+          <div class="social-header-left">
+            <button type="button" class="rs-subtab active" data-room-social-tab="people" title="People" aria-label="People">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </button>
+            <button type="button" class="rs-subtab" data-room-social-tab="chats" title="Chat" aria-label="Chat">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span class="tab-badge" id="pmUnreadBadge" style="display:none;">0</span>
+            </button>
+            <div id="roomSocialOpenAvatars" class="social-open-avatars"></div>
+          </div>
+        </div>
+        <div id="roomUnfollowBar" class="unfollow-confirm-bar" style="display:none;">
+          <span id="roomUnfollowText">Unfollow?</span>
+          <div class="ucb-actions"><button type="button" id="roomUnfollowYes" class="btn-ucb-yes">Unfollow</button><button type="button" id="roomUnfollowNo" class="btn-ucb-no">Cancel</button></div>
+        </div>
+        <div id="roomSocialPeople" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+          <div class="social-filter-row">
+            <label class="sf-opt"><input type="radio" name="roomSocialFilter" value="all" checked /><span>All</span></label>
+            <label class="sf-opt"><input type="radio" name="roomSocialFilter" value="friends" /><span>Friends</span></label>
+            <label class="sf-opt"><input type="radio" name="roomSocialFilter" value="following" /><span>Following</span></label>
+          </div>
+          <div class="social-search-row">
+            <input type="text" id="roomSocialSearch" placeholder="Search by Name" />
+            <button type="button" class="btn-followers-pill" id="roomFollowersBtn" onclick="toggleRoomFollowersMode()">Followers</button>
+          </div>
+          <div id="roomSocialList" class="social-list thin-scroll"></div>
+        </div>
+        <div id="roomSocialChats" class="social-list thin-scroll" style="display:none;"></div>
+        <div id="roomSocialDmView" class="social-view" style="display:none;">
+          <div class="dm-retention-note">Old messages auto-delete after 7 days. Double-click top avatar to close.</div>
+          <div id="roomSocialDmContent" class="social-chat-messages thin-scroll"></div>
+          <form id="roomSocialDmForm" class="social-chat-form">
+            <input type="text" id="roomSocialDmInput" placeholder="Type a message..." autocomplete="off" required />
+            <button type="submit" class="btn-send" aria-label="Send message">➤</button>
+          </form>
+        </div>
+      </div>
+
+      <div id="roomAppsPane" style="display:none;flex-direction:column;flex:1;overflow:hidden;padding:12px;">
+        <div id="appsGridMenu" class="apps-scroll-wrap thin-scroll">
+          <div class="drawer-section-title">Apps</div>
+          <div class="apps-grid apps-grid-3">
+            <button type="button" class="app-tile" onclick="openYoutubeSearch()">
+              <div class="app-icon" style="background:transparent;box-shadow:none;width:40px;height:40px;"><svg viewBox="0 0 28 20" width="38" height="28" aria-hidden="true"><rect x="0.5" y="0.5" width="27" height="19" rx="5" fill="#FF0000"/><polygon points="11,5.5 20,10 11,14.5" fill="#FFFFFF"/></svg></div>
+              <span>YouTube</span>
+            </button>
+            <button type="button" class="app-tile" onclick="openSpotifyPanel()">
+              <div class="app-icon" style="background:transparent;box-shadow:none;width:40px;height:40px;"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1DB954"/><path d="M6.8 9.2c3.5-1 7.3-.7 10.4.9M7.6 12.6c2.9-.8 5.9-.5 8.5.8M8.4 15.8c2.2-.6 4.5-.4 6.5.6" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round"/></svg></div>
+              <span>Spotify</span>
+            </button>
+            <button type="button" class="app-tile" onclick="openScreenSharePanel()">
+              <div class="app-icon sc-icon"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/><path d="M12 13V8m0 0l-3 3m3-3l3 3"/></svg></div>
+              <span>Screen Share</span>
+            </button>
+            <button type="button" class="app-tile" onclick="openWhiteboardPanel()">
+              <div class="app-icon tl-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1.5"/><line x1="12" y1="16" x2="12" y2="20"/><line x1="7" y1="20" x2="10" y2="16"/><line x1="17" y1="20" x2="14" y2="16"/></svg></div>
+              <span>Whiteboard</span>
+            </button>
+            <button type="button" class="app-tile" onclick="openDocumentPanel()">
+              <div class="app-icon tl-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg></div>
+              <span>Document</span>
+            </button>
+            <button type="button" class="app-tile" onclick="openAppStoreTab()">
+              <div class="app-icon appstore-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><path d="M12 5L7 17M12 5l5 12M8.5 13.5h7"/></svg></div>
+              <span>App Store</span>
+            </button>
+          </div>
+          <div class="drawer-section-title">Tools</div>
+          <div class="apps-grid apps-grid-3">
+            <button type="button" class="app-tile" id="magicMicTile" onclick="openMagicMicPanel()"><div class="app-icon tl-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg></div><span id="magicMicLabel">Magic Mic</span></button>
+            <button type="button" class="app-tile" id="magicCamTile" onclick="openMagicCamPanel()"><div class="app-icon tl-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/><path d="M8 10v4m-2-2h4"/></svg></div><span id="magicCamLabel">Magic Camera</span></button>
+            <button type="button" class="app-tile" id="ipShieldTile" onclick="toggleIpShield()"><div class="app-icon tl-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5.25-3.4 9.74-8 11-4.6-1.26-8-5.75-8-11V6l8-4z"/><text x="12" y="14.5" text-anchor="middle" font-size="7" font-weight="800" fill="currentColor" stroke="none">IP</text></svg></div><span>IP Shield</span></button>
+            <button type="button" class="app-tile" onclick="openModerationTab('mod')"><div class="app-icon tl-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="7" r="3.5"/><path d="M3 20c0-3.3 3.1-5.5 7-5.5"/><path d="M17.5 12l1.2 2.5 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4z"/></svg></div><span>Mod List</span></button>
+            <button type="button" class="app-tile" onclick="openModerationTab('block')"><div class="app-icon tl-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/></svg></div><span>Block List</span></button>
+            <button type="button" class="app-tile" onclick="openModerationTab('kick')"><div class="app-icon tl-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="18" y1="8" x2="23" y2="13"/><line x1="23" y1="8" x2="18" y2="13"/></svg></div><span>Kick List</span></button>
+          </div>
+          <div class="drawer-section-title">Games</div>
+          <div class="apps-grid apps-grid-3">
+            <button type="button" class="app-tile" id="chessGameTile" onclick="openChessSetupPanel()"><div class="app-icon chess-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="#fff"><path d="M19 22H5v-2h14v2M13 2c-1.8 0-3.4.9-4.3 2.3L6 8l2 2 2.2-1.5c.4.8.6 1.7.3 2.6L8 18h9l-1.5-6.5c-.4-1.8.4-3.7 1.5-5.1L15.5 4c-.7-1.2-1.5-2-2.5-2z"/></svg></div><span>Chess</span></button>
+            <button type="button" class="app-tile" onclick="launchAppStoreGame('ludo-pro')"><div class="app-icon ludo-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/><circle cx="7.5" cy="7.5" r="1.5" fill="#fff"/><circle cx="16.5" cy="16.5" r="1.5" fill="#fff"/></svg></div><span>Ludo Pro</span></button>
+            <button type="button" class="app-tile" onclick="launchAppStoreGame('rummy')"><div class="app-icon cards-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.8"><rect x="4" y="4" width="11" height="15" rx="2" fill="#fff" stroke="#0f766e"/><rect x="9" y="6" width="11" height="15" rx="2" fill="#fef3c7" stroke="#b45309"/><path d="M14.5 11.5l1.5 2-1.5 2-1.5-2z" fill="#dc2626" stroke="none"/></svg></div><span>Rummy</span></button>
+            <button type="button" class="app-tile" onclick="launchAppStoreGame('subway-surfers')"><div class="app-icon tl-icon" style="background:linear-gradient(135deg,#0ea5e9,#facc15);"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.9"><rect x="6" y="3" width="12" height="14" rx="3"/><line x1="6" y1="10" x2="18" y2="10"/><circle cx="9" cy="14" r="1" fill="#fff"/><circle cx="15" cy="14" r="1" fill="#fff"/><line x1="8" y1="17" x2="6" y2="21"/><line x1="16" y1="17" x2="18" y2="21"/></svg></div><span>Subway Surf</span></button>
+            <button type="button" class="app-tile" onclick="launchAppStoreGame('cricket')"><div class="app-icon cricket-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.8"><path d="M15 4l5 5-9 9-5-5z" fill="#fde047" stroke="#fff"/><line x1="6" y1="18" x2="3" y2="21" stroke-width="2.4"/><circle cx="18" cy="17" r="2.2" fill="#ef4444" stroke="#fff"/></svg></div><span>Cricket</span></button>
+            <button type="button" class="app-tile" onclick="launchAppStoreGame('uno')"><div class="app-icon uno-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none"><rect x="5" y="3" width="14" height="18" rx="3" fill="#dc2626" stroke="#fff" stroke-width="1.6"/><ellipse cx="12" cy="12" rx="5.5" ry="3.5" transform="rotate(-25 12 12)" fill="#facc15"/><text x="12" y="14" text-anchor="middle" font-size="6.5" font-weight="900" fill="#111827">UNO</text></svg></div><span>UNO</span></button>
+          </div>
+          <button type="button" class="btn-app-outline rs-wide-btn" style="margin-top:10px;" onclick="openAppStoreTab()">More Games in App Store →</button>
+        </div>
+        <div id="appStorePanel" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
+          <div class="appstore-head">
+            <button type="button" class="vh-sub-back-btn" onclick="closeRoomAppSubpanel()" aria-label="Back to Apps">← Back</button>
+            <strong style="font-size:14px;">App Store</strong>
+            <button type="button" class="btn-close-sm" onclick="closeAppStoreTab()">✕</button>
+          </div>
+          <div class="appstore-search-wrap">
+            <input type="text" id="appStoreSearchInput" placeholder="Search App or Game..." autocomplete="off" />
+          </div>
+          <div id="appStoreGrid" class="appstore-grid thin-scroll"></div>
+        </div>
+        <div id="ytSearchContainer" style="display:none;flex-direction:column;flex:1;overflow-y:auto;">
+          <div class="appstore-head">
+            <button type="button" class="vh-sub-back-btn" onclick="closeRoomAppSubpanel()" aria-label="Back to Apps">← Back</button>
+            <strong style="font-size:13px;color:#f87171;">YouTube Controls</strong>
+            <button type="button" class="btn-close-sm" onclick="closeRoomAppSubpanel()">✕</button>
+          </div>
+          <div id="ytSidebarFilters" class="yt-sidebar-filters"></div>
+        </div>
+        <div id="appSubpanel" style="display:none;flex-direction:column;flex:1;overflow-y:auto;">
+          <div class="appstore-head">
+            <button type="button" class="vh-sub-back-btn" onclick="closeRoomAppSubpanel()" aria-label="Back to Apps">← Back</button>
+            <strong id="appSubpanelTitle" style="font-size:13px;color:#7dd3fc;">Tool</strong>
+            <button type="button" class="btn-close-sm" onclick="closeRoomAppSubpanel()">✕</button>
+          </div>
+          <div id="appSubpanelBody" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
+
+      <div id="roomSettingsPane" class="rs-pane" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
+        <div class="rs-scroll thin-scroll">
+          <div class="rs-profile">
+            <img id="rsAvatar" class="rs-avatar" alt="Profile" />
+            <div class="rs-profile-info">
+              <div class="rs-id-row">ID: <strong id="rsUserId">—</strong><button type="button" id="rsCopyIdBtn" class="link-btn">Copy ID</button></div>
+              <div class="rs-name-row">Name: <span id="rsName">Guest</span></div>
+              <span id="myRoleBadge" class="role-pill" style="display:inline-block;margin-top:3px;">Guest</span>
+              <div class="rs-stats">Followers: <b id="rsFollowers">0</b> · Friends: <b id="rsFriends">0</b> · Following: <b id="rsFollowing">0</b></div>
+            </div>
+          </div>
+          <div class="rs-quick-actions">
+            <button type="button" class="rs-qa-btn" onclick="openProfileFromRoom()">My Profile</button>
+            <button type="button" class="rs-qa-btn" onclick="openSwitchAccountFromRoom()">Switch Account</button>
+            <button type="button" class="rs-qa-btn" onclick="openPremiumModal()">Supporter Settings</button>
+          </div>
+          <div class="rs-sec-head"><span>General Settings</span></div>
+          <div class="rs-gen-grid">
+            <button type="button" class="rs-gen-btn" id="rsOpenGroupBtn" onclick="openRoomGroupInfoModal()">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M5 17c.5-2 2-3 4-3s3.5 1 4 3"/><line x1="15" y1="9" x2="19" y2="9"/><line x1="15" y1="13" x2="19" y2="13"/></svg>
+              <span>Group</span>
+            </button>
+            <button type="button" class="rs-gen-btn" id="rsOpenRoomBtn" onclick="openRoomSettingsModal()">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9.5z"/><path d="M9 21V12h6v9"/></svg>
+              <span>Room</span>
+            </button>
+            <button type="button" class="rs-gen-btn" id="rsOpenDeviceBtn" onclick="openDeviceSettingsModal()">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+              <span>Device</span>
+            </button>
+          </div>
+          <div class="rs-sec-head"><span>Chat-box Settings</span></div>
+          <div class="rs-toggle-row"><span>Joining message</span><label class="tgl"><input type="checkbox" id="setJoinMsg" checked /><span class="tgl-slider"></span></label></div>
+          <div class="rs-toggle-row"><span>Leaving message</span><label class="tgl"><input type="checkbox" id="setLeaveMsg" checked /><span class="tgl-slider"></span></label></div>
+          <div class="rs-toggle-row"><span>System message</span><label class="tgl"><input type="checkbox" id="setSystemMsg" checked /><span class="tgl-slider"></span></label></div>
+          <div class="rs-sec-head"><span>Sound Settings</span></div>
+          <div class="rs-toggle-row"><span>My Voice</span><label class="tgl"><input type="checkbox" id="setMyVoice" /><span class="tgl-slider"></span></label></div>
+          <div class="rs-toggle-row"><span>Participant's Voice</span><label class="tgl"><input type="checkbox" id="setPartVoice" checked /><span class="tgl-slider"></span></label></div>
+          <div class="rs-toggle-row"><span>Joining Sound</span><label class="tgl"><input type="checkbox" id="setJoinSound" checked /><span class="tgl-slider"></span></label></div>
+          <div class="rs-toggle-row"><span>Leaving Sound</span><label class="tgl"><input type="checkbox" id="setLeaveSound" checked /><span class="tgl-slider"></span></label></div>
+          <div class="rs-footer-wrap">
+            <div class="rs-version-txt">Version 6.1.0</div>
+            <button type="button" class="rs-clear-cache-btn" onclick="clearRoomSettingsCache()">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              <span>Clear Cache</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <div id="learnerPopover" class="learner-popover"></div>
+  <div id="statusPopover" class="status-popover"></div>
+
+  <div class="floating-fab-group" id="lobbyFabs">
+    <div class="fab-wrap"><span class="fab-tooltip" id="scrollTooltip">Scroll To Bottom</span><button type="button" id="scrollFabBtn" class="fab-btn" aria-label="Scroll"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg></button></div>
+    <div class="fab-wrap"><span class="fab-tooltip">Social</span><button type="button" id="socialFabBtn" class="fab-btn" aria-label="Social"><svg class="vh-social-group-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3" fill="currentColor"/><path d="M6.8 19.5c0-3.1 2.3-5.2 5.2-5.2s5.2 2.1 5.2 5.2v.7H6.8v-.7z" fill="currentColor"/><circle cx="5.8" cy="9.2" r="2.2" fill="currentColor" opacity=".88"/><path d="M2 18.2c0-2.3 1.6-3.9 3.8-4.2-.8 1-1.2 2.2-1.3 3.7v.5H2z" fill="currentColor" opacity=".88"/><circle cx="18.2" cy="9.2" r="2.2" fill="currentColor" opacity=".88"/><path d="M22 18.2c0-2.3-1.6-3.9-3.8-4.2.8 1 1.2 2.2 1.3 3.7v.5H22z" fill="currentColor" opacity=".88"/></svg></button></div>
+  </div>
+
+  <aside id="socialPanel" class="social-panel glass-surface">
+    <div class="social-header">
+      <div class="social-header-left">
+        <button type="button" class="social-tab active" data-tab="people" title="People">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </button>
+        <button type="button" class="social-tab" data-tab="chat" title="Chat List">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span id="socialUnreadDot" class="tab-unread-dot" style="display:none;"></span>
+        </button>
+        <div id="socialOpenAvatars" class="social-open-avatars"></div>
+      </div>
+      <button type="button" id="closeSocialBtn" class="btn-close-sm" title="Close">✕</button>
+    </div>
+    <div id="unfollowConfirmBar" class="unfollow-confirm-bar" style="display:none;"><span id="unfollowConfirmText">Unfollow?</span><div class="ucb-actions"><button type="button" id="unfollowConfirmYes" class="btn-ucb-yes">Unfollow</button><button type="button" id="unfollowConfirmNo" class="btn-ucb-no">Cancel</button></div></div>
+    <div id="socialPeopleView" class="social-view">
+      <div id="socialSignedOut" class="social-signedout" style="display:none;">
+        <div class="sso-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 140 140" width="116" height="116" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <defs>
+              <linearGradient id="vhBrandGrad" x1="20" y1="18" x2="120" y2="122" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#7dd3fc"/>
+                <stop offset="50%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#3b82f6"/>
+              </linearGradient>
+              <radialGradient id="vhOrbFill" cx="50%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34"/>
+                <stop offset="100%" stop-color="#0a84ff" stop-opacity="0.08"/>
+              </radialGradient>
+            </defs>
+            <circle cx="70" cy="70" r="46" stroke="url(#vhBrandGrad)" stroke-width="1.5" stroke-dasharray="5 7" opacity="0.45"/>
+            <rect x="34" y="22" width="28" height="18" rx="6" fill="url(#vhOrbFill)" stroke="url(#vhBrandGrad)" stroke-width="1.8"/>
+            <line x1="41" y1="29" x2="55" y2="29" stroke="#7dd3fc" stroke-width="1.7"/>
+            <line x1="41" y1="34" x2="50" y2="34" stroke="#38bdf8" stroke-width="1.7"/>
+            <circle cx="92" cy="34" r="15" fill="url(#vhOrbFill)" stroke="url(#vhBrandGrad)" stroke-width="2"/>
+            <circle cx="92" cy="30" r="4.5" fill="#7dd3fc"/>
+            <path d="M83 43c2.2-3 5.3-4.5 9-4.5s6.8 1.5 9 4.5" stroke="#7dd3fc" stroke-width="2"/>
+            <circle cx="38" cy="68" r="15" fill="url(#vhOrbFill)" stroke="url(#vhBrandGrad)" stroke-width="2"/>
+            <circle cx="38" cy="64" r="4.5" fill="#38bdf8"/>
+            <path d="M29 77c2.2-3 5.3-4.5 9-4.5s6.8 1.5 9 4.5" stroke="#38bdf8" stroke-width="2"/>
+            <circle cx="94" cy="96" r="15" fill="url(#vhOrbFill)" stroke="url(#vhBrandGrad)" stroke-width="2"/>
+            <circle cx="94" cy="92" r="4.5" fill="#7dd3fc"/>
+            <path d="M85 105c2.2-3 5.3-4.5 9-4.5s6.8 1.5 9 4.5" stroke="#7dd3fc" stroke-width="2"/>
+            <rect x="38" y="96" width="28" height="18" rx="6" fill="url(#vhOrbFill)" stroke="url(#vhBrandGrad)" stroke-width="1.8"/>
+            <line x1="45" y1="103" x2="59" y2="103" stroke="#7dd3fc" stroke-width="1.7"/>
+            <line x1="45" y1="108" x2="54" y2="108" stroke="#38bdf8" stroke-width="1.7"/>
+            <circle cx="114" cy="64" r="5" fill="url(#vhOrbFill)" stroke="#38bdf8" stroke-width="1.6"/>
+            <path d="M24 94l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z" fill="#7dd3fc"/>
+          </svg>
+        </div>
+        <h3 class="sso-title">Sign in to follow friends</h3>
+        <button type="button" id="socialSignInBtn" class="btn-primary sso-btn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="8.5" cy="7" r="4"/>
+            <line x1="20" y1="8" x2="20" y2="14"/>
+            <line x1="23" y1="11" x2="17" y2="11"/>
+          </svg>
+          <span>Sign In</span>
+        </button>
+        <p class="sso-desc">Connect with friends, join live voice rooms, and practice together.</p>
+        <span class="sso-google-hint">Quick sign-in with your Google account</span>
+      </div>
+      <div id="socialSignedIn" class="social-view">
+        <div class="social-filter-row"><label class="sf-opt"><input type="radio" name="socialFilter" value="all" checked /><span>All</span></label><label class="sf-opt"><input type="radio" name="socialFilter" value="friends" /><span>Friends</span></label><label class="sf-opt"><input type="radio" name="socialFilter" value="following" /><span>Following</span></label></div>
+        <div class="social-search-row"><input type="text" id="socialSearchInput" placeholder="Search by Name" /><button type="button" class="btn-followers-pill" onclick="toggleFollowersMode()">Followers</button></div>
+        <div id="socialListContainer" class="social-list thin-scroll"></div>
+      </div>
+    </div>
+    <div id="socialChatListView" class="social-view" style="display:none;"><div class="social-search-row"><input type="text" id="socialChatSearchInput" placeholder="Search by Name" /><button type="button" class="btn-followers-pill" onclick="markAllDmsRead()">Mark as read</button></div><div id="socialChatListContainer" class="social-list thin-scroll"></div></div>
+    <div id="socialDmView" class="social-view" style="display:none;">
+      <div class="dm-retention-note">Old messages auto-delete after 7 days. Double-click top avatar to close.</div>
+      <div id="socialChatContent" class="social-chat-messages thin-scroll"></div>
+      <form id="socialChatForm" class="social-chat-form"><input type="text" id="socialChatInput" placeholder="Type a message..." required /><button type="submit" class="btn-send">➤</button></form>
+    </div>
+  </aside>
+
+  <div class="modal-overlay" id="roomPreviewModal">
+    <div class="modal glass-panel paper-modal preview-room-modal">
+      <div class="prm-head"><div class="prm-title-wrap"><span id="prmLogo"></span><div><strong id="prmLang">Language</strong><span id="prmLevel" class="card-level">Any Level</span></div></div><button type="button" class="btn-close-sm" onclick="closeRoomPreviewModal()">✕</button></div>
+      <div id="prmTopic" class="prm-topic">Room Topic</div>
+      <div id="prmMembers" class="prm-members"></div>
+      <button type="button" id="prmJoinBtn" class="btn-primary" style="width:100%;margin-top:12px;">Join and talk now</button>
+    </div>
+  </div>
+
+  <div id="roomInfoPopover" class="room-info-popover"></div>
+  <div id="userProfilePopover" class="user-profile-popover"></div>
+  <div id="tilePhotoPreview" class="tile-photo-preview" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="tilePhotoCaption">
+    <div class="tile-photo-preview-card">
+      <button type="button" id="tilePhotoPreviewClose" class="tile-photo-preview-close" aria-label="Close photo preview">✕</button>
+      <img id="tilePhotoPreviewImage" alt="Member photo"/>
+      <div id="tilePhotoCaption" class="tile-photo-preview-caption"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="leaveConfirmModal">
+    <div class="modal glass-panel paper-modal">
+      <h2>Leave Room?</h2>
+      <p style="font-size:13px;color:#cbd5e1;margin-top:6px;">Choose whether to minimize to lobby or exit this group completely.</p>
+      <div class="modal-actions" style="flex-wrap:wrap;justify-content:space-between;">
+        <button type="button" class="btn-glass" onclick="closeLeaveConfirm()">Stay in Room</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-app-outline" onclick="closeLeaveConfirm();minimizeToLobby();">Minimize</button>
+          <button type="button" class="btn-danger" onclick="closeLeaveConfirm();leaveRoomCompletely();">Leave Group</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="docModal"><div class="modal glass-panel paper-modal"><h2 id="docModalTitle">Document</h2><div id="docModalBody" style="font-size:13.5px;color:#cbd5e1;line-height:1.7;"></div><div class="modal-actions"><button type="button" class="btn-primary" onclick="closeDocModal()">Close</button></div></div></div>
+  <div class="modal-overlay" id="premiumModal"><div class="modal glass-panel paper-modal"><h2 style="color:#fde047;">Support Us / Premium</h2><div class="plan-grid"><button type="button" class="plan-card active" id="planSupporterBtn" onclick="selectPlan('supporter')"><strong>Supporter (30d)</strong><span>₹99 / $5</span></button><button type="button" class="plan-card" id="planPlusBtn" onclick="selectPlan('plus')"><strong>Supporter Plus (30d)</strong><span>₹199 / $10</span></button></div><div class="gateway-actions"><button type="button" class="btn-razorpay" onclick="startRazorpayCheckout()">Razorpay (₹)</button><button type="button" class="btn-paypal" onclick="startPaypalCheckout()">PayPal ($)</button></div><div id="paymentStatusBox" class="payment-status-box">Ready.</div><div class="modal-actions"><button type="button" class="btn-glass" onclick="closePremiumModal()">Close</button></div></div></div>
+
+  <div class="modal-overlay" id="createModal">
+    <div class="modal glass-panel paper-modal create-modal-compact">
+      <div class="cm-head">
+        <h2 id="createModalTitle">Create Group</h2>
+        <div class="cm-mic-mini" title="Microphone Access">
+          <svg id="cmMicIcon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" class="cm-mic-icon"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 10.5a7 7 0 0 0 14 0"/><line x1="12" y1="17.5" x2="12" y2="21.5"/></svg>
+          <button type="button" class="mic-perm-btn active" data-mic-perm="all">All</button>
+          <button type="button" class="mic-perm-btn" data-mic-perm="roles">Roles</button>
+          <button type="button" class="mic-perm-btn" data-mic-perm="owner">Muted</button>
+        </div>
+      </div>
+      <form id="createRoomForm">
+        <label>Topic (Optional)</label><input type="text" id="roomTopic" placeholder="e.g., Daily English Speaking" />
+        <label>Language <span class="hint-inline">(max 2)</span></label>
+        <div style="position:relative;">
+          <div id="roomLangBox" class="lang-box-compact"><div id="roomLangChips" class="lang-chips-box"></div><span class="lang-caret">▾</span></div>
+          <div id="roomLangListBox" class="lang-scroll-list thin-scroll" style="display:none;"></div>
+        </div>
+        <label>Level</label>
+        <div style="position:relative;">
+          <div id="roomLevelBox" class="lang-box-compact"><span id="roomLevelText">Any Level</span><span class="lang-caret">▾</span></div>
+          <div id="roomLevelListBox" class="lang-scroll-list thin-scroll" style="display:none;">
+            <div class="lang-list-row" data-pick-level="Any Level">Any Level</div>
+            <div class="lang-list-row" data-pick-level="Beginner">Beginner</div>
+            <div class="lang-list-row" data-pick-level="Intermediate">Intermediate</div>
+            <div class="lang-list-row" data-pick-level="Advanced">Advanced</div>
+          </div>
+        </div>
+        <label>Max Users</label>
+        <div style="position:relative;">
+          <div class="cm-limit-inline">
+            <div id="roomMaxBox" class="lang-box-compact" style="flex:1;"><span id="roomMaxText">Unlimited</span><span class="lang-caret">▾</span></div>
+            <div id="limitStepperBox" class="stepper-mini" style="display:none;"><button type="button" id="limitMinusBtn">−</button><span id="limitValueText">2</span><button type="button" id="limitPlusBtn">+</button></div>
+          </div>
+          <div id="roomMaxListBox" class="lang-scroll-list thin-scroll" style="display:none;">
+            <div class="lang-list-row" data-pick-max="unlimited">Unlimited</div>
+            <div class="lang-list-row" data-pick-max="limited">Limited</div>
+          </div>
+        </div>
+        <div class="cm-bottom-bar">
+          <button type="button" id="roomLockToggleBtn" class="mini-lock-btn unlocked" aria-pressed="false"><span id="lockIconSpan" class="lock-big-icon">🔓</span><span id="lockLabelSpan" class="lock-small-txt">Private</span></button>
+          <div class="cm-bottom-btns"><button type="button" id="closeModalBtn" class="btn-glass">Cancel</button><button type="submit" class="btn-primary" id="saveRoomBtn">Create Group</button></div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="settingsModal" onclick="if(event.target===this) closeSettings()">
+    <div class="modal glass-panel paper-modal settings-modal-wide" style="position:relative;">
+      <button type="button" class="vh-layout-close" aria-label="Close theme settings" onclick="closeSettings()">✕</button>
+      <h2>Theme &amp; Settings</h2>
+      <div class="setting-toggle-row">
+        <div><strong>Ice-Blue Light Theme</strong></div>
+        <label class="switch"><input type="checkbox" id="lightThemeToggle" /><span class="slider"></span></label>
+      </div>
+      <label>Show Full Rooms</label>
+      <select id="showFullToggle"><option value="yes">Yes</option><option value="no">No</option></select>
+
+      <div class="pt-section">
+        <div class="pt-head-row">
+          <div class="pt-title-wrap">
+            <span class="pt-badge">PREMIUM</span>
+            <strong>All Colors</strong>
+          </div>
+          <label class="switch"><input type="checkbox" id="premiumThemeToggle" /><span class="slider"></span></label>
+        </div>
+        <div class="pt-sub-hint" id="ptActiveHint">Select 1 or 2+ colors to preview simultaneous themes</div>
+        <div class="pt-color-grid" id="ptColorGrid">
+          <button type="button" class="pt-color-btn" data-pt-color="blue"><i style="background:#0a84ff;"></i><span>Blue</span></button>
+          <button type="button" class="pt-color-btn" data-pt-color="black"><i style="background:#0f172a;"></i><span>Black</span></button>
+          <button type="button" class="pt-color-btn" data-pt-color="white"><i style="background:#f8fafc;"></i><span>White</span></button>
+          <button type="button" class="pt-color-btn" data-pt-color="green"><i style="background:#10b981;"></i><span>Green</span></button>
+          <button type="button" class="pt-color-btn" data-pt-color="pink"><i style="background:#ec4899;"></i><span>Pink</span></button>
+          <button type="button" class="pt-color-btn" data-pt-color="purple"><i style="background:#8b5cf6;"></i><span>Purple</span></button>
+          <button type="button" class="pt-color-btn" data-pt-color="red"><i style="background:#ef4444;"></i><span>Red</span></button>
+          <button type="button" class="pt-color-btn" data-pt-color="orange"><i style="background:#f97316;"></i><span>Orange</span></button>
+          <button type="button" class="pt-color-btn" data-pt-color="gold"><i style="background:#eab308;"></i><span>Gold</span></button>
+          <button type="button" class="pt-color-btn" data-pt-color="teal"><i style="background:#14b8a6;"></i><span>Teal</span></button>
+          <button type="button" class="pt-color-btn" data-pt-color="indigo"><i style="background:#6366f1;"></i><span>Indigo</span></button>
+          <button type="button" class="pt-color-btn" data-pt-color="cyan"><i style="background:#06b6d4;"></i><span>Cyan</span></button>
+        </div>
+      </div>
+
+      <div class="modal-actions"><button type="button" class="btn-primary" onclick="closeSettings()">Done</button></div>
+    </div>
+  </div>
+  <div class="modal-overlay" id="selfBanModal" onclick="if(event.target===this) closeSelfBanModal()">
+  <div class="modal glass-panel paper-modal selfban-modal">
+    <button type="button" class="vh-layout-close sb-close-btn" onclick="closeSelfBanModal()" aria-label="Close">✕</button>
+    <div class="sb-stepper">
+      <div class="sb-step">
+        <span class="sb-step-num">1</span>
+        <div class="sb-step-body">
+          <div class="sb-step-title">Confirm that you understand the following</div>
+          <div class="sb-warn-box">
+            <span class="sb-warn-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+            </span>
+            <div class="sb-warn-lines">
+              <div>1. Your account cannot be unbanned until the self-ban duration ends.</div>
+              <div>2. No one, including administrators, can unban your account early.</div>
+            </div>
+          </div>
+          <label class="sb-agree-row">
+            <input type="checkbox" id="sbAgreeCheck" />
+            <span>I have read and agree</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="sb-step">
+        <span class="sb-step-num">2</span>
+        <div class="sb-step-body">
+          <div class="sb-step-title">Choose how long you want to self-ban your account</div>
+          <div class="sb-duration-wrap">
+            <div class="sb-stepper-mini" role="group" aria-label="Self-ban days stepper">
+              <button type="button" id="sbDaysMinusBtn" aria-label="Decrease days">−</button>
+              <span id="sbDaysCount">1</span>
+              <button type="button" id="sbDaysPlusBtn" aria-label="Increase days">+</button>
+            </div>
+            <div class="sb-liquid-bar" id="sbLiquidBar" role="slider" aria-valuemin="1" aria-valuemax="7" aria-valuenow="1" aria-label="Self-ban duration in days">
+              <div class="sb-liquid-fill" id="sbLiquidFill" style="width: 14.2857%;">
+                <span class="sb-liquid-label" id="sbDaysLabel">1 day</span>
+              </div>
+              <div class="sb-liquid-segments" aria-hidden="true">
+                <span data-sb-day="1"></span><span data-sb-day="2"></span><span data-sb-day="3"></span><span data-sb-day="4"></span><span data-sb-day="5"></span><span data-sb-day="6"></span><span data-sb-day="7"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sb-step">
+        <span class="sb-step-num">3</span>
+        <div class="sb-step-body">
+          <div class="sb-step-title">Send a confirmation code to your email address</div>
+          <button type="button" id="sbSendCodeBtn" class="sb-send-btn">Click here to send the code</button>
+          <div id="sbCodeStatus" class="sb-status"></div>
+        </div>
+      </div>
+
+      <div class="sb-step">
+        <span class="sb-step-num">4</span>
+        <div class="sb-step-body">
+          <div class="sb-step-title">Enter confirmation code</div>
+          <input type="text" id="sbCodeInput" placeholder="Enter confirmation code" maxlength="6" autocomplete="off" />
+        </div>
+      </div>
+    </div>
+
+    <div class="sb-footer-actions">
+      <button type="button" class="sb-cancel-btn" onclick="closeSelfBanModal()">Cancel</button>
+      <button type="button" id="sbSubmitBtn" class="sb-submit-btn">Send Self-Ban Request</button>
+    </div>
+  </div>
+</div>
+  <div class="modal-overlay" id="layoutModal">
+    <div class="modal glass-panel paper-modal vh-layout-modal">
+      <button type="button" class="vh-layout-close" aria-label="Close layout settings" onclick="closeLayoutModal()">✕</button>
+      <div class="vh-layout-head"><span>Participant List Layout</span></div>
+      <div id="layoutPreviewBox" class="vh-layout-preview"></div>
+      <div class="vh-layout-sub"><span>Settings</span></div>
+      <div class="vh-layout-group">
+        <div class="vh-layout-label">Position:</div>
+        <div class="vh-layout-radios">
+          <label><input type="radio" name="layoutPos" value="bottom" checked /> <span>Bottom</span></label>
+          <label><input type="radio" name="layoutPos" value="left" /> <span>Left</span></label>
+          <label><input type="radio" name="layoutPos" value="auto" /> <span>Auto</span></label>
+        </div>
+      </div>
+      <div class="vh-layout-group">
+        <div class="vh-layout-label">Arrangement:</div>
+        <div class="vh-layout-radios">
+          <label><input type="radio" name="layoutArr" value="single" checked /> <span>Single</span></label>
+          <label><input type="radio" name="layoutArr" value="multi" /> <span>Multi</span></label>
+          <label><input type="radio" name="layoutArr" value="auto" /> <span>Auto</span></label>
+        </div>
+      </div>
+      <div class="vh-layout-actions">
+        <button type="button" class="btn-primary" id="applyLayoutBtn">Apply Layout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Group Info Modal (from Room Settings -> Group) -->
+  <div class="modal-overlay" id="vhGroupInfoModal">
+    <div class="modal glass-panel paper-modal vh-room-modal vh-group-info-modal">
+      <button type="button" class="vh-layout-close" aria-label="Close group info" onclick="closeModalById('vhGroupInfoModal')">✕</button>
+      <div class="vh-gi-head">
+        <div class="vh-gi-title-wrap">
+          <span id="vhGiLogo"></span>
+          <div><strong id="vhGiLang">Language</strong> <span id="vhGiLevel" class="card-level">Any Level</span></div>
+        </div>
+        <button type="button" class="vh-gi-gear" id="vhGiEditBtn" title="Edit Group" aria-label="Edit Group">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+      <div id="vhGiTopic" class="vh-gi-topic"></div>
+      <div id="vhGiMembers" class="vh-gi-members"></div>
+      <div id="vhGiStatusBtn" class="vh-gi-status-pill">Active</div>
+    </div>
+  </div>
+
+  <!-- Room Settings Modal (General / Application / Advanced) -->
+  <div class="modal-overlay" id="vhRoomSettingsModal">
+    <div class="modal glass-panel paper-modal vh-room-modal vh-rsm-modal">
+      <button type="button" class="vh-layout-close" aria-label="Close room settings" onclick="closeModalById('vhRoomSettingsModal')">✕</button>
+      <div class="vh-modal-tabs">
+        <button type="button" class="vh-mtab active" data-rsm-tab="general">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9.5z"/><path d="M9 21V12h6v9"/></svg>
+          <span>General</span>
+        </button>
+        <button type="button" class="vh-mtab" data-rsm-tab="application">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Application</span>
+        </button>
+        <button type="button" class="vh-mtab" data-rsm-tab="advanced">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L19 4l2 2-3 3 2 2-2 2-3-3"/></svg>
+          <span>Advanced</span>
+        </button>
+      </div>
+
+      <div id="rsmGeneralTab" class="vh-rsm-body">
+        <div class="vh-rsm-sec-title"><span>Welcome Message</span> <button type="button" class="link-btn" id="rsmPreviewWelcomeBtn">(Preview)</button></div>
+        <textarea id="rsmWelcomeInput" class="vh-rsm-textarea" rows="3" placeholder="Using [username] to mention the newcomer&#10;Example: Hi [username]. Welcome to my room!&#10;Support **bold**, *italic*, ***bold italic*** and ~~strikethrough~~."></textarea>
+
+        <div class="vh-rsm-sec-title amber">Microphone</div>
+        <div class="vh-perm-4grid" id="rsmMicGrid">
+          <div class="vh-perm-col"><span>All</span><button type="button" class="vh-perm-pill on" data-perm-kind="mic" data-perm-role="all">Enabled</button></div>
+          <div class="vh-perm-col"><span>Owner</span><button type="button" class="vh-perm-pill" data-perm-kind="mic" data-perm-role="owner">Disabled</button></div>
+          <div class="vh-perm-col"><span>Co-Owner</span><button type="button" class="vh-perm-pill" data-perm-kind="mic" data-perm-role="co">Disabled</button></div>
+          <div class="vh-perm-col"><span>Guest</span><button type="button" class="vh-perm-pill" data-perm-kind="mic" data-perm-role="guest">Disabled</button></div>
+        </div>
+
+        <div class="vh-rsm-sec-title amber">Camera</div>
+        <div class="vh-perm-4grid" id="rsmCamGrid">
+          <div class="vh-perm-col"><span>All</span><button type="button" class="vh-perm-pill on" data-perm-kind="cam" data-perm-role="all">Enabled</button></div>
+          <div class="vh-perm-col"><span>Owner</span><button type="button" class="vh-perm-pill" data-perm-kind="cam" data-perm-role="owner">Disabled</button></div>
+          <div class="vh-perm-col"><span>Co-Owner</span><button type="button" class="vh-perm-pill" data-perm-kind="cam" data-perm-role="co">Disabled</button></div>
+          <div class="vh-perm-col"><span>Guest</span><button type="button" class="vh-perm-pill" data-perm-kind="cam" data-perm-role="guest">Disabled</button></div>
+        </div>
+      </div>
+
+      <div id="rsmApplicationTab" class="vh-rsm-body" style="display:none;">
+        <div class="vh-rsm-divider"><span>Extensions</span></div>
+        <div class="vh-ext-3grid">
+          <button type="button" class="vh-ext-pill on" data-app-ext="emojis"><span>Emojis</span><i></i></button>
+          <button type="button" class="vh-ext-pill on" data-app-ext="stickers"><span>Stickers</span><i></i></button>
+          <button type="button" class="vh-ext-pill on" data-app-ext="gifs"><span>GIFs</span><i></i></button>
+          <button type="button" class="vh-ext-pill on" data-app-ext="images"><span>Upload Images</span><i></i></button>
+          <button type="button" class="vh-ext-pill on" data-app-ext="ai"><span>AI Chat Bot</span><i></i></button>
+        </div>
+        <div class="vh-rsm-divider"><span>Application</span></div>
+        <div class="vh-ext-3grid">
+          <button type="button" class="vh-ext-pill on" data-app-tool="youtube"><span>YouTube</span><i></i></button>
+          <button type="button" class="vh-ext-pill on" data-app-tool="spotify"><span>Spotify</span><i></i></button>
+          <button type="button" class="vh-ext-pill on" data-app-tool="screenshare"><span>Share Screen</span><i></i></button>
+          <button type="button" class="vh-ext-pill on" data-app-tool="whiteboard"><span>Whiteboard</span><i></i></button>
+          <button type="button" class="vh-ext-pill on" data-app-tool="document"><span>Document</span><i></i></button>
+          <button type="button" class="vh-ext-pill on" data-app-tool="streaming"><span>Streaming</span><i></i></button>
+          <button type="button" class="vh-ext-pill on" data-app-tool="videogame"><span>Video Game</span><i></i></button>
+          <button type="button" class="vh-ext-pill on" data-app-tool="watchparty"><span>Watch Party</span><i></i></button>
+          <button type="button" class="vh-ext-pill on" data-app-tool="appstore"><span>App Store</span><i></i></button>
+        </div>
+      </div>
+
+      <div id="rsmAdvancedTab" class="vh-rsm-body" style="display:none;">
+        <div class="vh-adv-key-row">
+          <span class="vh-adv-label">Room Key</span>
+          <div class="vh-adv-key-box">
+            <span id="rsmKeyPrefix" class="vh-adv-prefix">https://voicehub/room?key=</span>
+            <input type="text" id="rsmRoomKeyInput" maxlength="10" value="761819" aria-label="Room Key" />
+          </div>
+        </div>
+        <div class="rs-toggle-row">
+          <span>Share the <b class="amber-txt">Room Key</b> with the <b class="amber-txt">Co-Owner</b>.</span>
+          <label class="tgl"><input type="checkbox" id="rsmShareKeyCo" /><span class="tgl-slider"></span></label>
+        </div>
+        <div class="rs-toggle-row">
+          <span>Automatically approve <b class="amber-txt">Join Requests</b>.</span>
+          <label class="tgl"><input type="checkbox" id="rsmAutoApprove" /><span class="tgl-slider"></span></label>
+        </div>
+      </div>
+
+      <div class="vh-rsm-footer">
+        <button type="button" class="btn-glass" onclick="closeModalById('vhRoomSettingsModal')">Cancel</button>
+        <button type="button" class="btn-primary" id="rsmUpdateBtn">Update</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Device Settings Modal (Mic / Cam / Speaker) -->
+  <div class="modal-overlay" id="vhDeviceModal">
+    <div class="modal glass-panel paper-modal vh-room-modal vh-dev-modal">
+      <button type="button" class="vh-layout-close" aria-label="Close device settings" onclick="closeModalById('vhDeviceModal')">✕</button>
+      <div class="vh-modal-tabs">
+        <button type="button" class="vh-mtab active" data-dev-tab="mic">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span>Mic</span>
+        </button>
+        <button type="button" class="vh-mtab" data-dev-tab="cam">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>
+          <span>Cam</span>
+        </button>
+        <button type="button" class="vh-mtab" data-dev-tab="speaker">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <span>Speaker</span>
+        </button>
+      </div>
+
+      <div id="devMicTab" class="vh-dev-body">
+        <div class="vh-dev-card">
+          <div class="vh-dev-card-head"><strong>Microphone Settings</strong><button type="button" class="btn-primary btn-xs" id="devResetMicBtn">Reset Default</button></div>
+          <label class="rs-label">Source</label>
+          <select id="rsMicDevice" class="rs-select"></select>
+          <label class="rs-label" style="margin-top:10px;">Feedback voice volume</label>
+          <div class="vh-dev-vol-row">
+            <button type="button" class="lp-vol-btn muted" id="devFeedbackMuteBtn" aria-label="Toggle feedback mute">🔇</button>
+            <input type="range" id="devFeedbackVol" min="0" max="100" value="0" />
+          </div>
+          <div class="vh-dev-checks">
+            <label><input type="checkbox" id="setAec" checked /> Echo Removal (AEC)</label>
+            <label><input type="checkbox" id="setKrisp" checked /> Noise Suppression</label>
+            <label><input type="checkbox" id="setAgc" /> Auto Volume (AGC)</label>
+          </div>
+        </div>
+      </div>
+
+      <div id="devCamTab" class="vh-dev-body" style="display:none;">
+        <div class="vh-dev-card">
+          <div class="vh-dev-card-head"><strong>Camera Settings</strong><button type="button" class="btn-primary btn-xs" id="devResetCamBtn">Reset Default</button></div>
+          <label class="rs-label">Source</label>
+          <select id="rsCamDevice" class="rs-select"></select>
+        </div>
+      </div>
+
+      <div id="devSpeakerTab" class="vh-dev-body" style="display:none;">
+        <div class="vh-dev-card">
+          <div class="vh-dev-card-head"><strong>Speaker Settings</strong><button type="button" class="btn-primary btn-xs" id="devResetSpkBtn">Reset Default</button></div>
+          <label class="rs-label">Source</label>
+          <select id="rsSpkDevice" class="rs-select"></select>
+          <label class="rs-label" style="margin-top:10px;">Output volume</label>
+          <div class="vh-dev-vol-row">
+            <button type="button" class="lp-vol-btn" id="devSpkMuteBtn" aria-label="Toggle speaker mute">🔊</button>
+            <input type="range" id="devSpkVol" min="0" max="100" value="100" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-overlay" id="blockConfirmModal"><div class="modal glass-panel paper-modal"><div class="rm-warn-title">Block "<span id="blockConfirmName"></span>"?</div><div class="modal-actions"><button type="button" class="btn-glass" id="blockCancelBtn">Cancel</button><button type="button" class="btn-primary" id="blockOkBtn">OK</button></div></div></div>
+  <div class="modal-overlay" id="verifiedModal"><div class="modal glass-panel paper-modal"><h2>Verified Only</h2><div class="vm-progress"><i id="vmFollowersBar"></i></div><small id="vmFollowersText">0 / 15</small><button type="button" class="btn-premium vm-upgrade" id="verifiedUpgradeBtn">Support Us</button></div></div>
+  <div class="modal-overlay" id="roomConfirmModal"><div class="modal glass-panel paper-modal"><h2 id="roomConfirmTitle">Confirm</h2><p id="roomConfirmBody"></p><div class="modal-actions"><button type="button" class="btn-glass" id="roomConfirmCancelBtn">Cancel</button><button type="button" class="btn-danger" id="roomConfirmOkBtn">Confirm</button></div></div></div>
+  <div class="modal-overlay" id="logoutModal"><div class="modal glass-panel paper-modal"><h2>Logout?</h2><div class="modal-actions"><button type="button" id="cancelLogoutBtn" class="btn-glass">Cancel</button><button type="button" id="confirmLogoutBtn" class="btn-danger">Logout</button></div></div></div>
+
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script>if (typeof firebase !== "undefined") firebase.initializeApp({apiKey:"AIzaSyBQgQtijWnRt42b7XkMJ2NjZx-VwJUhPa4",authDomain:"voice-hub-b2532.firebaseapp.com",projectId:"voice-hub-b2532",storageBucket:"voice-hub-b2532.firebasestorage.app",messagingSenderId:"1043973592152",appId:"1:1043973592152:web:e4cab85f843665b783262d",measurementId:"G-XM4EX0KNB4"});</script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
