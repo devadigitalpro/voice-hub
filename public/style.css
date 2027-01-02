@@ -312,8 +312,8 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
   shape-rendering: geometricPrecision;
 }
 #leaveCallBtn svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   display: block;
   overflow: visible;
 }
@@ -329,12 +329,20 @@ body.light-theme .room-card, body.light-theme .profile-dropdown, body.light-them
   color: #fff;
   box-shadow: 0 0 18px rgba(255, 59, 48, 0.65);
 }
-.vh-call-btn.is-end,
 .vh-call-btn.is-stop {
   background: #ff3b30;
   border-color: #ff8a80;
   color: #fff;
   box-shadow: 0 0 18px rgba(255, 59, 48, 0.65);
+}
+.vh-call-btn.is-end {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  border: none;
+  background: #ff453a;
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(255, 69, 58, 0.35);
 }
 .vh-call-btn.is-stop svg rect { fill: #fff; stroke: none; }
 .vh-call-btn:active { transform: scale(0.95); }
